@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>국공립 서신어린이집 모바일 안내서</title>
+<meta name="description" content="전주시 국공립 서신어린이집을 휴대폰으로 천천히 둘러보는 안내서입니다. 반 구성, 프로그램, 하루 일과, 입소 방법을 담았습니다.">
+<meta property="og:title" content="국공립 서신어린이집 모바일 안내서">
+<meta property="og:description" content="시냇물반에서 하늘반까지, 서신에서 보내는 다섯 해를 담았습니다.">
+<meta property="og:image" content="https://seoshin-kindergarten.vercel.app/images/og-cover.jpg">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#2A6FB8; --navy-deep:#1F4E86; --blue:#3C8DD6;
+  --w1:#F0F9FE; --w2:#DDF1FC; --w3:#C4E6F9; --w4:#A9D8F5; --w5:#E6EEFF;
+  --paper:#FFFEFA; --card:#FFFFFF; --line:#E1EBF2;
+  --ink:#27323C; --sub:#5F6E7B; --orange:#E57A2E; --orange-soft:#FFF0DC; --sun:#FFE27A;
+  --serif:'Gowun Batang',serif; --sans:'Gowun Dodum',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:58px;background:#E9EEF2}
+body{font-family:var(--sans);font-size:16px;line-height:1.75;color:var(--ink);word-break:keep-all;overflow-wrap:break-word;
+  max-width:430px;margin:0 auto;background:var(--paper);padding-bottom:84px;box-shadow:0 0 40px rgba(23,54,92,.12)}
+img{max-width:100%;display:block}
+a{color:inherit}
+h1,h2,h3{font-family:var(--serif);font-weight:700;line-height:1.4;text-wrap:balance}
+b,strong{font-weight:400;color:var(--navy-deep);background:linear-gradient(transparent 62%,var(--sun) 62%)}
+
+/* 표지 */
+.cover{position:relative;background:linear-gradient(#DDF1FC,#FFF6D6);color:var(--ink);overflow:hidden}
+.cover-photo{height:310px;background:url("images/건물외관.jpg") center 62%/cover}
+.cover-photo::after{content:"";position:absolute;left:0;right:0;top:230px;height:82px;background:linear-gradient(rgba(221,241,252,0),#DDF1FC)}
+.cover-body{position:relative;padding:8px 24px 56px}
+.cover .where{font-size:14px;letter-spacing:.04em;color:var(--navy)}
+.cover h1{font-size:38px;line-height:1.25;margin:6px 0 14px;color:var(--navy-deep)}
+.cover h1 small{display:block;font-size:17px;font-weight:400;color:var(--navy);margin-bottom:4px}
+.cover .motto{display:inline-block;font-family:var(--serif);font-weight:700;font-size:18px;color:#8A4A14;background:var(--sun);border-radius:999px;padding:3px 16px;margin-bottom:14px}
+.cover p.lead{font-size:16px;color:var(--ink)}
+.cover .facts{margin-top:18px;font-size:14px;color:var(--sub);border-top:1px solid rgba(42,111,184,.2);padding-top:12px}
+.wave{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:34px;display:block}
+
+/* 바로가기 */
+.chips{position:sticky;top:0;z-index:20;background:rgba(251,250,246,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);
+  display:flex;gap:6px;overflow-x:auto;padding:8px 14px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips a{flex:none;text-decoration:none;font-size:14px;padding:7px 13px;min-height:36px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--sub);white-space:nowrap}
+.chips a.on{background:var(--navy);border-color:var(--navy);color:#fff}
+
+section{padding:44px 22px 40px}
+section.tint{background:var(--w1)}
+.eyebrow{font-size:13px;letter-spacing:.12em;color:var(--orange);margin-bottom:6px}
+h2{font-size:25px;color:var(--navy-deep);margin-bottom:12px}
+.intro{color:var(--sub);margin-bottom:22px}
+.note{font-size:13.5px;color:var(--sub);margin-top:12px;line-height:1.65}
+
+/* 숫자 */
+.ratio{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 18px;margin-bottom:14px}
+.ratio-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0;border-bottom:1px dashed var(--line)}
+.ratio-row:last-child{border-bottom:0}
+.ratio-row .who{font-size:15px}
+.ratio-row .who span{display:block;font-size:13px;color:var(--sub)}
+.ratio-row .nums{text-align:right;white-space:nowrap}
+.ratio-row .big{font-family:var(--serif);font-weight:700;font-size:30px;color:var(--navy);line-height:1.1}
+.ratio-row .law{font-size:13px;color:var(--sub)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px}
+.stat b{display:block;background:none;font-family:var(--serif);font-weight:700;font-size:27px;color:var(--navy);line-height:1.2}
+.stat span{font-size:14px;display:block;line-height:1.5}
+.stat small{font-size:12.5px;color:var(--sub)}
+
+/* 인사말 */
+.greet{background:#FFF6D6}
+.greet blockquote{font-family:var(--serif);font-size:20px;line-height:1.7;margin-bottom:14px;color:var(--navy-deep)}
+.greet cite{font-style:normal;font-size:14px;color:var(--sub)}
+.vows{margin-top:24px;display:grid;gap:10px}
+.vow{background:#fff;border:1px solid #F3E3A8;border-radius:12px;padding:12px 16px}
+.vow h3{font-size:16px;color:var(--orange)}
+.vow p{font-size:14.5px;color:var(--ink)}
+
+/* 물길 */
+.river{position:relative;padding-left:26px}
+.river::before{content:"";position:absolute;left:8px;top:10px;bottom:10px;width:5px;border-radius:5px;background:linear-gradient(#9FD3DF,#5FA6CF 55%,#8DB8EA)}
+.step{position:relative;margin-bottom:18px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.river .dot{z-index:1;position:absolute;left:-25px;top:20px;width:15px;height:15px;border-radius:50%;background:#fff;border:4px solid var(--blue)}
+.river .wrap{position:relative}
+.step-top{padding:16px 18px 12px}
+.s1 .step-top{background:var(--w1)} .s2 .step-top{background:var(--w2)} .s3 .step-top{background:var(--w3)}
+.s4 .step-top{background:var(--w4)} .s5 .step-top{background:var(--w5)}
+.step .age{font-size:13.5px;color:var(--navy-deep)}
+.step h3{font-size:21px;color:var(--navy-deep)}
+.step .link{font-size:14px;color:var(--navy-deep)}
+.crop{width:100%;aspect-ratio:586/376;overflow:hidden;background:var(--w1)}
+.crop img{width:129.7%;max-width:none;margin-left:-14.68%;margin-top:-50.5%}
+.step-body{padding:14px 18px 16px}
+.step-body p{font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tags span{font-size:13px;padding:3px 10px;border-radius:999px;background:var(--orange-soft);color:#8A4A14}
+
+/* 놀이 흐름 */
+.flow{display:flex;flex-wrap:wrap;gap:6px 4px;align-items:center;margin:4px 0 18px}
+.flow span{font-family:var(--serif);font-weight:700;font-size:15px;color:#fff;background:var(--blue);border-radius:999px;padding:5px 13px}
+.flow i{font-style:normal;color:var(--blue)}
+.plain{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.plain h3{font-size:17px;color:var(--navy-deep);margin-bottom:4px}
+.plain p{font-size:15px}
+.say{font-family:var(--serif);font-size:16px;color:var(--navy-deep);border-left:3px solid var(--orange);padding:4px 0 4px 14px;margin-top:18px}
+.say small{display:block;font-family:var(--sans);font-size:13px;color:var(--sub);margin-top:4px}
+
+/* 탭 */
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tabs button{flex:1;min-height:46px;font-family:var(--serif);font-weight:700;font-size:16px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--sub);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 18px}
+.panel[hidden]{display:none}
+.panel .cap{font-size:14px;color:var(--sub);padding:10px 0 6px}
+.prow{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px dashed var(--line);font-size:15px}
+.prow em{font-style:normal;flex:none;font-size:13.5px;color:var(--orange);white-space:nowrap}
+.prow small{display:block;font-size:13px;color:var(--sub);line-height:1.5}
+
+/* 하루 */
+.day{position:relative;padding-left:18px;border-left:2px solid var(--w3);margin:6px 0 6px 6px}
+.day div{position:relative;padding:0 0 16px}
+.day div::before{content:"";position:absolute;left:-24px;top:9px;width:10px;height:10px;border-radius:50%;background:var(--blue)}
+.day time{font-family:var(--serif);font-weight:700;color:var(--navy);font-size:16px}
+.day h3{font-size:16px;display:inline;margin-left:6px;color:var(--ink)}
+.day p{font-size:14.5px;color:var(--sub)}
+
+/* 한 해 */
+.year{display:flex;gap:10px;overflow-x:auto;padding:4px 22px 14px;margin:0 -22px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.year::-webkit-scrollbar{display:none}
+.month{flex:none;width:200px;scroll-snap-align:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.month h3{font-size:22px;color:var(--navy)}
+.month .season{font-size:12.5px;color:var(--orange);letter-spacing:.08em}
+.month ul{list-style:none;margin-top:6px}
+.month li{font-size:14.5px;line-height:1.55;padding:5px 0;border-top:1px dashed var(--line)}
+.swipe{font-size:13px;color:var(--sub);text-align:right;margin-bottom:6px}
+
+/* 목록 */
+.list{list-style:none}
+.list li{position:relative;padding:9px 0 9px 20px;font-size:15px;border-bottom:1px dashed var(--line)}
+.list li:last-child{border-bottom:0}
+.list li::before{content:"";position:absolute;left:2px;top:19px;width:8px;height:8px;border-radius:50%;background:var(--w4)}
+.award{display:inline-block;font-size:13.5px;color:#8A4A14;background:var(--orange-soft);border-radius:8px;padding:5px 10px;margin-bottom:8px}
+
+.cost{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--line);font-size:15px}
+.cost th,.cost td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.cost th{background:var(--w2);font-weight:400;color:var(--navy-deep);font-size:14px}
+.cost tr:last-child td{border-bottom:0}
+.cost td.n{font-family:var(--serif);font-weight:700;color:var(--navy);white-space:nowrap}
+
+.hist{list-style:none}
+.hist li{display:flex;gap:14px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.hist li b{flex:none;background:none;font-family:var(--serif);font-weight:700;color:var(--navy);width:44px}
+
+/* 입소 */
+.adm{counter-reset:a;list-style:none}
+.adm li{counter-increment:a;position:relative;padding:0 0 16px 44px;font-size:15px}
+.adm li::before{content:counter(a);position:absolute;left:0;top:2px;width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;font-family:var(--serif);font-weight:700;text-align:center;line-height:30px}
+.adm h3{font-size:17px;color:var(--navy-deep)}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-top:8px}
+summary{list-style:none;cursor:pointer;padding:13px 40px 13px 16px;min-height:48px;position:relative;font-size:15.5px;color:var(--navy-deep)}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:16px;top:9px;font-size:22px;color:var(--blue)}
+details[open] summary::after{content:"−"}
+details .a{padding:0 16px 14px;font-size:15px;color:var(--ink)}
+details .a ul{padding-left:18px;margin:6px 0}
+
+.prep{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px 14px 58px;margin-bottom:12px}
+.prep .pn{position:absolute;left:16px;top:16px;width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;font-family:var(--serif);font-weight:700;text-align:center;line-height:30px}
+.prep h3{font-size:18px;color:var(--navy-deep);margin-bottom:6px}
+.prep p{font-size:15px;margin-bottom:6px}
+.prep .who{font-size:14px;color:var(--orange);margin:10px 0 0}
+.prep .tip{font-size:14px;color:#8A4A14;background:var(--orange-soft);border-radius:10px;padding:8px 12px;margin:10px 0 2px}
+.ot{background:var(--sun);border-radius:16px;padding:16px 18px;margin-bottom:16px}
+.ot h3{font-size:18px;color:#6B3A0C;margin-bottom:4px}
+.ot p{font-size:15.5px;color:#3A2A10;text-wrap:balance}
+.check{list-style:none}
+.check li{position:relative;padding:8px 0 8px 30px;font-size:15.5px;border-bottom:1px dashed var(--line);line-height:1.5}
+.check li:last-child{border-bottom:0}
+.check li::before{content:"";position:absolute;left:0;top:11px;width:18px;height:18px;border-radius:5px;border:2px solid var(--blue);background:#fff}
+.check li small{display:block;font-size:13.5px;color:var(--sub)}
+.btn{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:12px;text-decoration:none;font-size:16px;padding:8px 14px;text-align:center}
+.btn.navy{background:var(--navy);color:#fff}
+.btn.line{background:#fff;border:1px solid var(--blue);color:var(--navy)}
+.btn.kakao{background:#FEE500;color:#2B1F1F}
+.btn.green{background:#03C75A;color:#fff}
+.btns{display:grid;gap:8px;margin-top:16px}
+.btns.two{grid-template-columns:1fr 1fr}
+
+.contact{background:var(--w2)}
+.contact dl{display:grid;grid-template-columns:76px 1fr;gap:10px 8px;font-size:15.5px;margin-bottom:6px}
+.contact dt{color:var(--navy);font-size:14px;padding-top:1px}
+.contact dd a{color:var(--navy-deep);text-decoration:underline;text-underline-offset:3px;display:inline-block;padding:2px 0}
+footer{padding:24px 22px 30px;font-size:13px;color:var(--sub);text-align:center;line-height:1.7}
+
+.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:430px;z-index:30;display:grid;grid-template-columns:1fr 1fr;gap:8px;
+  padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(251,250,246,.97);border-top:1px solid var(--line)}
+.bar .btn{min-height:52px;font-family:var(--serif);font-weight:700}
+
+.sent{display:block;text-wrap:balance}
+.sent+.sent{margin-top:5px}
+.note .sent+.sent{margin-top:3px}
+.rise{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
+.rise.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rise{opacity:1;transform:none;transition:none}}
+</style>
+</head>
+<body>
+
+<header class="cover">
+  <div class="cover-photo" role="img" aria-label="국공립 서신어린이집 건물과 놀이터"></div>
+  <div class="cover-body">
+    <p class="where">전주시 완산구 감나무로 15</p>
+    <h1><small>국공립</small>서신어린이집</h1>
+    <p class="motto">서신답게, 더 깊이</p>
+    <p class="lead">시냇물반에서 시작해 하늘반으로 졸업하기까지,<br>아이가 서신에서 보내는 다섯 해를<br>이 안내서에 담았습니다. 천천히 내려 보시면 됩니다.</p>
+    <p class="facts">1994년 문을 연 전주시 국공립어린이집<br>1세부터 5세까지 · 13학급 85명</p>
+  </div>
+  <svg class="wave" viewBox="0 0 430 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18 C70 2 130 32 215 16 S360 4 430 20 V34 H0Z" fill="#FFFEFA"/></svg>
+</header>
+
+<nav class="chips" id="chips" aria-label="바로가기">
+  <a href="#numbers">숫자</a>
+  <a href="#river">다섯 해</a>
+  <a href="#play">놀이</a>
+  <a href="#program">프로그램</a>
+  <a href="#teacher">선생님</a>
+  <a href="#day">하루</a>
+  <a href="#year">한 해</a>
+  <a href="#care">급식·안전</a>
+  <a href="#talk">소통</a>
+  <a href="#cost">비용</a>
+  <a href="#admission">입학 준비</a>
+  <a href="#contact">오시는 길</a>
+</nav>
+
+<section id="numbers">
+  <p class="eyebrow">숫자로 먼저 말씀드립니다</p>
+  <h2>선생님 한 분이<br>돌보는 아이가 적습니다</h2>
+  <p class="intro">아이를 맡길 곳을 고르실 때 가장 먼저 궁금하신 것이 이 숫자일 겁니다. 서신은 법이 정한 기준보다 선생님을 더 많이 둡니다. 그만큼 한 아이와 오래 눈을 맞춥니다.</p>
+  <div class="ratio rise">
+    <div class="ratio-row"><div class="who">1세 고운 시냇물반<span>선생님 한 분이 2명 더 적게</span></div><div class="nums"><div class="big">1 : 3</div><div class="law">법정 기준 1 : 5</div></div></div>
+    <div class="ratio-row"><div class="who">2세 맑은 샘물반<span>선생님 한 분이 2명 더 적게</span></div><div class="nums"><div class="big">1 : 5</div><div class="law">법정 기준 1 : 7</div></div></div>
+    <div class="ratio-row"><div class="who">3세 푸른 강물반<span>선생님 한 분이 6명 더 적게</span></div><div class="nums"><div class="big">1 : 9</div><div class="law">법정 기준 1 : 15</div></div></div>
+  </div>
+  <div class="stats rise">
+    <div class="stat"><b>12명</b><span>보육교사 1급 자격</span><small>2급 5명</small></div>
+    <div class="stat"><b>7명</b><span>서신에서 6년 넘게 함께한 선생님</span><small>보육교사 16명 중</small></div>
+    <div class="stat"><b>20명</b><span>아이들의 하루를 함께하는 교직원</span><small>조리 선생님 2명 포함</small></div>
+    <div class="stat"><b>0원</b><span>3~5세 특별활동비 부모 부담</span><small>정부 지원, 2026년 기준</small></div>
+  </div>
+  <p class="note">4·5세 반은 법정 기준(1 : 20)으로 운영하고, 오전에는 보조 선생님이 함께합니다. 자격과 근속 현황은 어린이집정보공개포털 2026년 4월 기준입니다.</p>
+</section>
+
+<section class="greet">
+  <p class="eyebrow">원장 인사</p>
+  <blockquote>“지난 10년, 서신어린이집이 쌓아온 보육의 결을 더 다정하게 채워가며 앞으로도 서신답게 걸어가겠습니다.”</blockquote>
+  <cite>국공립 서신어린이집 원장 이은혜</cite>
+  <div class="vows">
+    <div class="vow"><h3>다정한 보육</h3><p>아이가 행복하게 자라는 일에 가장 먼저 마음을 씁니다.</p></div>
+    <div class="vow"><h3>신명나는 현장</h3><p>선생님들이 서로 존중하며 책임 있게 일하는 곳을 만듭니다.</p></div>
+    <div class="vow"><h3>신뢰의 운영</h3><p>예산과 운영을 투명하게 알려 드립니다.</p></div>
+  </div>
+</section>
+
+<section id="river" class="tint">
+  <p class="eyebrow">시냇물에서 하늘까지</p>
+  <h2>반 이름이 곧<br>아이가 자라는 길입니다</h2>
+  <p class="intro">서신의 반 이름은 물길을 따라갑니다. 작은 시냇물이 샘물과 강물을 지나 바다에 닿고, 하늘로 오릅니다. 나이마다 놀이의 결도 달라져서, 다섯 해가 하나의 흐름으로 이어집니다.</p>
+  <div class="river">
+    <div class="wrap rise"><span class="dot"></span>
+      <article class="step s1">
+        <div class="step-top"><p class="age">1세 · 느끼는 시간</p><h3>고운 시냇물반</h3><p class="link">감각이음</p></div>
+        <div class="crop"><img src="images/gallery2_class1.jpg" alt="1세 고운 시냇물반 교실" loading="lazy"></div>
+        <div class="step-body"><p>보고 만지고 듣는 놀이로 하루를 채웁니다. 선생님과의 안정된 애착을 가장 먼저 살핍니다.</p><div class="tags"><span>빛 탐색</span><span>촉감 놀이</span><span>거울 텐트</span></div></div>
+      </article>
+    </div>
+    <div class="wrap rise"><span class="dot"></span>
+      <article class="step s2">
+        <div class="step-top"><p class="age">2세 · 발견하는 시간</p><h3>맑은 샘물반</h3><p class="link">발견이음</p></div>
+        <div class="crop"><img src="images/gallery3_class2.jpg" alt="2세 맑은 샘물반 교실" loading="lazy"></div>
+        <div class="step-body"><p>“왜 이렇게 될까?” 하며 스스로 해 보는 나이입니다. 같은 놀이를 몇 번이고 되풀이할 수 있게 기다려 줍니다.</p><div class="tags"><span>우블렉</span><span>화산 폭발</span><span>마법의 보라물</span></div></div>
+      </article>
+    </div>
+    <div class="wrap rise"><span class="dot"></span>
+      <article class="step s3">
+        <div class="step-top"><p class="age">3세 · 의미 만드는 시간</p><h3>푸른 강물반</h3><p class="link">생각이음</p></div>
+        <div class="crop"><img src="images/gallery4_class3.jpg" alt="3세 푸른 강물반 교실" loading="lazy"></div>
+        <div class="step-body"><p>차근차근 짜 맞추며 생각하는 힘이 자랍니다. 친구에게 묻고 자기 생각을 말하는 일이 늘어납니다.</p><div class="tags"><span>거미줄 건축</span><span>종이컵 100층</span><span>테셀레이션</span></div></div>
+      </article>
+    </div>
+    <div class="wrap rise"><span class="dot"></span>
+      <article class="step s4">
+        <div class="step-top"><p class="age">4세 · 연결하는 시간</p><h3>넓은 바다반</h3><p class="link">창의이음</p></div>
+        <div class="crop"><img src="images/gallery5_class4.jpg" alt="4세 넓은 바다반 교실" loading="lazy"></div>
+        <div class="step-body"><p>과학과 미술이 한 놀이 안에서 만납니다. 친구와 힘을 모아야 되는 놀이를 자주 합니다.</p><div class="tags"><span>펜듈럼 페인팅</span><span>스피너 아트</span><span>오토마타</span></div></div>
+      </article>
+    </div>
+    <div class="wrap rise"><span class="dot"></span>
+      <article class="step s5">
+        <div class="step-top"><p class="age">5세 · 준비하는 시간</p><h3>높은 하늘반</h3><p class="link">미래이음</p></div>
+        <div class="crop"><img src="images/gallery6_class5.jpg" alt="5세 높은 하늘반 교실" loading="lazy"></div>
+        <div class="step-body"><p>문제를 스스로 찾아 풀어 보는 프로젝트를 합니다. 학교 갈 준비를 놀이로 해냅니다.</p><div class="tags"><span>드론 택배</span><span>로봇 코딩</span><span>서신 CEO 프로젝트</span></div></div>
+      </article>
+    </div>
+  </div></section>
+
+<section id="play">
+  <p class="eyebrow">서신 미래배움놀이</p>
+  <h2>오늘의 놀이가<br>내일의 배움이 됩니다</h2>
+  <p class="intro">놀이는 아이가 고르는 데서 시작합니다. 선생님은 그 놀이를 지켜보며 뜻을 읽고, 교실의 자료를 바꿔 다음 배움으로 이어 줍니다. 그 과정은 기록으로 남습니다.</p>
+  <div class="flow" aria-label="놀이에서 배움까지"><span>놀이</span><i>→</i><span>관찰</span><i>→</i><span>해석</span><i>→</i><span>연결</span><i>→</i><span>배움</span></div>
+  <div class="plain rise"><h3>선생님은 놀이를 설계하는 사람</h3><p>서신의 선생님은 놀이의 흐름을 읽고 배움의 단서를 찾아 아이의 경험을 넓혀 줍니다. 시키는 일은 줄이고 지켜보며 거드는 일을 늘립니다.</p></div>
+  <div class="plain rise"><h3>정해진 답이 없는 놀잇감</h3><p>플라스틱 기성품 교구를 줄이고 자연물, 빛, 과학 도구를 늘 꺼내 둡니다. 라이트 테이블과 광섬유가 있는 오감 실험실, 재료를 마음대로 쓰는 아뜰리에가 있습니다.</p></div>
+  <div class="plain rise"><h3>끝나지 않은 놀이를 그대로 두는 자리</h3><p>보육실마다 며칠씩 이어 갈 놀이를 치우지 않고 둘 수 있는 자리를 만듭니다. 오전 실내 자유놀이는 적어도 60분을 이어서 지킵니다.</p></div>
+  <div class="plain rise"><h3>비 오는 날에도 뛰는 강당</h3><p>2024년 강당에 디지털 실내놀이터를 만들었습니다. 날씨가 궂어도 몸을 움직이는 시간이 빠지지 않습니다.</p></div>
+  <p class="say">“어린이에게 무엇을 강제로 시키지 말고 놀이를 통해서 하도록 이끌어야 한다.”<small>플라톤, 『국가론』</small></p>
+</section>
+
+<section id="program" class="tint">
+  <p class="eyebrow">하루 안에 있는 배움</p>
+  <h2>우리 아이 나이를<br>눌러 보세요</h2>
+  <p class="intro">영어, 음악, 체육, 독서, 숲까지 서신의 하루 안에서 만납니다. 따로 학원을 찾아다니지 않으셔도 되도록, 시간마다 담임 선생님이 함께하며 아이의 반응을 살핍니다.</p>
+  <div class="tabs" role="tablist" id="ageTabs">
+    <button role="tab" aria-selected="true" data-p="a1">1세</button>
+    <button role="tab" aria-selected="false" data-p="a2">2세</button>
+    <button role="tab" aria-selected="false" data-p="a3">3세</button>
+    <button role="tab" aria-selected="false" data-p="a4">4세</button>
+    <button role="tab" aria-selected="false" data-p="a5">5세</button>
+  </div>
+  <div class="panel" id="a1">
+    <p class="cap">고운 시냇물반</p>
+    <div class="prow"><div>찾아오는 놀이터<small>놀이통합 퍼포먼스. 오감으로 놀며 모두가 주인공이 됩니다</small></div><em>매월</em></div>
+    <div class="prow"><div>문해력 놀이 「아이마이미」</div><em>매달</em></div>
+    <div class="prow"><div>인형극 관람</div><em>두 달에 1회</em></div>
+    <div class="prow"><div>AI 알림장 「스토리라인」<small>전북에서 처음 도입. 놀이 순간을 관찰해 기록으로 전해 드립니다</small></div><em>매일</em></div>
+  </div>
+  <div class="panel" id="a2" hidden>
+    <p class="cap">맑은 샘물반</p>
+    <div class="prow"><div>영어</div><em>주 1회</em></div>
+    <div class="prow"><div>음악 (오르프)</div><em>주 1회</em></div>
+    <div class="prow"><div>유아 체육</div><em>주 1회</em></div>
+    <div class="prow"><div>찾아오는 놀이터<small>놀이통합 퍼포먼스</small></div><em>매월</em></div>
+    <div class="prow"><div>문해력 놀이 「오플레이」</div><em>매달</em></div>
+    <div class="prow"><div>인형극 관람</div><em>두 달에 1회</em></div>
+    <div class="prow"><div>AI 알림장 「스토리라인」</div><em>매일</em></div>
+  </div>
+  <div class="panel" id="a3" hidden>
+    <p class="cap">푸른 강물반</p>
+    <div class="prow"><div>원어민 영어</div><em>주 2회</em></div>
+    <div class="prow"><div>음악 (오르프, 1인 1악기)</div><em>주 1회</em></div>
+    <div class="prow"><div>유아 체육</div><em>주 1회</em></div>
+    <div class="prow"><div>디지털 창의융합놀이 (코딩)</div><em>주 1회</em></div>
+    <div class="prow"><div>아이행복프로젝트<small>사회정서. 감정을 알고 바르게 표현하는 연습</small></div><em>주 1회</em></div>
+    <div class="prow"><div>숲체험, 숲속 밧줄놀이</div><em>각 월 1회</em></div>
+    <div class="prow"><div>독서 프로그램</div><em>매달</em></div>
+    <div class="prow"><div>인형극 관람</div><em>두 달에 1회</em></div>
+  </div>
+  <div class="panel" id="a4" hidden>
+    <p class="cap">넓은 바다반</p>
+    <div class="prow"><div>원어민 영어</div><em>주 2회</em></div>
+    <div class="prow"><div>음악 (오르프, 1인 1악기)</div><em>주 1회</em></div>
+    <div class="prow"><div>유아 체육</div><em>주 1회</em></div>
+    <div class="prow"><div>유아 축구 「서신FC」</div><em>월 2회</em></div>
+    <div class="prow"><div>디지털 창의융합놀이 (코딩)</div><em>주 1회</em></div>
+    <div class="prow"><div>바둑·주산</div><em>주 1회</em></div>
+    <div class="prow"><div>아이행복프로젝트<small>사회정서</small></div><em>주 1회</em></div>
+    <div class="prow"><div>숲체험, 숲속 밧줄놀이</div><em>각 월 1회</em></div>
+    <div class="prow"><div>독서 프로그램</div><em>매달</em></div>
+    <div class="prow"><div>인형극 관람</div><em>두 달에 1회</em></div>
+  </div>
+  <div class="panel" id="a5" hidden>
+    <p class="cap">높은 하늘반</p>
+    <div class="prow"><div>원어민 영어</div><em>주 2회</em></div>
+    <div class="prow"><div>음악 (오르프, 1인 1악기)</div><em>주 1회</em></div>
+    <div class="prow"><div>유아 체육</div><em>주 1회</em></div>
+    <div class="prow"><div>유아 축구 「서신FC」</div><em>월 2회</em></div>
+    <div class="prow"><div>디지털 창의융합놀이 (코딩)</div><em>주 1회</em></div>
+    <div class="prow"><div>바둑·주산</div><em>주 1회</em></div>
+    <div class="prow"><div>경제놀이<small>취학 준비. 돈과 약속을 놀이로 배웁니다</small></div><em>월 1회</em></div>
+    <div class="prow"><div>아이행복프로젝트<small>사회정서</small></div><em>주 1회</em></div>
+    <div class="prow"><div>숲체험, 숲속 밧줄놀이</div><em>각 월 1회</em></div>
+    <div class="prow"><div>독서 프로그램</div><em>매달</em></div>
+    <div class="prow"><div>인형극 관람</div><em>두 달에 1회</em></div>
+  </div>
+  <p class="note">아이가 참여하고 싶어 하지 않으면 억지로 시키지 않고, 다른 놀이를 할 수 있게 합니다.</p>
+</section>
+
+<section id="teacher">
+  <p class="eyebrow">아이 곁의 선생님</p>
+  <h2>선생님이<br>오래 머뭅니다</h2>
+  <p class="intro">선생님이 자주 바뀌지 않으면 아이가 편안해합니다. 서신 보육교사 16명 가운데 절반이 4년 넘게 이곳에서 아이들을 만나 왔습니다.</p>
+  <div class="stats rise">
+    <div class="stat"><b>43.8%</b><span>6년 이상 근속</span><small>16명 중 7명</small></div>
+    <div class="stat"><b>12명</b><span>보육교사 1급</span><small>2급 5명</small></div>
+  </div>
+  <ul class="list" style="margin-top:14px">
+    <li>담임 선생님 11명에 오전 보조 선생님 2명, 연장전담 선생님 2명이 함께합니다.</li>
+    <li>프로그램 시간에도 담임 선생님이 곁에서 아이의 반응을 살핍니다.</li>
+    <li>교사실에 반별 놀이 흐름을 붙여 두고, 다른 반의 놀이가 우리 반으로 이어지게 합니다.</li>
+  </ul>
+  <p class="say">“서신의 가장 핵심 콘텐츠는 바로 선생님입니다.”</p>
+</section>
+
+<section id="day" class="tint">
+  <p class="eyebrow">서두르지 않는 하루</p>
+  <h2>아이의 리듬에<br>맞춘 일과</h2>
+  <p class="intro">배고픈 시간도 졸린 시간도 아이마다 다릅니다. 일과는 그 다름을 담을 만큼 넉넉하게 짜여 있습니다.</p>
+  <div class="tabs" role="tablist" id="dayTabs">
+    <button role="tab" aria-selected="true" data-p="d1">영아반 (1·2세)</button>
+    <button role="tab" aria-selected="false" data-p="d2">유아반 (3~5세)</button>
+  </div>
+  <div class="panel" id="d1" style="padding-top:18px">
+    <div class="day">
+      <div><time>07:30</time><h3>오전 통합보육</h3><p>등원, 한 명씩 인사, 조용한 놀이</p></div>
+      <div><time>09:00</time><h3>기본보육</h3><p>담임 선생님과 우리 반에서. 오전 간식(이유식), 실내외 자유놀이, 점심, 낮잠과 휴식, 오후 간식, 자유놀이</p></div>
+      <div><time>16:00</time><h3>연장보육</h3><p>연장전담 선생님과 오전에 하던 놀이를 이어 가며 쉽니다 (19:30까지)</p></div>
+    </div>
+    <p class="note" style="margin:0 0 12px">어린 아이일수록 먹고 자는 일은 한 명 한 명의 리듬에 맞춥니다.</p>
+  </div>
+  <div class="panel" id="d2" style="padding-top:18px" hidden>
+    <div class="day">
+      <div><time>07:30</time><h3>오전 통합보육</h3><p>등원, 한 명씩 인사, 조용한 놀이</p></div>
+      <div><time>09:00</time><h3>기본보육</h3><p>담임 선생님과 우리 반에서. 오전 간식, 이어 가는 자유놀이, 점심과 이 닦기, 특별활동이나 소집단 놀이, 휴식, 오후 간식</p></div>
+      <div><time>16:00</time><h3>연장보육</h3><p>연장보육반에서 놀이와 휴식 (19:30까지)</p></div>
+    </div>
+    <p class="note" style="margin:0 0 12px">낮잠을 자지 않는 아이는 쉬거나 조용히 놉니다. 화장실은 놀이 시간에 자유롭게 다녀옵니다.</p>
+  </div>
+  <p class="note">운영 시간은 월~금 07:30~19:30, 토요일 07:30~15:30입니다. 저녁 늦게까지 필요하신 가정은 상담 때 말씀해 주세요.</p>
+</section>
+
+<section id="year">
+  <p class="eyebrow">서신의 열두 달</p>
+  <h2>보육의 흐름에서<br>행사가 나옵니다</h2>
+  <p class="intro">행사에 보육을 맞추지 않습니다. 아이들이 하던 놀이가 자연스럽게 나들이와 축제로 이어지게 합니다.</p>
+  <p class="swipe">옆으로 넘겨 보세요 →</p>
+  <div class="year">
+    <div class="month"><p class="season">봄</p><h3>3월</h3><ul><li>입학, 신입 원아 적응 기간</li><li>적응 축하 공연과 인형극</li></ul></div>
+    <div class="month"><p class="season">봄</p><h3>4월</h3><ul><li>연령별 봄나들이</li><li>1차 개별 상담</li><li>1차 부모교육</li></ul></div>
+    <div class="month"><p class="season">봄</p><h3>5월</h3><ul><li>어린이날 행사</li><li>가족의 달 행사</li><li>연령별 박물관 견학</li></ul></div>
+    <div class="month"><p class="season">여름</p><h3>6월</h3><ul><li>매실청 담기</li><li>하지 감자 수확 체험</li><li>도립미술관, 전주국제도서전</li></ul></div>
+    <div class="month"><p class="season">여름</p><h3>7월</h3><ul><li>어린이집 물놀이 축제</li><li>유아반 여름캠프</li><li>인형극 공연</li></ul></div>
+    <div class="month"><p class="season">여름</p><h3>8월</h3><ul><li>물놀이, 임실 안전체험관</li><li>소리문화의전당</li><li>바위백이 숲체험</li></ul></div>
+    <div class="month"><p class="season">가을</p><h3>9월</h3><ul><li>추석 명절 행사</li><li>2차 부모교육</li><li>영아반 기질검사</li></ul></div>
+    <div class="month"><p class="season">가을</p><h3>10월</h3><ul><li>서신 온가족 놀이 페스티벌</li><li>뮤지컬 관람</li><li>무형유산원, 덕진소방서</li></ul></div>
+    <div class="month"><p class="season">가을</p><h3>11월</h3><ul><li>도청으로 소풍 가는 날</li><li>서신 김장체험</li><li>2차 개별 상담</li></ul></div>
+    <div class="month"><p class="season">겨울</p><h3>12월</h3><ul><li>크리스마스 산타 행사</li><li>라이트 픽쳐쇼 관람</li><li>서신초 탐방</li></ul></div>
+    <div class="month"><p class="season">겨울</p><h3>1월</h3><ul><li>한라봉 수확 체험</li><li>졸업여행</li><li>초등학교 견학</li></ul></div>
+    <div class="month"><p class="season">겨울</p><h3>2월</h3><ul><li>설날 행사</li><li>졸업·발표회, 수료</li><li>학부모 오리엔테이션</li></ul></div>
+  </div>
+  <p class="note">매달 생일파티를 하고 인형극은 두 달에 한 번 봅니다. 일정은 보육과정의 흐름에 따라 바뀔 수 있습니다.</p>
+</section>
+
+<section id="care" class="tint">
+  <p class="eyebrow">건강, 영양, 안전</p>
+  <h2>먹는 것과 지키는 것은<br>꼼꼼하게</h2>
+  <div class="plain rise">
+    <span class="award">2025년 「all바른 급식소」 우수 어린이집·우수 조리사</span>
+    <h3>급식</h3>
+    <ul class="list">
+      <li>모든 음식을 원에서 직접 조리합니다. 인스턴트는 쓰지 않습니다.</li>
+      <li>식재료는 매일 아침 풀무원에서 받습니다.</li>
+      <li>오전·오후 간식과 점심을 드리고, 제철 과일과 채소를 주 2회 이상 냅니다.</li>
+      <li>입소할 때 식품 알레르기를 먼저 여쭙고 대체식이나 제거식을 준비합니다.</li>
+    </ul>
+  </div>
+  <div class="plain rise">
+    <h3>안전</h3>
+    <ul class="list">
+      <li>모든 보육실에 CCTV가 있습니다.</li>
+      <li>등하원하면 전자출결로 보호자 휴대폰에 알림이 갑니다.</li>
+      <li>모든 아이가 상해·화재·배상보험에 가입되어 있습니다.</li>
+      <li>교통안전, 재난안전 같은 안전교육을 매월 합니다.</li>
+      <li>놀이시설은 한 달에 한 번 이상 살핍니다.</li>
+    </ul>
+  </div>
+  <p class="note">2018년에 석면을 걷어내고 창호를 바꿨고, 2022년 국토교통부 그린리모델링으로 건물을 새로 단장했습니다.</p>
+</section>
+
+<section id="talk">
+  <p class="eyebrow">부모님께 전하는 방법</p>
+  <h2>아이의 하루를<br>숨기지 않습니다</h2>
+  <div class="plain rise"><h3>AI 알림장 「스토리라인」</h3><p>1·2세 반에 전북에서 처음으로 들였습니다. 아이를 평가하거나 견주지 않고, 놀이하는 순간을 관찰해 사진과 글로 전해 드립니다. 아이에 대한 설명은 언제나 담임 선생님이 합니다.</p></div>
+  <div class="plain rise"><h3>매주 가정통신문</h3><p>「GOOD DAY, SEO SHIN」을 매주 만들어 한 주의 놀이와 부모교육 글을 보내 드립니다. 지난 호는 홈페이지에서 주제로 찾아보실 수 있습니다.</p></div>
+  <div class="plain rise"><h3>놀이 아카이브</h3><p>2021년부터 인스타그램에 올려 온 놀이 기록 천여 건을 주제와 재료별로 모아 두었습니다. 서신 아이들이 실제로 어떻게 노는지 입소 전에 보실 수 있습니다.</p></div>
+  <div class="plain rise"><h3>열린 어린이집</h3><p>담임 선생님과 시간을 맞추시면 보육 일과를 지켜보거나 활동에 함께하실 수 있습니다. 개별 상담은 한 해 두 번, 운영위원회는 다섯 번 엽니다.</p></div>
+  <div class="btns two">
+    <a class="btn line" href="/play">놀이 아카이브</a>
+    <a class="btn line" href="letters.html">가정통신문</a>
+  </div>
+</section>
+
+<section id="cost" class="tint">
+  <p class="eyebrow">부모님이 내시는 돈</p>
+  <h2>비용은 있는 그대로<br>알려 드립니다</h2>
+  <p class="intro">보육료는 국공립 표준단가로 정부가 지원하며 아이행복카드로 결제합니다. 그 밖에 부모님이 실제로 내시는 금액은 아래와 같습니다.</p>
+  <table class="cost">
+    <tr><th>항목</th><th>대상</th><th>금액</th></tr>
+    <tr><td>특별활동비<br><small style="color:var(--sub)">영어·음악·체육</small></td><td>2세</td><td class="n">월 45,000원</td></tr>
+    <tr><td>특별활동비</td><td>1세, 3~5세</td><td class="n">없음</td></tr>
+    <tr><td>행사비·현장학습비</td><td>모든 반</td><td class="n">없음</td></tr>
+    <tr><td>통학차량</td><td>서신동 인근</td><td class="n">없음</td></tr>
+  </table>
+  <p class="note">2026년 기준입니다. 2027년 금액은 확정되는 대로 다시 알려 드립니다.</p>
+</section>
+
+<section id="history">
+  <p class="eyebrow">걸어온 길</p>
+  <h2>밖에서 먼저<br>알아봐 주었습니다</h2>
+  <ul class="hist">
+    <li><b>1994</b><span>국공립 서신어린이집 인가</span></li>
+    <li><b>2015</b><span>이은혜 원장 취임, 통합평가 A등급</span></li>
+    <li><b>2018</b><span>전주시 민간위탁 평가 1위, 보건복지부 거점어린이집</span></li>
+    <li><b>2020</b><span>전주시 민간위탁 평가 1위, 코로나19 대응 우수사례 (어린이집안전공제회 이사장상)</span></li>
+    <li><b>2022</b><span>전주시 민간위탁 평가 1위, 전국 놀이중심 보육콘텐츠 공모전 한국보육진흥원장상</span></li>
+    <li><b>2023</b><span>전북도 부모모니터링 우수운영기관</span></li>
+    <li><b>2024</b><span>보육발전 공로포상 교육부장관상(원장), 강당 디지털 실내놀이터 조성</span></li>
+    <li><b>2025</b><span>전국국공립어린이집연합회 영유아 우수프로그램 공모전 수상, 「all바른 급식소」 우수 어린이집, 2030년까지 재위탁 확정</span></li>
+    <li><b>2026</b><span>교육부·육아정책연구소 「놀이로 자라는 우리, 놀자!」 놀이 영상 공모전 대상, 전주교육지원청 「드림아이」 유아 발달 지원 사업 공모 선정</span></li>
+  </ul>
+</section>
+
+<section id="admission" class="tint">
+  <p class="eyebrow">입학 전 준비</p>
+  <h2>입학 전에<br>이것만 챙겨 주세요</h2>
+  <div class="ot rise"><h3>신입 학부모 오리엔테이션</h3><p>2월 초에 엽니다.</p><p>정확한 날짜와 시간은 한 분 한 분께 따로 연락드리겠습니다.</p></div>
+  <p class="intro">오리엔테이션 전에 미리 보시고 하나씩 준비하시면 됩니다.</p>
+
+  <div class="prep rise">
+    <span class="pn">1</span>
+    <h3>내 주실 서류</h3>
+    <ul class="check">
+      <li>부모동의 및 조사서</li>
+      <li>생활기록부</li>
+      <li>운영계획 수립을 위한 수요조사서</li>
+      <li>건강검진 서류 <small>소아과 검진, 치과 구강검진</small></li>
+      <li>입소순위 증빙서류 <small>재직증명서 등 해당하는 서류</small></li>
+    </ul>
+    <p class="tip">앞의 세 가지는 어린이집에서 양식을 드립니다.</p>
+  </div>
+
+  <div class="prep rise">
+    <span class="pn">2</span>
+    <h3>미리 해 두실 일</h3>
+    <ul class="check">
+      <li>아이행복카드 발급 <small>보육료를 이 카드로 결제합니다</small></li>
+      <li>보육료 전환신청 <small>복지로 또는 주민센터</small></li>
+      <li>식품 알레르기가 있으면 알려 주기 <small>대체식이나 제거식을 준비합니다</small></li>
+    </ul>
+  </div>
+
+  <div class="prep rise">
+    <span class="pn">3</span>
+    <h3>챙겨 보내실 준비물</h3>
+    <p class="who">1~3세 (낮잠 자는 나이)</p>
+    <ul class="check">
+      <li>여벌 옷 <small>위아래</small></li>
+      <li>개인 이불 <small>덮개, 깔개, 베개</small></li>
+      <li>영유아용 치약과 칫솔 <small>칫솔은 한 달에 1개 이상</small></li>
+      <li>로션</li>
+    </ul>
+    <p class="who">4~5세</p>
+    <ul class="check">
+      <li>유아용 치약과 칫솔 <small>칫솔은 한 달에 1개 이상</small></li>
+      <li>로션</li>
+      <li>견학 때 개인 물병과 비옷</li>
+    </ul>
+    <p class="tip">준비물마다 아이 이름을 써 주세요. 아이도 자기 물건을 쉽게 찾습니다.</p>
+  </div>
+
+  <div class="prep rise">
+    <span class="pn">4</span>
+    <h3>적응 기간</h3>
+    <p>처음 며칠은 짧게 머물다가 시간을 조금씩 늘립니다. 5일 이상, 나이와 아이에 따라 1~4주까지 넉넉히 둡니다.</p>
+    <p>부모님과 함께하는 적응 활동이 있고, 선생님이 아이의 적응을 지켜보며 알림장으로 매일 전해 드립니다.</p>
+    <p class="tip">울지 않고 헤어지고 하루 일과를 무리 없이 함께할 때가 적응한 때입니다. 긴 호흡으로 지켜봐 주세요.</p>
+  </div>
+
+  <div class="prep rise">
+    <span class="pn">5</span>
+    <h3>등원하는 날 옷차림</h3>
+    <p>하루 종일 지내기 편한 옷과 신고 벗기 쉬운 신발이 좋습니다. 견학과 체육 날에는 운동화를 신겨 주세요.</p>
+  </div>
+
+  <h3 style="font-size:18px;color:var(--navy-deep);margin:28px 0 4px">많이 물어보시는 것</h3>
+<details><summary>통학차량이 있나요?</summary><div class="a">서신동 인근에 한해 운행합니다. 등원 08:20~10:00, 하원 16:00~18:00이고, 2026년 운행 비용은 어린이집이 냅니다.</div></details>
+  <details><summary>아이가 아프면 약을 먹여 주시나요?</summary><div class="a">투약의뢰서를 써 주시면 의사 처방으로 지은 약을 1회분만 먹입니다. 먹인 시간과 용량을 기록해 알려 드립니다. 원에서 갑자기 열이 나면 먼저 전화로 여쭙고 조치합니다.</div></details>
+  <details><summary>아이가 하루를 어떻게 보냈는지 알 수 있나요?</summary><div class="a">알림장으로 매일 이야기를 주고받습니다. 등원할 때 아이 상태를 적어 주시면 담임 선생님이 하원 때 그날 이야기를 전해 드립니다. 정기 개별 면담 때는 아이의 성장을 두고 깊이 이야기 나눕니다.</div></details>
+</section>
+
+<section id="contact" class="contact">
+  <p class="eyebrow">오시는 길, 상담</p>
+  <h2>전화 한 통이면<br>됩니다</h2>
+  <dl>
+    <dt>주소</dt><dd>전북 전주시 완산구 감나무로 15</dd>
+    <dt>대표전화</dt><dd><a href="tel:063-251-5373">063-251-5373</a></dd>
+    <dt>휴대전화</dt><dd><a href="tel:010-5765-5373">010-5765-5373</a><br><a href="tel:010-5736-5373">010-5736-5373</a></dd>
+    <dt>운영</dt><dd>월~금 07:30~19:30<br>토 07:30~15:30</dd>
+  </dl>
+  <div class="btns two">
+    <a class="btn green" href="https://map.naver.com/v5/search/%EC%A0%84%EB%B6%81%20%EC%A0%84%EC%A3%BC%EC%8B%9C%20%EC%99%84%EC%82%B0%EA%B5%AC%20%EA%B0%90%EB%82%98%EB%AC%B4%EB%A1%9C%2015" target="_blank" rel="noopener noreferrer">네이버 지도</a>
+    <a class="btn line" href="https://www.instagram.com/seo_shin_2015/" target="_blank" rel="noopener noreferrer">인스타그램</a>
+  </div>
+  <div class="btns"><a class="btn line" href="/">서신어린이집 홈페이지 전체 보기</a></div>
+</section>
+
+<footer>국공립 서신어린이집 · 전주시 위탁 운영<br>이 안내서의 숫자는 2026년 기준이며, 달라지면 바로 고쳐 두겠습니다.</footer>
+
+<div class="bar">
+  <a class="btn navy" href="tel:063-251-5373">전화 상담</a>
+  <a class="btn kakao" href="https://open.kakao.com/me/seo_shin_2015" target="_blank" rel="noopener noreferrer">카카오톡 문의</a>
+</div>
+
+<script>
+(function(){
+  function tabs(id){
+    var box=document.getElementById(id); if(!box) return;
+    var btns=box.querySelectorAll('button');
+    btns.forEach(function(b){
+      b.addEventListener('click',function(){
+        btns.forEach(function(x){
+          var on=x===b; x.setAttribute('aria-selected',on?'true':'false');
+          document.getElementById(x.dataset.p).hidden=!on;
+        });
+      });
+    });
+  }
+  tabs('ageTabs'); tabs('dayTabs');
+
+  /* 문단을 문장 단위로 줄 바꿈하고 줄 길이를 고르게 맞춘다 */
+  document.querySelectorAll('.intro,.note,.plain p,.prep p,.step-body p,.vow p,.day p,.greet blockquote,details .a').forEach(function(p){
+    if(p.children.length) return;
+    var parts=p.textContent.trim().split(/(?<=[.?!”])\s+/);
+    p.textContent='';
+    parts.forEach(function(t){var s=document.createElement('span');s.className='sent';s.textContent=t;p.appendChild(s);});
+  });
+
+  var chips=document.getElementById('chips');
+  var links=[].slice.call(chips.querySelectorAll('a'));
+  var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'));});
+  function spy(){
+    var y=window.scrollY+90, cur=-1;
+    secs.forEach(function(s,i){ if(s && s.offsetTop<=y) cur=i; });
+    links.forEach(function(a,i){
+      var on=i===cur;
+      if(on && !a.classList.contains('on')){ chips.scrollTo({left:a.offsetLeft-chips.clientWidth/2+a.offsetWidth/2,behavior:'smooth'}); }
+      a.classList.toggle('on',on);
+    });
+  }
+  window.addEventListener('scroll',spy,{passive:true}); spy();
+
+  var rise=document.querySelectorAll('.rise');
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{rootMargin:'0px 0px -8% 0px'});
+    rise.forEach(function(r){io.observe(r);});
+  } else { rise.forEach(function(r){r.classList.add('in');}); }
+})();
+</script>
+</body>
+</html>
