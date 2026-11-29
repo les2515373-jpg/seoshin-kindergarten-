@@ -57,6 +57,11 @@ img,canvas{display:block;max-width:100%}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 .hidden{display:none !important}
+/* 파일 선택 input: display:none 대신 화면 밖으로 숨겨 안드로이드·삼성 인터넷에서도 확실히 열리게 */
+.file-hidden{
+  position:absolute !important;top:0;left:0;width:1px;height:1px;margin:-1px;padding:0;border:0;
+  opacity:0;overflow:hidden;pointer-events:none;white-space:nowrap;clip:rect(0 0 0 0);clip-path:inset(50%);
+}
 .muted{color:var(--muted)}
 .app{
   max-width:760px;margin:0 auto;padding:0 16px calc(40px + var(--safe-b));
@@ -234,6 +239,21 @@ button{cursor:pointer;border:0;background:none}
 .dropzone.small .dz-ico{width:36px;height:36px;border-radius:11px}
 .dropzone.small .dz-ico svg{width:18px;height:18px}
 .dropzone.small .dz-txt{text-align:left}
+
+/* 사진 불러오기 진행·오류 안내 박스 */
+.pick-msg{
+  margin:0 0 12px;padding:12px 14px;border-radius:14px;font-size:13px;line-height:1.5;
+  display:flex;gap:9px;align-items:flex-start;letter-spacing:-.1px;
+}
+.pick-msg > div{min-width:0}
+.pick-msg b{display:block;font-size:13.5px;font-weight:800;margin-bottom:2px}
+.pick-msg span{display:block;font-weight:500;opacity:.95;word-break:break-word}
+.pick-msg .ico{flex:none;width:18px;height:18px;margin-top:1px}
+.pick-msg .spin{width:15px;height:15px;margin-top:2px;border-radius:50%;border:2px solid #C3D0EC;border-top-color:#3E63D6;animation:spin .8s linear infinite;flex:none}
+.pick-msg.loading{background:#EEF2FB;border:1px solid #D6E0F7;color:#2A4A9E}
+.pick-msg.loading .spin{border-color:#C0CFEE;border-top-color:#2F5FD0}
+.pick-msg.error{background:#FEF3F2;border:1px solid #F3C6C1;color:#9B2A21}
+.pick-msg.warn{background:#FFF8EB;border:1px solid #F0D7A4;color:#8A5406}
 
 /* buttons & controls */
 .btn-row{display:flex;gap:8px;flex-wrap:wrap}
@@ -521,6 +541,7 @@ textarea{min-height:86px;resize:vertical;line-height:1.5}
     </div>
 
     <div class="panel" id="photoPickPanel">
+      <div class="pick-msg hidden" id="photoMsg" role="alert" aria-live="polite"></div>
       <label class="dropzone" id="photoDrop" for="photoInput">
         <span class="dz-ico">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="M20.5 16.5l-4.6-4.6a2 2 0 00-2.8 0L5 20"/></svg>
@@ -529,11 +550,12 @@ textarea{min-height:86px;resize:vertical;line-height:1.5}
         <span>탭해서 선택하거나 PC에서는 끌어다 놓으세요</span>
         <small>JPG · PNG · HEIC(기기 지원 시) · 1장씩</small>
       </label>
-      <input type="file" id="photoInput" accept="image/*" hidden>
+      <input type="file" id="photoInput" accept="image/*" class="file-hidden" tabindex="-1" aria-hidden="true">
       <p class="note">원본 파일은 수정되지 않아요. 편집한 사본만 저장됩니다.</p>
     </div>
 
     <div id="photoEditor" class="hidden">
+      <div class="pick-msg hidden" id="photoEditMsg" role="alert" aria-live="polite"></div>
       <div class="exif-badge" id="exifBadge">
         <span class="ib"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
         <div><b id="exifTitle">사진을 확인하는 중…</b><span id="exifDesc">위치·기기 정보를 검사하고 있어요.</span></div>
@@ -663,7 +685,7 @@ textarea{min-height:86px;resize:vertical;line-height:1.5}
           <span class="dz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.5" cy="10" r="1.5"/><path d="M20.5 16.5l-4.6-4.6a2 2 0 00-2.8 0L5 20"/></svg></span>
           <span class="dz-txt"><strong style="display:block;font-size:13.5px">이미지 여러 장 선택</strong><span>순서는 아래에서 바꿀 수 있어요</span></span>
         </label>
-        <input type="file" id="pdfImgInput" accept="image/*" multiple hidden>
+        <input type="file" id="pdfImgInput" accept="image/*" multiple class="file-hidden" tabindex="-1" aria-hidden="true">
 
         <ul class="thumb-list" id="imgList" style="margin-top:12px"></ul>
         <p class="empty" id="imgEmpty">아직 추가한 이미지가 없어요.</p>
@@ -698,7 +720,7 @@ textarea{min-height:86px;resize:vertical;line-height:1.5}
           <span class="dz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/></svg></span>
           <span class="dz-txt"><strong style="display:block;font-size:13.5px">PDF 파일 선택</strong><span>가정통신문·정산서를 이미지로</span></span>
         </label>
-        <input type="file" id="pdfInput" accept="application/pdf,.pdf" hidden>
+        <input type="file" id="pdfInput" accept="application/pdf,.pdf" class="file-hidden" tabindex="-1" aria-hidden="true">
 
         <div class="field">
           <label class="lbl">해상도</label>
@@ -737,15 +759,17 @@ textarea{min-height:86px;resize:vertical;line-height:1.5}
 
     <div id="paneRatio">
       <div class="panel" id="ratioPickPanel">
+        <div class="pick-msg hidden" id="ratioMsg" role="alert" aria-live="polite"></div>
         <label class="dropzone" id="ratioDrop" for="ratioInput">
           <span class="dz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="M20.5 16.5l-4.6-4.6a2 2 0 00-2.8 0L5 20"/></svg></span>
           <strong>사진 불러오기</strong>
           <span>인스타에 올릴 사진을 골라주세요</span>
         </label>
-        <input type="file" id="ratioInput" accept="image/*" hidden>
+        <input type="file" id="ratioInput" accept="image/*" class="file-hidden" tabindex="-1" aria-hidden="true">
       </div>
 
       <div id="ratioEditor" class="hidden">
+        <div class="pick-msg hidden" id="ratioEditMsg" role="alert" aria-live="polite"></div>
         <div class="panel" style="padding:12px">
           <div class="ratio-stage"><canvas id="ratioCanvas"></canvas></div>
           <p class="mini" id="ratioHint" style="text-align:center;margin-top:8px">사진을 끌어 위치를 조정할 수 있어요.</p>
@@ -1206,6 +1230,29 @@ function toast(msg, ms) {
   toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 2400);
 }
 
+/* 화면 안 안내·오류 박스 (사진 불러오기 실패를 조용히 넘기지 않도록) */
+function setPickMsg(elId, kind, title, detail) {
+  var box = typeof elId === 'string' ? $(elId) : elId;
+  if (!box) return;
+  if (!kind) {
+    box.className = 'pick-msg hidden';
+    box.innerHTML = '';
+    return;
+  }
+  box.className = 'pick-msg ' + kind;
+  var iconHtml = kind === 'loading'
+    ? '<span class="spin"></span>'
+    : '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+      (kind === 'error'
+        ? '<circle cx="12" cy="12" r="9"/><path d="M12 7.8v5.2"/><path d="M12 16.4v.4"/>'
+        : '<path d="M12 4.2l8.2 14.4H3.8z"/><path d="M12 10v4"/><path d="M12 17v.4"/>') +
+      '</svg>';
+  box.innerHTML = iconHtml + '<div class="pm-txt"></div>';
+  var txt = box.querySelector('.pm-txt');
+  if (title) { var b = document.createElement('b'); b.textContent = title; txt.appendChild(b); }
+  if (detail) { var s = document.createElement('span'); s.textContent = detail; txt.appendChild(s); }
+}
+
 function stamp() {
   var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
   return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes());
@@ -1394,18 +1441,145 @@ function readExifInfo(buf) {
   return out;
 }
 
-async function loadImageSource(file) {
-  if ('createImageBitmap' in window) {
-    try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { }
-    try { return await createImageBitmap(file); } catch (e) { }
-  }
-  return await new Promise(function (resolve, reject) {
+/* ---------------- 이미지 불러오기 ----------------
+   · 안드로이드 크롬/삼성 인터넷에서 content:// 파일도 살아남도록 3단 폴백
+     (createImageBitmap → URL.createObjectURL + Image → FileReader.readAsDataURL + Image)
+   · 갤럭시 고효율 사진(.heic/.heif)은 heic2any로 자동 변환
+   · 캔버스 한계(안드로이드 GPU 4096px)를 넘지 않도록 긴 변 상한 */
+var HEIC_HELPER = { promise: null };
+
+function isHeicFile(file) {
+  if (!file) return false;
+  var t = String(file.type || '').toLowerCase();
+  if (t.indexOf('heic') >= 0 || t.indexOf('heif') >= 0) return true;
+  return /\.(heic|heif)$/i.test(file.name || '');
+}
+
+var IS_MOBILE = (function () {
+  try {
+    var ua = navigator.userAgent || '';
+    if (/Android|iPhone|iPad|iPod|Mobile|SamsungBrowser/i.test(ua)) return true;
+    if (navigator.userAgentData && navigator.userAgentData.mobile) return true;
+    return navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) <= 900;
+  } catch (e) { return false; }
+})();
+
+/* 모바일 3840px(4096 미만 안전 마진) · PC 6000px */
+var MAX_SIDE = IS_MOBILE ? 3840 : 6000;
+
+function loadHeicHelper() {
+  if (window.heic2any) return Promise.resolve(window.heic2any);
+  if (HEIC_HELPER.promise) return HEIC_HELPER.promise;
+  var urls = [
+    'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js',
+    'https://unpkg.com/heic2any@0.0.4/dist/heic2any.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/heic2any/0.0.4/heic2any.min.js'
+  ];
+  var p = new Promise(function (resolve, reject) {
+    var i = 0;
+    function next() {
+      if (window.heic2any) { resolve(window.heic2any); return; }
+      if (i >= urls.length) { reject(new Error('HEIC 변환 도우미를 내려받지 못했어요. 인터넷 연결을 확인해 주세요.')); return; }
+      var s = document.createElement('script');
+      s.src = urls[i++];
+      s.async = true;
+      s.onload = function () { if (window.heic2any) resolve(window.heic2any); else next(); };
+      s.onerror = function () { if (s.parentNode) s.parentNode.removeChild(s); next(); };
+      document.head.appendChild(s);
+    }
+    next();
+  });
+  HEIC_HELPER.promise = p;
+  p.catch(function () { if (HEIC_HELPER.promise === p) HEIC_HELPER.promise = null; });
+  return p;
+}
+
+async function heicToJpegBlob(file) {
+  var heic2any = await loadHeicHelper();
+  var out = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.92 });
+  var blob = Array.isArray(out) ? out[0] : out;
+  if (!blob || !blob.size) throw new Error('HEIC 사진을 변환했지만 빈 파일이 나왔어요.');
+  return blob;
+}
+
+function decodeByObjectURL(blob) {
+  return new Promise(function (resolve, reject) {
     var img = new Image();
-    var url = URL.createObjectURL(file);
-    img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
-    img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('이미지를 열 수 없어요.')); };
+    var url = URL.createObjectURL(blob);
+    var settled = false;
+    var timer = setTimeout(function () {
+      if (settled) return; settled = true;
+      try { URL.revokeObjectURL(url); } catch (e) { }
+      reject(new Error('사진을 여는 데 시간이 너무 오래 걸려요.'));
+    }, 30000);
+    img.onload = function () {
+      if (settled) return; settled = true; clearTimeout(timer);
+      if (!img.naturalWidth || !img.naturalHeight) {
+        try { URL.revokeObjectURL(url); } catch (e) { }
+        reject(new Error('사진 크기를 읽지 못했어요.'));
+        return;
+      }
+      img.__objUrl = url;  /* 다시 그릴 때 필요할 수 있어 바로 해지하지 않음 */
+      resolve(img);
+    };
+    img.onerror = function () {
+      if (settled) return; settled = true; clearTimeout(timer);
+      try { URL.revokeObjectURL(url); } catch (e) { }
+      reject(new Error('이 이미지 형식을 브라우저가 열지 못했어요.'));
+    };
     img.src = url;
   });
+}
+
+function decodeByDataURL(blob) {
+  return new Promise(function (resolve, reject) {
+    var reader = new FileReader();
+    reader.onerror = function () { reject(new Error('파일을 읽지 못했어요 (저장 공간·권한 확인).')); };
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        if (!img.naturalWidth || !img.naturalHeight) { reject(new Error('사진 크기를 읽지 못했어요.')); return; }
+        resolve(img);
+      };
+      img.onerror = function () { reject(new Error('이 이미지 형식을 브라우저가 열지 못했어요.')); };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function decodeImageBlob(blob) {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      var bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+      if (bmp && bmp.width && bmp.height) return bmp;
+    } catch (e) { }
+    try {
+      var bmp2 = await createImageBitmap(blob);
+      if (bmp2 && bmp2.width && bmp2.height) return bmp2;
+    } catch (e) { }
+  }
+  try { return await decodeByObjectURL(blob); } catch (e) { }
+  return await decodeByDataURL(blob);
+}
+
+async function loadImageSource(file, onStatus) {
+  var errors = [];
+  try {
+    return await decodeImageBlob(file);
+  } catch (e) {
+    if (e && e.message) errors.push(e.message);
+  }
+  /* 브라우저가 바로 못 여는 사진(갤럭시 HEIC/HEIF 등)은 변환 후 다시 시도 */
+  try {
+    if (onStatus) onStatus('HEIC 사진을 불러오는 중…');
+    var blob = await heicToJpegBlob(file);
+    return await decodeImageBlob(blob);
+  } catch (e2) {
+    if (e2 && e2.message && errors.indexOf(e2.message) < 0) errors.push(e2.message);
+  }
+  var why = errors.filter(Boolean).join(' · ');
+  throw new Error((isHeicFile(file) ? 'HEIC 사진을 열지 못했어요.' : '사진을 열지 못했어요.') + (why ? ' (' + why + ')' : ''));
 }
 
 function imageSize(src) {
@@ -1421,12 +1595,27 @@ function drawToCanvas(src, w, h) {
   return cv;
 }
 
-/* 파일 선택 도우미: 같은 파일 다시 선택해도 동작 */
+/* 파일 선택 도우미: 같은 파일 다시 선택해도 동작
+   안드로이드는 input.value를 바로 비우면 content:// 파일 핸들이 무효가 되어
+   사진이 열리지 않는 경우가 있어, 처리(비동기 포함)가 끝난 뒤에 비운다. */
 function bindPicker(input, handler) {
   input.addEventListener('change', function () {
     var files = Array.prototype.slice.call(input.files || []);
-    if (files.length) handler(files);
-    input.value = '';
+    if (!files.length) return;
+    var reset = function () {
+      setTimeout(function () {
+        try { if (input.value) input.value = ''; } catch (e) { }
+      }, 600);
+    };
+    var pending = null;
+    try { pending = handler(files); } catch (e) { pending = null; }
+    if (pending && typeof pending.then === 'function') {
+      pending.then(reset, reset);
+      /* 읽기가 끝나지 않는 예외 상황에서도 다시 고를 수 있게 하는 안전장치 */
+      setTimeout(function () { try { if (input.value) input.value = ''; } catch (e) { } }, 120000);
+    } else {
+      reset();
+    }
   });
 }
 
@@ -1596,31 +1785,54 @@ function pickActive(segId) {
 
   async function openPhoto(file) {
     if (!file) return;
-    if (!/^image\//.test(file.type) && !/\.(jpe?g|png|heic|heif|webp)$/i.test(file.name)) {
-      toast('이미지 파일이 아니에요'); return;
+    var ftype = String(file.type || '').toLowerCase();
+    var isImage = !ftype || /^image\//.test(ftype) || /\.(jpe?g|png|heic|heif|webp|bmp|gif)$/i.test(file.name || '');
+    if (!isImage) {
+      setPickMsg('photoMsg', 'error', '사진 파일이 아니에요', 'JPG · PNG · HEIC 사진을 골라 주세요. (' + (file.name || '이름 없는 파일') + ')');
+      toast('사진 파일을 골라 주세요', 2600);
+      return;
     }
+
+    var hadPhoto = !!P.base;
+    var msgId = hadPhoto ? 'photoEditMsg' : 'photoMsg';
+    var heic = isHeicFile(file);
+    setPickMsg(msgId, 'loading', heic ? 'HEIC 사진을 불러오는 중…' : '사진을 불러오는 중…',
+      '큰 사진은 몇 초 걸릴 수 있어요. 이 기기 안에서만 처리됩니다.');
+
+    var src;
+    try {
+      src = await loadImageSource(file, function (txt) {
+        setPickMsg(msgId, 'loading', txt, '이 기기 안에서 변환해요. 잠시만 기다려 주세요.');
+      });
+    } catch (e) {
+      var why = (e && e.message) ? e.message : '이 형식은 브라우저에서 열 수 없어요.';
+      setPickMsg(msgId, 'error', '사진을 열지 못했어요',
+        why + ' — JPG나 PNG로 저장한 뒤 다시 시도해 주세요.');
+      if (!hadPhoto) {
+        $('photoPickPanel').classList.remove('hidden');
+        $('photoEditor').classList.add('hidden');
+      }
+      toast('사진을 열지 못했어요', 3200);
+      return;
+    }
+
+    setPickMsg('photoMsg', null);
+    setPickMsg('photoEditMsg', null);
     $('photoPickPanel').classList.add('hidden');
     $('photoEditor').classList.remove('hidden');
     $('exifTitle').textContent = '사진을 확인하는 중…';
     $('exifDesc').textContent = '위치·기기 정보를 검사하고 있어요.';
 
-    var src;
-    try {
-      src = await loadImageSource(file);
-    } catch (e) {
-      $('photoPickPanel').classList.remove('hidden');
-      $('photoEditor').classList.add('hidden');
-      toast('이 형식은 브라우저에서 열 수 없어요. JPG나 PNG로 저장 후 다시 시도해 주세요.', 4200);
-      return;
-    }
-
     var size = imageSize(src);
-    var maxSide = 6000;
+    var maxSide = MAX_SIDE;
     var scale = Math.min(1, maxSide / Math.max(size.w, size.h));
     P.origW = size.w; P.origH = size.h;
     P.w = Math.max(1, Math.round(size.w * scale));
     P.h = Math.max(1, Math.round(size.h * scale));
-    if (P.base && P.base.close) { try { P.base.close(); } catch (e) { } }
+    if (P.base) {
+      if (P.base.close) { try { P.base.close(); } catch (e) { } }
+      if (P.base.__objUrl) { try { URL.revokeObjectURL(P.base.__objUrl); } catch (e) { } }
+    }
     P.base = src;   /* 원본 비트맵을 그대로 참조 (메모리 절약) */
     P.ops = []; P.compare = false;
     $('compareBtn').textContent = '원본 보기';
@@ -1894,7 +2106,7 @@ function pickActive(segId) {
     } else {
       var capped = (P.origW && (P.origW !== P.w || P.origH !== P.h));
       $('resInfo').textContent = '저장 크기 ' + outW + ' × ' + outH + 'px ' +
-        (capped ? '(원본 ' + P.origW + ' × ' + P.origH + ' — 너무 커서 긴 변 6000px로 조정)' : '(원본과 동일)');
+        (capped ? '(원본 ' + P.origW + ' × ' + P.origH + ' — 너무 커서 긴 변 ' + MAX_SIDE + 'px로 조정)' : '(원본과 동일)');
     }
   }
 
@@ -2086,17 +2298,51 @@ function pickActive(segId) {
 
   function addImages(files) {
     var valid = files.filter(function (f) {
-      return /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name);
+      var t = String(f.type || '').toLowerCase();
+      return !t || /^image\//.test(t) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name || '');
     });
     if (!valid.length) { toast('이미지 파일을 골라 주세요'); return; }
+    var added = [];
     valid.forEach(function (f) {
-      IMG.items.push({
+      var it = {
         id: 'f' + Date.now() + Math.random().toString(36).slice(2, 7),
-        file: f, url: URL.createObjectURL(f)
-      });
+        file: f, url: URL.createObjectURL(f), name: f.name || '이미지'
+      };
+      IMG.items.push(it);
+      added.push(it);
     });
     renderList();
     if (valid.length > 1) toast(valid.length + '장을 추가했어요');
+    /* HEIC/HEIF는 미리보기·PDF 모두를 위해 JPEG로 바꿔 둔다 */
+    added.forEach(function (it) { if (isHeicFile(it.file)) convertItemHeic(it); });
+  }
+
+  async function convertItemHeic(it) {
+    it.converting = true;
+    renderList();
+    try {
+      var blob = await heicToJpegBlob(it.file);
+      if (IMG.items.indexOf(it) < 0) return;
+      var base = String(it.name || 'photo').replace(/\.(heic|heif)$/i, '');
+      var jpeg = null;
+      try { jpeg = new File([blob], base + '.jpg', { type: 'image/jpeg' }); } catch (e) { jpeg = null; }
+      if (!jpeg) {
+        jpeg = blob;
+        try { jpeg.name = base + '.jpg'; } catch (e) { }
+      }
+      try { URL.revokeObjectURL(it.url); } catch (e) { }
+      it.file = jpeg;
+      it.name = base + '.jpg';
+      it.url = URL.createObjectURL(blob);
+      it.converting = false;
+      it.error = null;
+      renderList();
+    } catch (e) {
+      if (IMG.items.indexOf(it) < 0) return;
+      it.converting = false;
+      it.error = (e && e.message) ? e.message : 'HEIC 사진을 변환하지 못했어요.';
+      renderList();
+    }
   }
 
   function renderList() {
@@ -2110,7 +2356,15 @@ function pickActive(segId) {
       img.src = it.url; img.alt = '';
       var meta = document.createElement('div');
       meta.className = 'meta';
-      meta.innerHTML = '<b>' + (i + 1) + '. ' + escapeHtml(it.file.name || '이미지') + '</b><span>' + fmtBytes(it.file.size) + '</span>';
+      var stateTxt = it.converting ? ' · HEIC 변환 중…' : (it.error ? ' · 변환 실패' : '');
+      meta.innerHTML = '<b>' + (i + 1) + '. ' + escapeHtml(it.name || it.file.name || '이미지') + '</b><span>' + fmtBytes(it.file.size) + escapeHtml(stateTxt) + '</span>';
+      if (it.error) {
+        var err = document.createElement('p');
+        err.className = 'mini';
+        err.style.color = '#9B2A21';
+        err.textContent = it.error;
+        meta.appendChild(err);
+      }
       var ops = document.createElement('div');
       ops.className = 'ops';
       ops.innerHTML =
@@ -2149,9 +2403,10 @@ function pickActive(segId) {
   async function convertToJpeg(file) {
     var src = await loadImageSource(file);
     var s = imageSize(src);
-    var maxEdge = 4000;
+    var maxEdge = Math.min(MAX_SIDE, 4000);
     var sc = Math.min(1, maxEdge / Math.max(s.w, s.h));
     var cv = drawToCanvas(src, Math.round(s.w * sc), Math.round(s.h * sc));
+    if (src && src.__objUrl) { try { URL.revokeObjectURL(src.__objUrl); } catch (e) { } }
     var blob = await canvasToBlob(cv, 'image/jpeg', 0.92);
     return { bytes: new Uint8Array(await blob.arrayBuffer()), kind: 'jpg' };
   }
@@ -2174,7 +2429,7 @@ function pickActive(segId) {
         var item = IMG.items[i];
         var prep;
         try { prep = await prepareImageBytes(item.file); }
-        catch (e) { throw new Error('"' + (item.file.name || '이미지') + '" 파일을 열 수 없어요'); }
+        catch (e) { throw new Error('"' + (item.name || item.file.name || '이미지') + '" 파일을 열 수 없어요' + (e && e.message ? ' — ' + e.message : '')); }
 
         var emb = prep.kind === 'png' ? await doc.embedPng(prep.bytes) : await doc.embedJpg(prep.bytes);
         var iw = emb.width, ih = emb.height;
@@ -2486,11 +2741,43 @@ function pickActive(segId) {
 
   async function openImage(files) {
     var file = files[0]; if (!file) return;
+    var ftype = String(file.type || '').toLowerCase();
+    var isImage = !ftype || /^image\//.test(ftype) || /\.(jpe?g|png|heic|heif|webp|bmp|gif)$/i.test(file.name || '');
+    if (!isImage) {
+      setPickMsg('ratioMsg', 'error', '사진 파일이 아니에요', 'JPG · PNG · HEIC 사진을 골라 주세요. (' + (file.name || '이름 없는 파일') + ')');
+      return;
+    }
+
+    var hadPhoto = !!R.img;
+    var msgId = hadPhoto ? 'ratioEditMsg' : 'ratioMsg';
+    var heic = isHeicFile(file);
+    setPickMsg(msgId, 'loading', heic ? 'HEIC 사진을 불러오는 중…' : '사진을 불러오는 중…',
+      '큰 사진은 몇 초 걸릴 수 있어요. 이 기기 안에서만 처리됩니다.');
+
     var src;
-    try { src = await loadImageSource(file); }
-    catch (e) { toast('이 형식은 브라우저에서 열 수 없어요'); return; }
+    try {
+      src = await loadImageSource(file, function (txt) {
+        setPickMsg(msgId, 'loading', txt, '이 기기 안에서 변환해요. 잠시만 기다려 주세요.');
+      });
+    } catch (e) {
+      var why = (e && e.message) ? e.message : '이 형식은 브라우저에서 열 수 없어요.';
+      setPickMsg(msgId, 'error', '사진을 열지 못했어요', why + ' — JPG나 PNG로 저장한 뒤 다시 시도해 주세요.');
+      if (!hadPhoto) {
+        $('ratioPickPanel').classList.remove('hidden');
+        $('ratioEditor').classList.add('hidden');
+      }
+      toast('사진을 열지 못했어요', 3200);
+      return;
+    }
+
+    setPickMsg('ratioMsg', null);
+    setPickMsg('ratioEditMsg', null);
     var s = imageSize(src);
-    R.img = src; R.iw = s.w; R.ih = s.h;
+    var maxSide = MAX_SIDE;
+    var sc = Math.min(1, maxSide / Math.max(s.w, s.h));
+    if (R.img && R.img.close) { try { R.img.close(); } catch (e) { } }
+    if (R.img && R.img.__objUrl) { try { URL.revokeObjectURL(R.img.__objUrl); } catch (e) { } }
+    R.img = src; R.iw = Math.max(1, Math.round(s.w * sc)); R.ih = Math.max(1, Math.round(s.h * sc));
     R.ox = 0; R.oy = 0;
     $('ratioPickPanel').classList.add('hidden');
     $('ratioEditor').classList.remove('hidden');
