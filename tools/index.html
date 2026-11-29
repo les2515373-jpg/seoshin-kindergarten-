@@ -95,6 +95,11 @@ button{cursor:pointer;border:0;background:none}
   white-space:nowrap;
 }
 .pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+/* 앱 이름이 '서신어린이집 실무도구앱'으로 길어져 좁은 화면(360~375px)에서 잘리지 않게 */
+@media (max-width:380px){
+  .brand-txt b{font-size:14px}
+  .topbar .pill{font-size:10px;padding-left:7px;padding-right:7px}
+}
 
 /* ---------- views ---------- */
 .view{display:none}
