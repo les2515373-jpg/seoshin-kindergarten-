@@ -1579,7 +1579,7 @@ async function loadImageSource(file, onStatus) {
     if (e2 && e2.message && errors.indexOf(e2.message) < 0) errors.push(e2.message);
   }
   var why = errors.filter(Boolean).join(' · ');
-  throw new Error((isHeicFile(file) ? 'HEIC 사진을 열지 못했어요.' : '사진을 열지 못했어요.') + (why ? ' (' + why + ')' : ''));
+  throw new Error((isHeicFile(file) ? 'HEIC 변환에 실패했어요' : '브라우저가 이 형식을 열지 못했어요') + (why ? ' (' + why + ')' : ''));
 }
 
 function imageSize(src) {
@@ -1807,7 +1807,7 @@ function pickActive(segId) {
     } catch (e) {
       var why = (e && e.message) ? e.message : '이 형식은 브라우저에서 열 수 없어요.';
       setPickMsg(msgId, 'error', '사진을 열지 못했어요',
-        why + ' — JPG나 PNG로 저장한 뒤 다시 시도해 주세요.');
+        why + ' — 갤러리에서 JPG나 PNG로 저장한 뒤 다시 시도해 주세요.');
       if (!hadPhoto) {
         $('photoPickPanel').classList.remove('hidden');
         $('photoEditor').classList.add('hidden');
@@ -2761,7 +2761,7 @@ function pickActive(segId) {
       });
     } catch (e) {
       var why = (e && e.message) ? e.message : '이 형식은 브라우저에서 열 수 없어요.';
-      setPickMsg(msgId, 'error', '사진을 열지 못했어요', why + ' — JPG나 PNG로 저장한 뒤 다시 시도해 주세요.');
+      setPickMsg(msgId, 'error', '사진을 열지 못했어요', why + ' — 갤러리에서 JPG나 PNG로 저장한 뒤 다시 시도해 주세요.');
       if (!hadPhoto) {
         $('ratioPickPanel').classList.remove('hidden');
         $('ratioEditor').classList.add('hidden');
