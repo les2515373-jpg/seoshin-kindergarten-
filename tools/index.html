@@ -59,7 +59,7 @@ button{cursor:pointer;border:0;background:none}
 .hidden{display:none !important}
 /* 파일 선택 input: display:none 대신 화면 밖으로 숨겨 안드로이드·삼성 인터넷에서도 확실히 열리게 */
 .file-hidden{
-  position:absolute !important;top:0;left:0;width:1px;height:1px;margin:-1px;padding:0;border:0;
+  position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;
   opacity:0;overflow:hidden;pointer-events:none;white-space:nowrap;clip:rect(0 0 0 0);clip-path:inset(50%);
 }
 .muted{color:var(--muted)}
@@ -548,7 +548,7 @@ textarea{min-height:86px;resize:vertical;line-height:1.5}
         </span>
         <strong>사진 불러오기</strong>
         <span>탭해서 선택하거나 PC에서는 끌어다 놓으세요</span>
-        <small>JPG · PNG · HEIC(기기 지원 시) · 1장씩</small>
+        <small>JPG · PNG · HEIC 자동 변환 · 1장씩</small>
       </label>
       <input type="file" id="photoInput" accept="image/*" class="file-hidden" tabindex="-1" aria-hidden="true">
       <p class="note">원본 파일은 수정되지 않아요. 편집한 사본만 저장됩니다.</p>
