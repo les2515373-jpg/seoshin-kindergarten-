@@ -3,18 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5">
-<title>서신어린이집 실무도구 · 사진·PDF·홍보</title>
-<meta name="description" content="원아 사진 안전 처리, PDF 변환, 인스타 비율·QR 제작을 브라우저 안에서만 처리하는 어린이집 업무 도구">
+<title>서신어린이집 실무도구앱</title>
+<meta name="description" content="서신어린이집 실무도구앱 — 원아 사진 안전 처리, PDF 변환, 인스타 비율·QR 제작을 브라우저 안에서만 처리하는 어린이집 업무 도구">
 <meta name="theme-color" content="#F4F5F7">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="실무도구">
+<meta name="apple-mobile-web-app-title" content="서신어린이집 실무도구앱">
 <meta name="format-detection" content="telephone=no">
 <meta name="robots" content="noindex, nofollow">
-<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231D2637'/><path d='M32 12l14 6v11c0 9-6 16-14 20-8-4-14-11-14-20V18l14-6z' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linejoin='round'/><path d='M25 31l5 5 9-9' fill='none' stroke='%237BE0B4' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/></svg>">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=2">
+<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png?v=2">
+<link rel="manifest" href="manifest.webmanifest?v=2">
 <style>
 :root{
   --bg:#F4F5F7;
@@ -428,7 +429,7 @@ textarea{min-height:86px;resize:vertical;line-height:1.5}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
       </div>
       <div class="brand-txt">
-        <b id="topTitle">서신어린이집 실무도구</b>
+        <b id="topTitle">서신어린이집 실무도구앱</b>
         <span id="topSub">사진 · 문서 · 홍보를 한 곳에서</span>
       </div>
     </div>
@@ -1237,7 +1238,7 @@ function canvasToBlob(canvas, type, quality) {
 /* ---------------- 화면 전환 ---------------- */
 var AppNav = (function () {
   var current = 'home';
-  var titles = { home: ['서신어린이집 실무도구', '사진 · 문서 · 홍보를 한 곳에서'] };
+  var titles = { home: ['서신어린이집 실무도구앱', '사진 · 문서 · 홍보를 한 곳에서'] };
 
   function viewEl(name) { return $('view-' + name); }
 
@@ -2159,8 +2160,8 @@ function pickActive(segId) {
     try {
       var PDFLib = window.PDFLib;
       var doc = await PDFLib.PDFDocument.create();
-      doc.setProducer('서신어린이집 실무도구');
-      doc.setCreator('서신어린이집 실무도구');
+      doc.setProducer('서신어린이집 실무도구앱');
+      doc.setCreator('서신어린이집 실무도구앱');
       doc.setCreationDate(new Date());
 
       for (var i = 0; i < total; i++) {
