@@ -1,7 +1,7 @@
 // 서신놀이 아카이브 데이터. 한 줄 = 날짜(YYMMDD)|게시물코드|종류(P놀이 L가정통신문 N소식)|제목|주제|재료
 // 7번째 칸 c = images/play/코드.jpg 표지(가로 160px)가 있음. 새 게시물은 맨 아래에 같은 형식으로 추가하고 updated 날짜를 바꾸면 됩니다.
 window.SEOSHIN_ARCHIVE = {
-updated: "2026-11-30",
+updated: "2026-12-03",
 posts: `
 211119|CWcWDEWBUhH|P|우리의 권리를 생각하는 놀이|me,friends||c
 211119|CWcX8H6Bpla|N|서신의 하루|||c
@@ -1212,5 +1212,8 @@ posts: `
 261127|DgOlzg6oQMm|L|2026년 12월 1주 가정통신문|||c
 261129|DgTdCNmoVyY|P|CD로 햇빛 잡는 무지개 빛놀이|science|light|c
 261130|DgWhm6OoZ8Q|P|홀로그램 필름 무지개 빛 텐트|science,friends|light|c
+261201|DgZHEulISuy|P|색 물병과 자석 블록으로 만드는 무지개 빛|science,arts|light,blocks,magnet|c
+261202|DgbwE1oIVja|P|투명 잉크 펜과 손전등으로 찾는 비밀 그림|science,arts,friends|light,paint|c
+261203|DgeBV95oWNG|P|형광 테이프로 반짝반짝 빛나는 내 몸|body,science|tape,light|c
 `
 };
