@@ -125,6 +125,7 @@ header.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1
 .docrow .st button{padding:7px 4px;font-size:13.5px;min-width:54px}
 .auto{flex:1 1 100%;font-size:13px;color:var(--sub)}
 .docrow .ours ul{font-size:13.5px}
+.st.byauto button.on{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.28) 0 6px,transparent 6px 12px)}
 .auto.ok{color:var(--green)}.auto.no{color:var(--red)}
 
 /* 면담 */
@@ -381,6 +382,13 @@ function countAllClasses() {
   });
   return n;
 }
+// 서류 상태: 선생님이 누른 것이 먼저, 없으면 공유폴더 자동 확인 결과를 쓴다
+function docSt(key) {
+  var r = ST.doc[key] || {}; if (r.s != null) return { s: r.s, auto: false };
+  var au = ST.auto && ST.auto.items && ST.auto.items[key];
+  if (au && (au.chk === 0 || au.chk === 1)) return { s: au.chk, auto: true };
+  return { s: null, auto: false };
+}
 function fmtDate(d) { return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
 function evalMonth() { var p = ST.set.month.split('-'); return { y: +p[0], m: +p[1] }; }
 function periodText(rule) {
@@ -509,7 +517,8 @@ function bindCommon(m) {
     if ((b = e.target.closest('.area-head'))) { var sec = b.parentNode; var no = sec.dataset.a; openAreas[no] = !sec.classList.contains('open'); sec.classList.toggle('open'); return; }
     if ((b = e.target.closest('.more'))) { var id = b.dataset.d; openDetail[id] = !openDetail[id]; var d = document.getElementById('d-' + id); if (d) d.classList.toggle('on'); b.textContent = b.textContent.replace(/보기.*$|접기$/, function (x) { return x; }); if (/^s/.test(id)) b.textContent = openDetail[id] ? '상황 사례 접기' : b.textContent.replace('상황 사례 접기', '상황으로 보기'); else if (/^q/.test(id)) {} else b.textContent = openDetail[id] ? '기준 접기' : '기준과 사례 보기'; return; }
     if ((b = e.target.closest('.st button'))) {
-      var box = b.parentNode, s = +b.dataset.s, was = b.classList.contains('on');
+      var box = b.parentNode, s = +b.dataset.s, was = b.classList.contains('on') && !box.classList.contains('byauto');
+      box.classList.remove('byauto');
       if (box.classList.contains('ro')) { toast('이 표시는 ' + short(view) + ' 선생님이 합니다'); return; }
       Array.prototype.forEach.call(box.children, function (x) { x.classList.remove('on'); });
       if (!was) b.classList.add('on');
@@ -537,15 +546,15 @@ function bindCheck() { bindCommon($('#main')); }
 function vDocs() {
   var e = evalMonth();
   var h = '<h2 class="sec-title">서류 준비</h2><p class="lead">평가에서 보는 서류는 아래가 전부입니다. 다른 서류를 새로 만들 필요는 없습니다. 현장평가 ' + e.y + '년 ' + e.m + '월 기준으로 기간을 계산했습니다.</p>';
-  if (ST.auto && ST.auto.at) h += '<p class="note">' + esc(ST.auto.note || ST.auto.at.slice(0, 10)) + '으로 자동 확인했습니다. 초록과 빨강 글씨는 파일이 있는지와 마지막으로 저장한 날만 본 것입니다. 노란 상자는 내용을 읽고 살펴본 결과입니다. 공유폴더가 아닌 곳에 둔 서류는 찾지 못합니다.</p>';
+  if (ST.auto && ST.auto.at) h += '<p class="note">' + esc(ST.auto.note || ST.auto.at.slice(0, 10)) + '으로 자동 확인했습니다. 파일이 확인되면 「있음」이, 손볼 곳이 있으면 「보완 중」이 저절로 켜집니다(빗금 무늬). 선생님이 직접 누르면 그 표시가 먼저입니다. 초록과 빨강 글씨는 파일이 있는지와 마지막으로 저장한 날만 본 것입니다. 노란 상자는 내용을 읽고 살펴본 결과입니다. 공유폴더가 아닌 곳에 둔 서류는 찾지 못합니다.</p>';
   var group = '';
   DATA.docs.forEach(function (d) {
     if (d.group !== group) { group = d.group; h += '<h2 class="sec-title">' + esc(group) + '</h2>'; }
     h += '<div class="doc"><h3>' + esc(d.name) + '</h3><span class="period">' + esc(periodText(d.rule)) + '</span>' + (d.item ? ' <span class="tag">지표 ' + d.item + '</span>' : '') +
       '<p>' + esc(d.need) + '</p>' + (d.folder ? '<p class="folder">공유폴더: ' + esc(d.folder) + '</p>' : '');
     (d.scope === 'ALL' ? [ALL] : ST.set.classes).forEach(function (cl) {
-      var key = cl + '|' + d.id, r = ST.doc[key] || {}, au = ST.auto && ST.auto.items && ST.auto.items[key];
-      h += '<div class="docrow"><span class="nm">' + esc(cl) + '</span>' + stButtons('doc', key, r.s, D_NAME, false) +
+      var key = cl + '|' + d.id, r = ST.doc[key] || {}, au = ST.auto && ST.auto.items && ST.auto.items[key], st = docSt(key);
+      h += '<div class="docrow"><span class="nm">' + esc(cl) + (st.auto ? '<span class="tag" style="margin-left:6px">자동 체크</span>' : '') + '</span>' + stButtons('doc', key, st.s, D_NAME, false).replace('class="st"', 'class="st' + (st.auto ? ' byauto' : '') + '"') +
         (au && au.text ? '<span class="auto ' + (au.ok ? 'ok' : 'no') + '">자동 확인: ' + esc(au.text) + '</span>' : '') +
         (au && au.sum ? '<div class="ours" style="flex:1 1 100%;margin:4px 0 6px"><h4 style="font-size:13px;margin:0 0 2px">내용 점검 ' + esc((au.cat || '').slice(5).replace('-', '/')) + ' · ' + esc(au.sum) + '</h4>' + ul(au.tips || []) + '</div>' : '') + '</div>';
     });
@@ -645,7 +654,7 @@ function vAll() {
   if (!todo.length) h += '<p class="lead">보완 중이거나 아직인 지표가 없습니다.</p>';
   todo.forEach(function (t) { h += '<div class="todo"><div class="t-top"><span class="dot s' + t.r.s + '"></span>' + S_NAME[t.r.s] + ' · ' + esc(short(t.cl)) + ' · ' + t.c.no + '</div>' + esc(t.c.text) + (t.r.m ? '<div class="memo-ro">' + esc(t.r.m) + '</div>' : '') + hintOf(t) + '<button class="linkb" data-go="' + esc(t.cl + '|' + t.c.no) + '">가서 보기</button></div>'; });
   var dt = [];
-  DATA.docs.forEach(function (d) { (d.scope === 'ALL' ? [ALL] : cls).forEach(function (cl) { var r = ST.doc[cl + '|' + d.id]; if (r && (r.s === 1 || r.s === 2)) dt.push('<div class="todo"><div class="t-top"><span class="dot s' + r.s + '"></span>' + D_NAME[r.s] + ' · ' + esc(short(cl)) + '</div>' + esc(d.name) + '</div>'); }); });
+  DATA.docs.forEach(function (d) { (d.scope === 'ALL' ? [ALL] : cls).forEach(function (cl) { var r = docSt(cl + '|' + d.id); if (r.s === 1 || r.s === 2) dt.push('<div class="todo"><div class="t-top"><span class="dot s' + r.s + '"></span>' + D_NAME[r.s] + ' · ' + esc(short(cl)) + (r.auto ? ' · 자동 체크' : '') + '</div>' + esc(d.name) + '</div>'); }); });
   if (dt.length) h += '<h2 class="sec-title">챙길 서류</h2>' + dt.join('');
   setTimeout(bindCheck, 0);
   return h;
