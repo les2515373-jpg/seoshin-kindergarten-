@@ -145,6 +145,38 @@ table.grid{border-collapse:collapse;font-size:13.5px;min-width:100%}
 .todo{border-top:1px solid var(--line);padding:10px 0;font-size:14.5px}
 .todo .t-top{font-size:12.5px;color:var(--sub)}
 
+.todo .hint{font-size:13px;color:var(--green);font-weight:500}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.card{border:1.5px solid var(--line);background:#fff;border-radius:6px;padding:10px 12px;text-align:left}
+.card.mine{border-color:var(--ink)}
+.card b{display:block;font-size:15px}
+.card .meter{height:6px;margin:6px 0 4px;flex:none}
+.card small{font-size:12px;color:var(--sub)}
+.grid td.go{cursor:pointer}
+.linkb{border:0;background:transparent;color:var(--blue);font-weight:700;font-size:13.5px;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
+.help{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;font-size:13px;font-weight:500;color:var(--sub);margin:6px 8px 0 0}
+.help.on{background:var(--red-soft);border-color:var(--red);color:#A2342C;font-weight:700}
+.peek{display:none;font-size:13.5px;background:var(--blue-soft);padding:8px 10px;margin-top:4px}
+.peek.on{display:block}
+.peek div{margin:2px 0}
+.memo-ro{font-size:14.5px;color:var(--blue);font-weight:500;margin:4px 0}
+.st.ro button{opacity:.55;cursor:default}
+.st.ro button.on{opacity:1}
+.says{margin-top:6px}
+.say1{font-size:14px;background:#F4F0E6;border-radius:6px;padding:6px 10px;margin:4px 0}
+.say1 b{font-weight:700;margin-right:4px}
+.say1 time{font-size:11.5px;color:var(--gray);margin-left:4px}
+.say-del{border:0;background:transparent;color:var(--gray);font-size:12px;text-decoration:underline;padding:0 0 0 6px}
+.say-in{display:none;gap:6px;margin-top:4px}
+.says.open .say-in{display:flex}
+.say-in input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;background:#fff;font-size:15px}
+.say-in button{flex:0 0 auto;border:0;background:var(--ink);color:#fff;border-radius:6px;padding:8px 12px;font-weight:700;font-size:14px}
+.ours{background:var(--yellow-soft);border-left:4px solid var(--yellow);padding:8px 10px 8px 12px;margin:4px 0 8px -15px}
+.ours h4{margin-top:0!important;color:var(--ink)!important}
+.ours ul{margin:0;padding-left:18px}
+.ours small{font-size:12px;color:var(--sub)}
+.badge{display:inline-block;font-size:11.5px;background:var(--yellow);color:var(--ink);padding:0 6px;margin-left:6px;font-weight:700}
+
 /* 보고서 */
 .lv{display:flex;gap:5px;margin:6px 0 10px}
 .lv button{flex:1;padding:9px 0;border:1.5px solid var(--line);background:#fff;border-radius:6px;font-weight:700}
@@ -268,9 +300,9 @@ function enter() {
 
 /* ---------- 저장 ---------- */
 function push(op) {
-  op.by = me === '원장' ? '원장' : me;
-  // 같은 칸에 대한 앞선 변경은 합친다
-  for (var i = 0; i < pending.length; i++) { var p = pending[i]; if (p.t === op.t && p.k === op.k && p.f === op.f) { Object.assign(p, op); op = null; break; } }
+  op.by = myName();
+  // 같은 칸에 대한 앞선 변경은 합친다 (한마디는 하나하나 따로 보낸다)
+  if (op.t !== 'say') for (var i = 0; i < pending.length; i++) { var p = pending[i]; if (p.t === op.t && p.k === op.k && p.f === op.f) { Object.assign(p, op); op = null; break; } }
   if (op) pending.push(op);
   clearTimeout(timer); timer = setTimeout(flush, 1500);
 }
@@ -289,7 +321,13 @@ function mergeRemote(remote) {
   ST = remote; pending.forEach(applyLocal);
 }
 function applyLocal(op) {
-  if (op.t === 'r' || op.t === 'doc') { var box = op.t === 'r' ? ST.r : ST.doc; var cur = box[op.k] || {}; if ('s' in op) cur.s = op.s; if ('m' in op) cur.m = op.m; box[op.k] = cur; }
+  if (op.t === 'r' || op.t === 'doc') { var box = op.t === 'r' ? ST.r : ST.doc; var cur = box[op.k] || {}; if ('s' in op) cur.s = op.s; if ('m' in op) cur.m = op.m; if ('h' in op) { if (op.h) cur.h = 1; else delete cur.h; } box[op.k] = cur; }
+  else if (op.t === 'say') {
+    ST.c = ST.c || {}; var l = ST.c[op.k] || [];
+    if (op.del) l = l.filter(function (x) { return x.id !== op.del; });
+    else if (!l.some(function (x) { return x.id === op.id; })) l = l.concat([{ id: op.id, m: op.m, by: op.by || myName(), at: new Date().toISOString() }]);
+    if (l.length) ST.c[op.k] = l; else delete ST.c[op.k];
+  }
   else if (op.t === 'lv') { if (op.v) ST.lv[op.k] = op.v; else delete ST.lv[op.k]; }
   else if (op.t === 'an') { ST.an[op.k] = ST.an[op.k] || {}; ST.an[op.k][op.f] = op.v; }
   else if (op.t === 'set') { Object.assign(ST.set, op.v); }
@@ -305,6 +343,27 @@ function pull() {
 window.addEventListener('beforeunload', function () { if (pending.length) { clearTimeout(timer); flush(); } });
 
 /* ---------- 계산 ---------- */
+function myName() { return me === '원장' ? '원장' : me; }
+function short(c) { return String(c || '').replace(/^만\s*\d세\s*/, ''); }
+function canEdit(area) { return me === '원장' || area.scope === 'ALL' || view === me; }
+function goodClasses(a, c, except) { return a.scope === 'ALL' ? [] : ST.set.classes.filter(function (cl) { return cl !== except && (ST.r[cl + '|' + c.no] || {}).s === 0; }); }
+function findContent(no) { var f = null; eachContent(function (a, it, c) { if (c.no === no) f = { a: a, it: it, c: c }; }); return f; }
+function says(key) { return (ST.c && ST.c[key]) || []; }
+function talkBox(key, ph, open) {
+  var list = says(key);
+  return '<div class="says' + (open ? ' open' : '') + '">' + list.map(function (x) {
+    return '<div class="say1"><b>' + esc(short(x.by)) + '</b>' + esc(x.m) + '<time>' + esc((x.at || '').slice(5, 10).replace('-', '/')) + '</time>' +
+      (x.by === myName() ? '<button class="say-del" data-k="' + esc(key) + '" data-id="' + esc(x.id) + '">지우기</button>' : '') + '</div>';
+  }).join('') + (open ? '' : '<button class="linkb say-open">한마디 남기기</button>') +
+    '<div class="say-in"><input type="text" maxlength="500" placeholder="' + esc(ph || '한마디 (아이 이름은 적지 않아요)') + '" aria-label="한마디"><button class="say-go" data-k="' + esc(key) + '">남기기</button></div></div>';
+}
+function goTo(cls, no) {
+  var f = findContent(no); if (!f) return;
+  if (f.a.scope !== 'ALL' && ST.set.classes.indexOf(cls) >= 0) view = cls;
+  tab = 'check'; filter = 'all'; openAreas[f.a.no] = true; LS.set('evalTab', tab);
+  renderTabs(); render();
+  setTimeout(function () { var el = document.getElementById('c-' + no); if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 130); }, 30);
+}
 function scopeKey(area, cls) { return area.scope === 'ALL' ? ALL : cls; }
 function rec(area, c, cls) { return ST.r[scopeKey(area, cls) + '|' + c.no] || {}; }
 function eachContent(fn) { DATA.areas.forEach(function (a) { a.items.forEach(function (it) { it.contents.forEach(function (c) { fn(a, it, c); }); }); }); }
@@ -343,7 +402,7 @@ function header() {
   $('#meter').innerHTML = '<i style="width:' + (n.s[0] + n.s[3]) / t * 100 + '%;background:var(--green)"></i><i style="width:' + n.s[1] / t * 100 + '%;background:var(--yellow)"></i><i style="width:' + n.s[2] / t * 100 + '%;background:var(--red)"></i>';
   $('#progText').textContent = '잘 됨 ' + Math.round((n.s[0] + n.s[3]) / t * 100) + '% · 보완 ' + n.s[1] + ' · 아직 ' + n.s[2];
 }
-var TABS = [['check', '지표 점검'], ['docs', '서류'], ['talk', '면담 연습'], ['all', '한눈에 보기'], ['report', '보고서'], ['set', '설정']];
+var TABS = [['check', '지표 점검'], ['all', '함께 보기'], ['docs', '서류'], ['talk', '면담 연습'], ['report', '보고서'], ['set', '설정']];
 function renderTabs() {
   $('#tabs').innerHTML = TABS.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('');
   $('#tabs').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; tab = b.dataset.t; LS.set('evalTab', tab); renderTabs(); render(); window.scrollTo(0, 0); };
@@ -358,10 +417,11 @@ function render(keepScroll) {
 }
 function classSelect() {
   return '<div class="who"><span>보는 반</span><select id="viewSel">' + ST.set.classes.map(function (c) { return '<option' + (c === view ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
-    (me !== '원장' && view !== me ? '<span style="color:var(--red);font-size:13px">내 반이 아닙니다</span>' : '') + '</div>';
+    (me !== '원장' && view !== me ? '<button class="linkb" id="backMine">내 반으로</button>' : '') + '</div>' +
+    (me !== '원장' && view !== me ? '<p class="note">' + esc(short(view)) + ' 기록을 보고 있습니다. 영역 1~4의 표시는 그 반 선생님이 하고, 한마디는 누구나 남길 수 있습니다.</p>' : '');
 }
-function stButtons(kind, key, cur, names, withNa) {
-  var h = '<div class="st" data-kind="' + kind + '" data-k="' + esc(key) + '">';
+function stButtons(kind, key, cur, names, withNa, ro) {
+  var h = '<div class="st' + (ro ? ' ro' : '') + '" data-kind="' + kind + '" data-k="' + esc(key) + '">';
   for (var i = 0; i < 3; i++) h += '<button data-s="' + i + '" class="' + (cur === i ? 'on' : '') + '">' + names[i] + '</button>';
   if (withNa) h += '<button data-s="3" class="na' + (cur === 3 ? ' on' : '') + '">' + names[3] + '</button>';
   return h + '</div>';
@@ -383,12 +443,18 @@ function vCheck() {
         if (filter === 'todo' && !(r.s === 1 || r.s === 2)) return;
         if (filter === 'none' && r.s != null) return;
         var key = scopeKey(a, view) + '|' + c.no;
-        var others = '';
-        if (a.scope === 'CLS') others = '<div class="others">' + ST.set.classes.filter(function (cl) { return cl !== view; }).map(function (cl) { var o = ST.r[cl + '|' + c.no] || {}; return '<span class="dot' + (o.s != null ? ' s' + o.s : '') + '"></span>' + esc(cl.replace(/^만\s*\d세\s*/, '')); }).join(' &nbsp;') + '</div>';
-        rows += '<div class="c"><div class="c-text">' + esc(c.text) + '<span class="tags">' + c.method.map(function (m) { return '<span class="tag">' + esc(m) + '</span>'; }).join('') + (c.cond ? '<span class="tag cond">' + esc(c.cond) + '</span>' : '') + '</span></div>' +
-          stButtons('r', key, r.s, S_NAME, !!c.cond) +
-          '<textarea class="memo" rows="1" data-kind="r" data-k="' + esc(key) + '" placeholder="메모 (무엇을, 누가, 언제까지)">' + esc(r.m || '') + '</textarea>' +
-          (r.by ? '<div class="by">' + esc(r.by) + ' · ' + esc((r.at || '').slice(5, 10).replace('-', '/')) + '</div>' : '') + others +
+        var others = '', ed = canEdit(a);
+        if (a.scope === 'CLS') {
+          var oc = ST.set.classes.filter(function (cl) { return cl !== view; });
+          others = '<button class="others peekb" data-p="' + c.no + '" style="border:0;background:transparent;padding:4px 0;text-align:left">' + oc.map(function (cl) { var o = ST.r[cl + '|' + c.no] || {}; return '<span class="dot' + (o.s != null ? ' s' + o.s : '') + '"></span>' + esc(short(cl)); }).join(' &nbsp;') + ' <u>다른 반 보기</u></button>' +
+            '<div class="peek' + (openDetail['p' + c.no] ? ' on' : '') + '" id="p-' + c.no + '">' + oc.map(function (cl) { var o = ST.r[cl + '|' + c.no] || {}; return '<div><span class="dot' + (o.s != null ? ' s' + o.s : '') + '"></span><b>' + esc(short(cl)) + '</b> ' + (o.s != null ? S_NAME[o.s] : '아직 표시 안 함') + (o.h ? ' · 같이 봐 주세요' : '') + (o.m ? ' · ' + esc(o.m) : '') + '</div>'; }).join('') + '</div>';
+        }
+        rows += '<div class="c" id="c-' + c.no + '"><div class="c-text">' + esc(c.text) + '<span class="tags">' + c.method.map(function (m) { return '<span class="tag">' + esc(m) + '</span>'; }).join('') + (c.cond ? '<span class="tag cond">' + esc(c.cond) + '</span>' : '') + '</span></div>' +
+          stButtons('r', key, r.s, S_NAME, !!c.cond, !ed) +
+          (ed ? '<textarea class="memo" rows="1" data-kind="r" data-k="' + esc(key) + '" placeholder="메모 (무엇을, 누가, 언제까지)">' + esc(r.m || '') + '</textarea>' : (r.m ? '<div class="memo-ro">' + esc(r.m) + '</div>' : '')) +
+          (r.by ? '<div class="by">' + esc(r.by) + ' · ' + esc((r.at || '').slice(5, 10).replace('-', '/')) + '</div>' : '') +
+          (ed ? '<button class="help' + (r.h ? ' on' : '') + '" data-k="' + esc(key) + '">' + (r.h ? '같이 봐 달라고 했어요' : '같이 봐 주세요') + '</button>' : (r.h ? '<span class="help on">같이 봐 주세요</span>' : '')) +
+          talkBox(key) + others +
           '<button class="more" data-d="' + c.no + '">' + (openDetail[c.no] ? '기준 접기' : '기준과 사례 보기') + '</button>' +
           '<div class="detail' + (openDetail[c.no] ? ' on' : '') + '" id="d-' + c.no + '">' + detail(c) + '</div></div>';
       });
@@ -423,13 +489,27 @@ function sitHtml(s) {
 }
 function bindCommon(m) {
   var sel = $('#viewSel'); if (sel) sel.onchange = function () { view = sel.value; render(); };
+  var bm = $('#backMine'); if (bm) bm.onclick = function () { view = me; render(); };
+  m.onkeydown = function (e) { if (e.key === 'Enter' && e.target.closest('.say-in')) { e.preventDefault(); var g = e.target.parentNode.querySelector('.say-go'); if (g) g.click(); } };
   m.onclick = function (e) {
     var b;
+    if ((b = e.target.closest('.say-open'))) { b.parentNode.classList.add('open'); b.remove(); return; }
+    if ((b = e.target.closest('.say-go'))) {
+      var inp = b.parentNode.querySelector('input'), txt = inp.value.trim(); if (!txt) return;
+      var sop = { t: 'say', k: b.dataset.k, id: Math.random().toString(36).slice(2, 12), m: txt.slice(0, 500), by: myName() };
+      applyLocal(sop); push(sop); render(true); return;
+    }
+    if ((b = e.target.closest('.say-del'))) { var dop = { t: 'say', k: b.dataset.k, del: b.dataset.id, by: myName() }; applyLocal(dop); push(dop); render(true); return; }
+    if ((b = e.target.closest('button.help'))) { var on = !b.classList.contains('on'); var hop = { t: 'r', k: b.dataset.k, h: on }; applyLocal(hop); push(hop); b.classList.toggle('on', on); b.textContent = on ? '같이 봐 달라고 했어요' : '같이 봐 주세요'; return; }
+    if ((b = e.target.closest('.peekb'))) { var pid = 'p' + b.dataset.p; openDetail[pid] = !openDetail[pid]; var pe = document.getElementById('p-' + b.dataset.p); if (pe) pe.classList.toggle('on'); return; }
+    if ((b = e.target.closest('[data-go]'))) { var g2 = b.dataset.go.split('|'); goTo(g2[0], g2[1]); return; }
+    if ((b = e.target.closest('.card[data-cls]'))) { if (b.dataset.cls !== ALL) view = b.dataset.cls; tab = 'check'; filter = 'all'; LS.set('evalTab', tab); renderTabs(); render(); window.scrollTo(0, 0); return; }
     if ((b = e.target.closest('.chip[data-f]'))) { filter = b.dataset.f; render(); return; }
     if ((b = e.target.closest('.area-head'))) { var sec = b.parentNode; var no = sec.dataset.a; openAreas[no] = !sec.classList.contains('open'); sec.classList.toggle('open'); return; }
     if ((b = e.target.closest('.more'))) { var id = b.dataset.d; openDetail[id] = !openDetail[id]; var d = document.getElementById('d-' + id); if (d) d.classList.toggle('on'); b.textContent = b.textContent.replace(/보기.*$|접기$/, function (x) { return x; }); if (/^s/.test(id)) b.textContent = openDetail[id] ? '상황 사례 접기' : b.textContent.replace('상황 사례 접기', '상황으로 보기'); else if (/^q/.test(id)) {} else b.textContent = openDetail[id] ? '기준 접기' : '기준과 사례 보기'; return; }
     if ((b = e.target.closest('.st button'))) {
       var box = b.parentNode, s = +b.dataset.s, was = b.classList.contains('on');
+      if (box.classList.contains('ro')) { toast('이 표시는 ' + short(view) + ' 선생님이 합니다'); return; }
       Array.prototype.forEach.call(box.children, function (x) { x.classList.remove('on'); });
       if (!was) b.classList.add('on');
       var op = { t: box.dataset.kind, k: box.dataset.k, s: was ? null : s };
@@ -476,7 +556,7 @@ function vDocs() {
 /* ---------- 면담 연습 ---------- */
 function vTalk() {
   var done = {}; try { done = JSON.parse(LS.get('evalTalk') || '{}'); } catch (e) {}
-  var h = '<h2 class="sec-title">면담 연습</h2><p class="lead">현장평가 때 평가자가 묻는 질문입니다. 정답을 외우기보다 우리 반에서 실제로 있었던 일로 답해 보세요. 체크는 내 휴대폰에만 남습니다.</p>' +
+  var h = '<h2 class="sec-title">면담 연습</h2><p class="lead">현장평가 때 평가자가 묻는 질문입니다. 노란 표시는 서신어린이집 자료로 쓴 예시가 있는 질문입니다. 예시는 실제와 다르면 고쳐서 말해 주세요. 내 답을 적어 두면 다른 선생님도 볼 수 있습니다. 체크는 내 휴대폰에만 남습니다.</p>' +
     '<div class="chips">' + ['전체', '교사', '원장'].map(function (w) { return '<button class="chip' + (qWho === w ? ' on' : '') + '" data-w="' + w + '">' + w + '</button>'; }).join('') + '</div>' +
     '<div class="c"><button class="more" data-d="qhow">' + (openDetail.qhow ? '접기' : '면담은 이렇게 진행됩니다') + '</button><div class="detail' + (openDetail.qhow ? ' on' : '') + '" id="d-qhow">' + ul(DATA.interviewHow) + '</div></div>' +
     '<div class="c"><button class="more" data-d="qemp">' + (openDetail.qemp ? '접기' : '자주 놓치는 점') + '</button><div class="detail' + (openDetail.qemp ? ' on' : '') + '" id="d-qemp">' + ul(DATA.emphasis) + '</div></div>';
@@ -485,12 +565,14 @@ function vTalk() {
   DATA.interview.forEach(function (q, i) {
     if (qWho !== '전체' && q.group !== qWho) return;
     if (q.item !== last) { last = q.item; h += '<h2 class="sec-title" style="font-size:17px"><span style="color:var(--blue)">' + q.item + '</span> ' + esc(titles[q.item] || '') + '</h2>'; }
-    var id = 'q' + i;
+    var id = q.id || ('q' + i), qk = 'Q|' + id, nq = says(qk).length;
     h += '<div class="q"><div class="q-head"><input type="checkbox" data-q="' + id + '"' + (done[id] ? ' checked' : '') + ' aria-label="연습했어요"><button class="q-text more-q" data-d="' + id + '">' + esc(q.q) + '</button></div>' +
-      '<div class="q-meta">' + esc(q.who) + (q.kind ? ' · ' + esc(q.kind) : '') + '</div>' +
+      '<div class="q-meta">' + esc(q.who) + (q.kind ? ' · ' + esc(q.kind) : '') + (q.ours ? '<span class="badge">서신 예시</span>' : '') + (nq ? ' · 나눈 답 ' + nq : '') + '</div>' +
       '<div class="detail' + (openDetail[id] ? ' on' : '') + '" id="d-' + id + '">' +
-      (q.tip ? '<h4>이렇게 준비해요</h4><p style="margin:0">' + esc(q.tip) + '</p>' : '') + (q.example ? '<h4>답변 예시 (참고용)</h4><p style="margin:0">' + esc(q.example) + '</p>' : '') +
-      (q.avoid ? '<h4>이런 모습은 부적절</h4><p style="margin:0;color:#A2342C">' + esc(q.avoid) + '</p>' : '') + (!q.tip && !q.example && !q.avoid ? '<p style="margin:0">실제 면담에서 나온 질문입니다. 우리 원의 사례로 답해 보세요.</p>' : '') + '</div></div>';
+      (q.ours ? '<div class="ours"><h4>서신 예시</h4>' + ul(q.ours.lines) + '<small>근거: ' + esc(q.ours.src) + '</small></div>' : '') +
+      (q.tip ? '<h4>이렇게 준비해요</h4><p style="margin:0">' + esc(q.tip) + '</p>' : '') + (q.example ? '<h4>다른 원의 답변 예시 (참고용)</h4><p style="margin:0">' + esc(q.example) + '</p>' : '') +
+      (q.avoid ? '<h4>이런 모습은 부적절</h4><p style="margin:0;color:#A2342C">' + esc(q.avoid) + '</p>' : '') + (!q.tip && !q.example && !q.avoid ? '<p style="margin:0">실제 면담에서 나온 질문입니다. 우리 원의 사례로 답해 보세요.</p>' : '') +
+      '<h4>우리 답 나누기</h4>' + talkBox(qk, '나는 이렇게 답할래요 (아이 이름은 ○○로)', true) + '</div></div>';
   });
   setTimeout(function () {
     var m = $('#main'); bindCommon(m);
@@ -507,27 +589,63 @@ function vTalk() {
   return h;
 }
 
-/* ---------- 한눈에 보기 ---------- */
+/* ---------- 함께 보기 ---------- */
 function vAll() {
-  var cls = ST.set.classes, short = function (c) { return c.replace(/^만\s*\d세\s*/, ''); };
-  var h = '<h2 class="sec-title">한눈에 보기</h2><p class="lead">점 하나가 평가내용 하나입니다. 초록은 잘 됨, 노랑은 보완 중, 빨강은 아직, 빈 점은 표시하지 않은 것입니다.</p>' +
-    '<div class="tbl-wrap"><table class="grid"><tr><th class="l">평가항목</th>' + cls.map(function (c) { return '<th>' + esc(short(c)) + '</th>'; }).join('') + '</tr>';
+  var cls = ST.set.classes;
   var col = ['var(--green)', 'var(--yellow)', 'var(--red)', 'var(--gray)'];
+  var h = '<h2 class="sec-title">함께 보기</h2><p class="lead">모든 반의 준비 상황입니다. 반을 누르면 그 반 기록으로 갑니다.</p><div class="cards">';
+  var card = function (cl, name, areasOf) {
+    var n = [0, 0, 0, 0], none = 0, tot = 0, help = 0;
+    eachContent(function (a, it, c) { if (!areasOf(a)) return; var r = ST.r[cl + '|' + c.no] || {}; tot++; if (r.s == null) none++; else n[r.s]++; if (r.h) help++; });
+    var t = tot || 1;
+    return '<button class="card' + (cl === me ? ' mine' : '') + '" data-cls="' + esc(cl) + '"><b>' + esc(name) + (cl === me ? ' (내 반)' : '') + '</b>' +
+      '<span class="meter" style="display:flex"><i style="width:' + (n[0] + n[3]) / t * 100 + '%;background:var(--green)"></i><i style="width:' + n[1] / t * 100 + '%;background:var(--yellow)"></i><i style="width:' + n[2] / t * 100 + '%;background:var(--red)"></i></span>' +
+      '<small>잘 됨 ' + n[0] + ' · 보완 ' + n[1] + ' · 아직 ' + n[2] + ' · 안 한 것 ' + none + (help ? ' · 도움 요청 ' + help : '') + '</small></button>';
+  };
+  cls.forEach(function (cl) { h += card(cl, short(cl), function (a) { return a.scope === 'CLS'; }); });
+  h += card(ALL, '원 전체 (영역 5~6)', function (a) { return a.scope === 'ALL'; }) + '</div>';
+
+  // 같이 봐 달라고 한 곳
+  var helps = [];
+  eachContent(function (a, it, c) { (a.scope === 'ALL' ? [ALL] : cls).forEach(function (cl) { var r = ST.r[cl + '|' + c.no]; if (r && r.h) helps.push({ cl: cl, a: a, c: c, r: r }); }); });
+  h += '<h2 class="sec-title">같이 봐 주세요</h2>';
+  if (!helps.length) h += '<p class="lead">아직 없습니다. 지표 점검에서 혼자 풀기 어려운 곳에 「같이 봐 주세요」를 눌러 두면 여기에 모입니다.</p>';
+  var hintOf = function (t) { var g = goodClasses(t.a, t.c, t.cl); return g.length ? '<div class="hint">잘 되고 있는 반: ' + g.map(short).map(esc).join(', ') + '</div>' : ''; };
+  helps.forEach(function (t) {
+    var key = t.cl + '|' + t.c.no;
+    h += '<div class="todo"><div class="t-top"><span class="dot' + (t.r.s != null ? ' s' + t.r.s : '') + '"></span>' + esc(short(t.cl)) + ' · ' + t.c.no + (t.r.s != null ? ' · ' + S_NAME[t.r.s] : '') + '</div>' + esc(t.c.text) +
+      (t.r.m ? '<div class="memo-ro">' + esc(t.r.m) + '</div>' : '') + hintOf(t) + talkBox(key, '이렇게 해 보면 어때요', true) +
+      '<button class="linkb" data-go="' + esc(key) + '">기준 보러 가기</button></div>';
+  });
+
+  // 새로 올라온 한마디
+  var recent = [];
+  Object.keys(ST.c || {}).forEach(function (k) { if (k.indexOf('Q|') === 0) return; ST.c[k].forEach(function (x) { recent.push({ k: k, x: x }); }); });
+  recent.sort(function (p, q) { return p.x.at < q.x.at ? 1 : -1; });
+  if (recent.length) {
+    h += '<h2 class="sec-title">새로 올라온 한마디</h2>';
+    recent.slice(0, 8).forEach(function (r) { var p = r.k.split('|'); h += '<div class="todo"><div class="t-top">' + esc(short(p[0])) + ' · ' + esc(p[1]) + ' · ' + esc((r.x.at || '').slice(5, 10).replace('-', '/')) + '</div><b>' + esc(short(r.x.by)) + '</b> ' + esc(r.x.m) + ' <button class="linkb" data-go="' + esc(r.k) + '">가서 보기</button></div>'; });
+  }
+
+  h += '<h2 class="sec-title">한눈에 보기</h2><p class="lead">점 하나가 평가내용 하나입니다. 초록은 잘 됨, 노랑은 보완 중, 빨강은 아직, 빈 점은 표시하지 않은 것입니다. 칸을 누르면 그 반 기록으로 갑니다.</p>' +
+    '<div class="tbl-wrap"><table class="grid"><tr><th class="l">평가항목</th>' + cls.map(function (c) { return '<th>' + esc(short(c)) + '</th>'; }).join('') + '</tr>';
   var cell = function (a, it, cl) { return '<span class="cell">' + it.contents.map(function (c) { var r = ST.r[cl + '|' + c.no] || {}; return '<i' + (r.s != null ? ' style="background:' + col[r.s] + '"' : '') + '></i>'; }).join('') + '</span>'; };
   DATA.areas.forEach(function (a) {
     a.items.forEach(function (it) {
-      h += '<tr><td class="l"><b>' + it.no + '</b> ' + esc(it.title) + '</td>' + (a.scope === 'ALL' ? '<td colspan="' + cls.length + '">' + cell(a, it, ALL) + '</td>' : cls.map(function (cl) { return '<td>' + cell(a, it, cl) + '</td>'; }).join('')) + '</tr>';
+      var first = it.contents[0].no;
+      h += '<tr><td class="l"><b>' + it.no + '</b> ' + esc(it.title) + '</td>' + (a.scope === 'ALL' ? '<td class="go" data-go="' + esc(ALL + '|' + first) + '" colspan="' + cls.length + '">' + cell(a, it, ALL) + '</td>' : cls.map(function (cl) { return '<td class="go" data-go="' + esc(cl + '|' + first) + '">' + cell(a, it, cl) + '</td>'; }).join('')) + '</tr>';
     });
   });
   h += '</table></div><h2 class="sec-title">보완할 곳</h2>';
   var todo = [];
-  eachContent(function (a, it, c) { (a.scope === 'ALL' ? [ALL] : cls).forEach(function (cl) { var r = ST.r[cl + '|' + c.no]; if (r && (r.s === 1 || r.s === 2)) todo.push({ cl: cl, c: c, r: r }); }); });
+  eachContent(function (a, it, c) { (a.scope === 'ALL' ? [ALL] : cls).forEach(function (cl) { var r = ST.r[cl + '|' + c.no]; if (r && (r.s === 1 || r.s === 2)) todo.push({ cl: cl, a: a, c: c, r: r }); }); });
   todo.sort(function (x, y) { return y.r.s - x.r.s; });
   if (!todo.length) h += '<p class="lead">보완 중이거나 아직인 지표가 없습니다.</p>';
-  todo.forEach(function (t) { h += '<div class="todo"><div class="t-top"><span class="dot s' + t.r.s + '"></span>' + S_NAME[t.r.s] + ' · ' + esc(t.cl) + ' · ' + t.c.no + '</div>' + esc(t.c.text) + (t.r.m ? '<div style="color:var(--blue);font-weight:500">' + esc(t.r.m) + '</div>' : '') + '</div>'; });
+  todo.forEach(function (t) { h += '<div class="todo"><div class="t-top"><span class="dot s' + t.r.s + '"></span>' + S_NAME[t.r.s] + ' · ' + esc(short(t.cl)) + ' · ' + t.c.no + '</div>' + esc(t.c.text) + (t.r.m ? '<div class="memo-ro">' + esc(t.r.m) + '</div>' : '') + hintOf(t) + '<button class="linkb" data-go="' + esc(t.cl + '|' + t.c.no) + '">가서 보기</button></div>'; });
   var dt = [];
-  DATA.docs.forEach(function (d) { (d.scope === 'ALL' ? [ALL] : cls).forEach(function (cl) { var r = ST.doc[cl + '|' + d.id]; if (r && (r.s === 1 || r.s === 2)) dt.push('<div class="todo"><div class="t-top"><span class="dot s' + r.s + '"></span>' + D_NAME[r.s] + ' · ' + esc(cl) + '</div>' + esc(d.name) + '</div>'); }); });
+  DATA.docs.forEach(function (d) { (d.scope === 'ALL' ? [ALL] : cls).forEach(function (cl) { var r = ST.doc[cl + '|' + d.id]; if (r && (r.s === 1 || r.s === 2)) dt.push('<div class="todo"><div class="t-top"><span class="dot s' + r.s + '"></span>' + D_NAME[r.s] + ' · ' + esc(short(cl)) + '</div>' + esc(d.name) + '</div>'); }); });
   if (dt.length) h += '<h2 class="sec-title">챙길 서류</h2>' + dt.join('');
+  setTimeout(bindCheck, 0);
   return h;
 }
 

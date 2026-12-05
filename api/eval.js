@@ -33,7 +33,7 @@ const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(Strin
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const str = (v, max) => String(v == null ? '' : v).slice(0, max);
 
-const emptyState = () => ({ rev: 0, at: '', set: { month: '2027-01', date: '', classes: ['만1세 시냇물반', '만2세 샘물반', '만3세 강물반', '만4세 바다반', '만5세 하늘반'] }, r: {}, lv: {}, an: {}, doc: {}, auto: null });
+const emptyState = () => ({ rev: 0, at: '', set: { month: '2027-01', date: '', classes: ['만1세 시냇물반', '만2세 샘물반', '만3세 강물반', '만4세 바다반', '만5세 하늘반'] }, r: {}, lv: {}, an: {}, doc: {}, c: {}, auto: null });
 
 const RE_CLS = /^[^|<>]{1,20}$/;
 const RE_CONTENT = /^[1-6]-[1-4]-[1-9]$/;
@@ -51,8 +51,27 @@ function applyOp(st, op, now) {
     const cur = box[op.k] || {};
     if ('s' in op) cur.s = (Number.isInteger(op.s) && op.s >= 0 && op.s <= 3) ? op.s : null;
     if ('m' in op) cur.m = str(op.m, 400);
+    if ('h' in op && op.t === 'r') { if (op.h) cur.h = 1; else delete cur.h; }
     cur.by = str(op.by, 20); cur.at = now;
-    if (cur.s == null && !cur.m) delete box[op.k]; else box[op.k] = cur;
+    if (cur.s == null && !cur.m && !cur.h) delete box[op.k]; else box[op.k] = cur;
+  } else if (op.t === 'say') {
+    // 한마디: 지표(반|번호)나 면담 질문(Q|q번호)에 서로 남기는 짧은 글
+    const [a, id] = String(op.k || '').split('|');
+    const okKey = (a === 'Q' && /^q\d{1,3}$/.test(id || '')) || (RE_CONTENT.test(id || '') && (a === '원 전체' || st.set.classes.includes(a)));
+    if (!okKey) return;
+    st.c = st.c || {};
+    const list = st.c[op.k] || [];
+    if (op.del) {
+      const i = list.findIndex((x) => x.id === op.del && x.by === str(op.by, 20));
+      if (i >= 0) list.splice(i, 1);
+    } else {
+      const m = str(op.m, 500).trim();
+      if (!m || !/^[a-z0-9]{6,16}$/.test(op.id || '') || list.some((x) => x.id === op.id)) return;
+      if (!st.c[op.k] && Object.keys(st.c).length >= 2000) return;
+      list.push({ id: op.id, m, by: str(op.by, 20), at: now });
+      if (list.length > 40) list.shift();
+    }
+    if (list.length) st.c[op.k] = list; else delete st.c[op.k];
   } else if (op.t === 'lv') {
     if (!RE_ITEM.test(op.k || '')) return;
     if (Number.isInteger(op.v) && op.v >= 1 && op.v <= 5) st.lv[op.k] = op.v; else delete st.lv[op.k];
