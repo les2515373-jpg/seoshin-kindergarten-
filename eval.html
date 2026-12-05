@@ -124,6 +124,7 @@ header.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1
 .docrow .st{margin:0;flex:2 1 220px}
 .docrow .st button{padding:7px 4px;font-size:13.5px;min-width:54px}
 .auto{flex:1 1 100%;font-size:13px;color:var(--sub)}
+.docrow .ours ul{font-size:13.5px}
 .auto.ok{color:var(--green)}.auto.no{color:var(--red)}
 
 /* 면담 */
@@ -536,7 +537,7 @@ function bindCheck() { bindCommon($('#main')); }
 function vDocs() {
   var e = evalMonth();
   var h = '<h2 class="sec-title">서류 준비</h2><p class="lead">평가에서 보는 서류는 아래가 전부입니다. 다른 서류를 새로 만들 필요는 없습니다. 현장평가 ' + e.y + '년 ' + e.m + '월 기준으로 기간을 계산했습니다.</p>';
-  if (ST.auto && ST.auto.at) h += '<p class="note">공유폴더 자동 확인: ' + esc(ST.auto.at.slice(0, 10)) + ' 기준입니다. 파일이 있는지만 본 것이고, 내용은 선생님이 확인해 주세요.</p>';
+  if (ST.auto && ST.auto.at) h += '<p class="note">' + esc(ST.auto.note || ST.auto.at.slice(0, 10)) + '으로 자동 확인했습니다. 초록과 빨강 글씨는 파일이 있는지와 마지막으로 저장한 날만 본 것입니다. 노란 상자는 내용을 읽고 살펴본 결과입니다. 공유폴더가 아닌 곳에 둔 서류는 찾지 못합니다.</p>';
   var group = '';
   DATA.docs.forEach(function (d) {
     if (d.group !== group) { group = d.group; h += '<h2 class="sec-title">' + esc(group) + '</h2>'; }
@@ -545,7 +546,8 @@ function vDocs() {
     (d.scope === 'ALL' ? [ALL] : ST.set.classes).forEach(function (cl) {
       var key = cl + '|' + d.id, r = ST.doc[key] || {}, au = ST.auto && ST.auto.items && ST.auto.items[key];
       h += '<div class="docrow"><span class="nm">' + esc(cl) + '</span>' + stButtons('doc', key, r.s, D_NAME, false) +
-        (au ? '<span class="auto ' + (au.ok ? 'ok' : 'no') + '">자동 확인: ' + esc(au.text) + '</span>' : '') + '</div>';
+        (au && au.text ? '<span class="auto ' + (au.ok ? 'ok' : 'no') + '">자동 확인: ' + esc(au.text) + '</span>' : '') +
+        (au && au.sum ? '<div class="ours" style="flex:1 1 100%;margin:4px 0 6px"><h4 style="font-size:13px;margin:0 0 2px">내용 점검 ' + esc((au.cat || '').slice(5).replace('-', '/')) + ' · ' + esc(au.sum) + '</h4>' + ul(au.tips || []) + '</div>' : '') + '</div>';
     });
     h += '</div>';
   });
