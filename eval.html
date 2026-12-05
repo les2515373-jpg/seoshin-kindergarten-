@@ -167,6 +167,10 @@ table.grid{border-collapse:collapse;font-size:13.5px;min-width:100%}
 .linkb{border:0;background:transparent;color:var(--blue);font-weight:700;font-size:13.5px;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
 .help{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;font-size:13px;font-weight:500;color:var(--sub);margin:6px 8px 0 0}
 .help.on{background:var(--red-soft);border-color:var(--red);color:#A2342C;font-weight:700}
+.dl{display:block;width:100%;text-align:left;border:0;border-left:4px solid var(--green);background:var(--green-soft,#EAF4EC);font-size:13.5px;padding:7px 10px;margin:6px 0 2px;color:var(--ink)}
+.dl small{display:block;font-size:12px;color:var(--sub);font-weight:700}
+.dl div{margin:2px 0}
+.dl u{font-size:12.5px;color:var(--blue)}
 .peek{display:none;font-size:13.5px;background:var(--blue-soft);padding:8px 10px;margin-top:4px}
 .peek.on{display:block}
 .peek div{margin:2px 0}
@@ -428,6 +432,23 @@ function docSt(key) {
   if (ST.up && ST.up[key] && ST.up[key].length) return { s: 0, auto: true };
   return { s: null, auto: false };
 }
+var DOC_OF = { '4-1-1': ['journal'], '4-1-2': ['weekly', 'journal'], '4-2-1': ['journal'], '4-2-2': ['childeval'], '5-1-2': ['plan', 'annual'], '5-2-3': ['parent'], '5-3-1': ['edu', 'duty'], '5-3-2': ['inter'] };
+function docLine(cno) {
+  var ids = DOC_OF[cno]; if (!ids) return '';
+  var h = '';
+  ids.forEach(function (id) {
+    var d = (DATA.docs || []).filter(function (x) { return x.id === id; })[0]; if (!d) return;
+    var one = function (cl) { var st = docSt(cl + '|' + id); return { st: st, au: ST.auto && ST.auto.items && ST.auto.items[cl + '|' + id] }; };
+    var nm = esc(d.name.replace(/\s*\(.*\)$/, ''));
+    if (d.scope === 'ALL' || view !== ALL && ST.set.classes.indexOf(view) >= 0 && !/^5-/.test(cno)) {
+      var o = one(d.scope === 'ALL' ? ALL : view), sn = o.st.s == null ? '아직 확인 안 됨' : D_NAME[o.st.s];
+      h += '<div><span class="dot' + (o.st.s != null ? ' s' + o.st.s : '') + '"></span><b>' + nm + '</b> ' + sn + (o.au && o.au.text ? ' · ' + esc(o.au.text) : '') + (o.au && o.au.sum ? '<br>내용 점검: ' + esc(o.au.sum) : '') + '</div>';
+    } else {
+      h += '<div><b>' + nm + '</b> ' + ST.set.classes.map(function (cl) { var o = one(cl); return '<span class="dot' + (o.st.s != null ? ' s' + o.st.s : '') + '"></span>' + esc(short(cl)); }).join(' &nbsp;') + '</div>';
+    }
+  });
+  return h ? '<button class="dl" data-godocs="1"><small>서류 확인' + (ST.auto && ST.auto.note ? ' (' + esc(ST.auto.note) + ')' : '') + '</small>' + h + '<u>서류 탭에서 보기</u></button>' : '';
+}
 function fmtDate(d) { return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
 function evalMonth() { var p = ST.set.month.split('-'); return { y: +p[0], m: +p[1] }; }
 function periodText(rule) {
@@ -511,7 +532,7 @@ function vCheck() {
           (ed ? '<textarea class="memo" rows="1" data-kind="r" data-k="' + esc(key) + '" placeholder="메모 (무엇을, 누가, 언제까지)">' + esc(r.m || '') + '</textarea>' : (r.m ? '<div class="memo-ro">' + esc(r.m) + '</div>' : '')) +
           (r.by ? '<div class="by">' + esc(r.by) + ' · ' + esc((r.at || '').slice(5, 10).replace('-', '/')) + '</div>' : '') +
           (ed ? '<button class="help' + (r.h ? ' on' : '') + '" data-k="' + esc(key) + '">' + (r.h ? '같이 봐 달라고 했어요' : '같이 봐 주세요') + '</button>' : (r.h ? '<span class="help on">같이 봐 주세요</span>' : '')) +
-          talkBox(key) + others +
+          docLine(c.no) + talkBox(key) + others +
           '<button class="more" style="display:block;margin-top:6px" data-d="' + c.no + '">' + (openDetail[c.no] ? '기준 접기' : '기준과 사례 보기') + '</button>' +
           '<div class="detail' + (openDetail[c.no] ? ' on' : '') + '" id="d-' + c.no + '">' + detail(c) + '</div></div>';
       });
@@ -564,6 +585,7 @@ function bindCommon(m) {
     }
     if ((b = e.target.closest('.say-del'))) { var dop = { t: 'say', k: b.dataset.k, del: b.dataset.id, by: myName() }; applyLocal(dop); push(dop); render(true); return; }
     if ((b = e.target.closest('button.help'))) { var on = !b.classList.contains('on'); var hop = { t: 'r', k: b.dataset.k, h: on }; applyLocal(hop); push(hop); b.classList.toggle('on', on); b.textContent = on ? '같이 봐 달라고 했어요' : '같이 봐 주세요'; return; }
+    if ((b = e.target.closest('.dl'))) { tab = 'docs'; LS.set('evalTab', tab); renderTabs(); render(); window.scrollTo(0, 0); return; }
     if ((b = e.target.closest('.peekb'))) { var pid = 'p' + b.dataset.p; openDetail[pid] = !openDetail[pid]; var pe = document.getElementById('p-' + b.dataset.p); if (pe) pe.classList.toggle('on'); return; }
     if ((b = e.target.closest('[data-go]'))) { var g2 = b.dataset.go.split('|'); goTo(g2[0], g2[1]); return; }
     if ((b = e.target.closest('.card[data-cls]'))) { if (b.dataset.cls !== ALL) view = b.dataset.cls; tab = 'check'; filter = 'all'; LS.set('evalTab', tab); renderTabs(); render(); window.scrollTo(0, 0); return; }
