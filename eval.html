@@ -186,6 +186,7 @@ table.grid{border-collapse:collapse;font-size:13.5px;min-width:100%}
 .ours h4{margin-top:0!important;color:var(--ink)!important}
 .ours ul{margin:0;padding-left:18px}
 .ours small{font-size:12px;color:var(--sub)}
+.qopen{display:inline-block;margin:6px 0 2px 34px;border:1.5px solid var(--blue);background:#fff;color:var(--blue);font-weight:700;font-size:13.5px;padding:5px 12px;border-radius:999px}
 .ours-more{margin:0 0 8px}
 .ours-more summary{font-size:13.5px;font-weight:700;color:var(--blue);padding:6px 0;cursor:pointer}
 .badge{display:inline-block;font-size:11.5px;background:var(--yellow);color:var(--ink);padding:0 6px;margin-left:6px;font-weight:700}
@@ -214,7 +215,7 @@ footer{margin-top:36px;font-size:12.5px;color:var(--gray);border-top:1px solid v
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{background:#fff}
   header.top{position:static;border-bottom:0}
-  .tabs,.prog,.chips,.printrow,.save,.say-in,.more,.linkb,.who,.note,.lead,.peekb,.caret,.ours-more>summary,.upb,#gate{display:none!important}
+  .tabs,.prog,.chips,.printrow,.save,.say-in,.more,.qopen,.linkb,.who,.note,.lead,.peekb,.caret,.ours-more>summary,.upb,#gate{display:none!important}
   .help:not(.on),textarea.memo:placeholder-shown,.say-open,.say-del{display:none!important}
   .print-only{display:block;font-size:13px;margin:0 0 6px}
   .area-body{display:block!important}
@@ -678,7 +679,7 @@ function openFile(id) {
 /* ---------- 면담 연습 ---------- */
 function vTalk() {
   var done = {}; try { done = JSON.parse(LS.get('evalTalk') || '{}'); } catch (e) {}
-  var h = '<h2 class="sec-title">면담 연습</h2><p class="lead">현장평가 때 평가자가 묻는 질문입니다. 노란 표시는 서신어린이집 자료로 쓴 예시가 있는 질문입니다. 예시는 실제와 다르면 고쳐서 말해 주세요. 내 답을 적어 두면 다른 선생님도 볼 수 있습니다. 체크는 내 휴대폰에만 남습니다.</p>' +
+  var h = '<h2 class="sec-title">면담 연습</h2><p class="lead">현장평가 때 평가자가 묻는 질문입니다. <b>질문 아래 「서신 예시 보기」를 누르면 우리 원 서류로 쓴 답변 예시가 펼쳐집니다.</b> 예시는 실제와 다르면 고쳐서 말해 주세요. 내 답을 적어 두면 다른 선생님도 볼 수 있습니다. 체크는 내 휴대폰에만 남습니다.</p>' +
     '<div class="chips">' + ['전체', '교사', '원장'].map(function (w) { return '<button class="chip' + (qWho === w ? ' on' : '') + '" data-w="' + w + '">' + w + '</button>'; }).join('') + '</div>' +
     '<div class="c"><button class="more" data-d="qhow">' + (openDetail.qhow ? '접기' : '면담은 이렇게 진행됩니다') + '</button><div class="detail' + (openDetail.qhow ? ' on' : '') + '" id="d-qhow">' + ul(DATA.interviewHow) + '</div></div>' +
     '<div class="c"><button class="more" data-d="qemp">' + (openDetail.qemp ? '접기' : '자주 놓치는 점') + '</button><div class="detail' + (openDetail.qemp ? ' on' : '') + '" id="d-qemp">' + ul(DATA.emphasis) + '</div></div>';
@@ -690,6 +691,7 @@ function vTalk() {
     var id = q.id || ('q' + i), qk = 'Q|' + id, nq = says(qk).length;
     h += '<div class="q"><div class="q-head"><input type="checkbox" data-q="' + id + '"' + (done[id] ? ' checked' : '') + ' aria-label="연습했어요"><button class="q-text more-q" data-d="' + id + '">' + esc(q.q) + '</button></div>' +
       '<div class="q-meta">' + esc(q.who) + (q.kind ? ' · ' + esc(q.kind) : '') + (q.ours ? '<span class="badge">서신 예시</span>' : '') + (nq ? ' · 나눈 답 ' + nq : '') + '</div>' +
+      '<button class="qopen more-q" data-d="' + id + '">' + (openDetail[id] ? '접기' : (q.ours ? '서신 예시 보기' : '준비 방법 보기')) + '</button>' +
       '<div class="detail' + (openDetail[id] ? ' on' : '') + '" id="d-' + id + '">' +
       oursBox(q.ours) +
       (q.tip ? '<h4>이렇게 준비해요</h4><p style="margin:0">' + esc(q.tip) + '</p>' : '') + (q.example ? '<h4>다른 원의 답변 예시 (참고용)</h4><p style="margin:0">' + esc(q.example) + '</p>' : '') +
@@ -702,7 +704,7 @@ function vTalk() {
     m.onclick = function (e) {
       var b;
       if ((b = e.target.closest('.chip[data-w]'))) { qWho = b.dataset.w; render(); return; }
-      if ((b = e.target.closest('.more-q'))) { var id = b.dataset.d; openDetail[id] = !openDetail[id]; document.getElementById('d-' + id).classList.toggle('on'); return; }
+      if ((b = e.target.closest('.more-q'))) { var id = b.dataset.d; openDetail[id] = !openDetail[id]; document.getElementById('d-' + id).classList.toggle('on'); var qo = b.closest('.q').querySelector('.qopen'); if (qo) { if (!qo.dataset.t) qo.dataset.t = qo.textContent; qo.textContent = openDetail[id] ? '접기' : (qo.dataset.t === '접기' ? '예시와 준비 방법 보기' : qo.dataset.t); } return; }
       if ((b = e.target.closest('.more')) && /^q(how|emp)$/.test(b.dataset.d)) { var k = b.dataset.d; openDetail[k] = !openDetail[k]; document.getElementById('d-' + k).classList.toggle('on'); b.textContent = openDetail[k] ? '접기' : (k === 'qhow' ? '면담은 이렇게 진행됩니다' : '자주 놓치는 점'); return; }
       if (e.target.matches('input[data-q]')) { var d = {}; try { d = JSON.parse(LS.get('evalTalk') || '{}'); } catch (x) {} d[e.target.dataset.q] = e.target.checked; LS.set('evalTalk', JSON.stringify(d)); return; }
       base(e);
