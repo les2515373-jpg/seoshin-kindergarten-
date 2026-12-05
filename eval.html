@@ -186,6 +186,8 @@ table.grid{border-collapse:collapse;font-size:13.5px;min-width:100%}
 .ours h4{margin-top:0!important;color:var(--ink)!important}
 .ours ul{margin:0;padding-left:18px}
 .ours small{font-size:12px;color:var(--sub)}
+.ours-more{margin:0 0 8px}
+.ours-more summary{font-size:13.5px;font-weight:700;color:var(--blue);padding:6px 0;cursor:pointer}
 .badge{display:inline-block;font-size:11.5px;background:var(--yellow);color:var(--ink);padding:0 6px;margin-left:6px;font-weight:700}
 
 /* 보고서 */
@@ -354,6 +356,14 @@ function pull() {
 window.addEventListener('beforeunload', function () { if (pending.length) { clearTimeout(timer); flush(); } });
 
 /* ---------- 계산 ---------- */
+function oursBox(o) {
+  if (!o) return '';
+  var list = (o.lines ? [o] : o).slice(), mine = short(me);
+  var one = function (x) { return '<div class="ours"><h4>서신 예시' + (x.who && x.who !== '모두' && x.who !== '원장' ? ' · ' + esc(x.who) : '') + '</h4>' + ul(x.lines) + '<small>근거: ' + esc(x.src) + '</small></div>'; };
+  var my = list.filter(function (x) { return x.who === mine; }), rest = list.filter(function (x) { return x.who !== mine; });
+  if (!my.length || !rest.length) return list.map(one).join('');
+  return my.map(one).join('') + '<details class="ours-more"><summary>다른 반 예시 ' + rest.length + '개 보기</summary>' + rest.map(one).join('') + '</details>';
+}
 function myName() { return me === '원장' ? '원장' : me; }
 function short(c) { return String(c || '').replace(/^만\s*\d세\s*/, ''); }
 function canEdit(area) { return me === '원장' || area.scope === 'ALL' || view === me; }
@@ -654,7 +664,7 @@ function vTalk() {
     h += '<div class="q"><div class="q-head"><input type="checkbox" data-q="' + id + '"' + (done[id] ? ' checked' : '') + ' aria-label="연습했어요"><button class="q-text more-q" data-d="' + id + '">' + esc(q.q) + '</button></div>' +
       '<div class="q-meta">' + esc(q.who) + (q.kind ? ' · ' + esc(q.kind) : '') + (q.ours ? '<span class="badge">서신 예시</span>' : '') + (nq ? ' · 나눈 답 ' + nq : '') + '</div>' +
       '<div class="detail' + (openDetail[id] ? ' on' : '') + '" id="d-' + id + '">' +
-      (q.ours ? '<div class="ours"><h4>서신 예시</h4>' + ul(q.ours.lines) + '<small>근거: ' + esc(q.ours.src) + '</small></div>' : '') +
+      oursBox(q.ours) +
       (q.tip ? '<h4>이렇게 준비해요</h4><p style="margin:0">' + esc(q.tip) + '</p>' : '') + (q.example ? '<h4>다른 원의 답변 예시 (참고용)</h4><p style="margin:0">' + esc(q.example) + '</p>' : '') +
       (q.avoid ? '<h4>이런 모습은 부적절</h4><p style="margin:0;color:#A2342C">' + esc(q.avoid) + '</p>' : '') + (!q.tip && !q.example && !q.avoid ? '<p style="margin:0">실제 면담에서 나온 질문입니다. 우리 원의 사례로 답해 보세요.</p>' : '') +
       '<h4>우리 답 나누기</h4>' + talkBox(qk, '나는 이렇게 답할래요 (아이 이름은 ○○로)', true) + '</div></div>';
