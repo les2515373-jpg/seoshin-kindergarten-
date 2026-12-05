@@ -484,7 +484,7 @@ function vCheck() {
           (r.by ? '<div class="by">' + esc(r.by) + ' · ' + esc((r.at || '').slice(5, 10).replace('-', '/')) + '</div>' : '') +
           (ed ? '<button class="help' + (r.h ? ' on' : '') + '" data-k="' + esc(key) + '">' + (r.h ? '같이 봐 달라고 했어요' : '같이 봐 주세요') + '</button>' : (r.h ? '<span class="help on">같이 봐 주세요</span>' : '')) +
           talkBox(key) + others +
-          '<button class="more" data-d="' + c.no + '">' + (openDetail[c.no] ? '기준 접기' : '기준과 사례 보기') + '</button>' +
+          '<button class="more" style="display:block;margin-top:6px" data-d="' + c.no + '">' + (openDetail[c.no] ? '기준 접기' : '기준과 사례 보기') + '</button>' +
           '<div class="detail' + (openDetail[c.no] ? ' on' : '') + '" id="d-' + c.no + '">' + detail(c) + '</div></div>';
       });
       if (!rows) return;
