@@ -432,8 +432,8 @@ function scopeKey(area, cls) { return area.scope === 'ALL' ? ALL : cls; }
 function rec(area, c, cls) { return ST.r[scopeKey(area, cls) + '|' + c.no] || {}; }
 function eachContent(fn) { DATA.areas.forEach(function (a) { a.items.forEach(function (it) { it.contents.forEach(function (c) { fn(a, it, c); }); }); }); }
 function count(cls) {
-  var n = { total: 0, s: [0, 0, 0, 0], none: 0 };
-  eachContent(function (a, it, c) { var r = rec(a, c, cls); n.total++; if (r.s == null) n.none++; else n.s[r.s]++; });
+  var n = { total: 0, s: [0, 0, 0, 0], none: 0, rec: 0 };
+  eachContent(function (a, it, c) { var r = rec(a, c, cls); n.total++; if (r.s == null) { n.none++; if (DOC_OF[c.no]) n.rec++; } else n.s[r.s]++; });
   return n;
 }
 function countAllClasses() {
@@ -530,7 +530,7 @@ function ul(arr, cls) { return arr && arr.length ? '<ul class="' + (cls || '') +
 function vCheck() {
   var n = count(view);
   var h = classSelect() +
-    '<div class="chips">' + [['all', '전체'], ['todo', '보완할 곳만 ' + (n.s[1] + n.s[2])], ['none', '안 한 것만 ' + n.none]].map(function (f) { return '<button class="chip' + (filter === f[0] ? ' on' : '') + '" data-f="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>' +
+    '<div class="chips">' + [['all', '전체'], ['todo', '보완할 곳만 ' + (n.s[1] + n.s[2])], ['obs', '관찰·면담으로 확인 ' + (n.none - n.rec)]].concat(n.rec ? [['rec', '서류로 확인 ' + n.rec]] : []).map(function (f) { return '<button class="chip' + (filter === f[0] ? ' on' : '') + '" data-f="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>' +
     '<p class="lead">영역 1~4는 반마다 따로, 영역 5~6은 원 전체로 한 번 표시합니다. 평소 모습 그대로 표시해 주세요. 솔직하게 적어야 준비할 것이 보입니다.</p>';
   DATA.areas.forEach(function (a) {
     var done = 0, tot = 0, body = '';
@@ -539,7 +539,8 @@ function vCheck() {
       it.contents.forEach(function (c) {
         var r = rec(a, c, view); tot++; if (r.s != null) done++;
         if (filter === 'todo' && !(r.s === 1 || r.s === 2)) return;
-        if (filter === 'none' && r.s != null) return;
+        if (filter === 'obs' && (r.s != null || DOC_OF[c.no])) return;
+        if (filter === 'rec' && (r.s != null || !DOC_OF[c.no])) return;
         var key = scopeKey(a, view) + '|' + c.no;
         var others = '', ed = canEdit(a);
         if (a.scope === 'CLS') {
@@ -766,7 +767,7 @@ function vAll() {
     var t = tot || 1;
     return '<button class="card' + (cl === me ? ' mine' : '') + '" data-cls="' + esc(cl) + '"><b>' + esc(name) + (cl === me ? ' (내 반)' : '') + '</b>' +
       '<span class="meter" style="display:flex"><i style="width:' + (n[0] + n[3]) / t * 100 + '%;background:var(--green)"></i><i style="width:' + n[1] / t * 100 + '%;background:var(--yellow)"></i><i style="width:' + n[2] / t * 100 + '%;background:var(--red)"></i></span>' +
-      '<small>잘 됨 ' + n[0] + ' · 보완 ' + n[1] + ' · 아직 ' + n[2] + ' · 안 한 것 ' + none + (help ? ' · 도움 요청 ' + help : '') + '</small></button>';
+      '<small>잘 됨 ' + n[0] + ' · 보완 ' + n[1] + ' · 아직 ' + n[2] + ' · 확인할 것 ' + none + (help ? ' · 도움 요청 ' + help : '') + '</small></button>';
   };
   cls.forEach(function (cl) { h += card(cl, short(cl), function (a) { return a.scope === 'CLS'; }); });
   h += card(ALL, '원 전체 (영역 5~6)', function (a) { return a.scope === 'ALL'; }) + '</div>';
@@ -824,7 +825,7 @@ function vReport() {
     a.items.forEach(function (it) {
       var n = [0, 0, 0, 0], none = 0;
       (a.scope === 'ALL' ? [ALL] : ST.set.classes).forEach(function (cl) { it.contents.forEach(function (c) { var r = ST.r[cl + '|' + c.no] || {}; if (r.s == null) none++; else n[r.s]++; }); });
-      h += '<div class="rep-item"><b>' + it.no + ' ' + esc(it.title) + '</b><div class="others">점검 결과: 잘 됨 ' + n[0] + ' · 보완 중 ' + n[1] + ' · 아직 ' + n[2] + ' · 미표시 ' + none + '</div>' +
+      h += '<div class="rep-item"><b>' + it.no + ' ' + esc(it.title) + '</b><div class="others">점검 결과: 잘 됨 ' + n[0] + ' · 보완 중 ' + n[1] + ' · 아직 ' + n[2] + ' · 확인할 것 ' + none + '</div>' +
         '<div class="lv" data-k="' + it.no + '">' + [1, 2, 3, 4, 5].map(function (v) { return '<button data-v="' + v + '" class="' + (ST.lv[it.no] === v ? 'on' : '') + '">' + v + '</button>'; }).join('') + '</div><div class="lv-cap"><span>전혀 그렇지 않다</span><span>매우 그렇다</span></div></div>';
     });
     [['good', '장점'], ['fix', '개선사항 (개선했거나 할 예정인 것)'], ['ask', '컨설팅 필요사항 (현장평가 때 도움받고 싶은 것)']].forEach(function (f) {
