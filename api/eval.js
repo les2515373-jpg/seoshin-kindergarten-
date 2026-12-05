@@ -1,0 +1,153 @@
+// 평가제 준비 점검표 저장소. 선생님들이 함께 쓰는 암호 하나로 들어온다.
+// 저장소: Vercel Blob (private).  eval/config.json = 암호 확인값, eval/state.json = 점검 내용, eval/data.json = 지표 자료
+const { scryptSync, randomBytes, timingSafeEqual, createHash } = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const CONFIG = 'eval/config.json';
+const STATE = 'eval/state.json';
+const DATA = 'eval/data.json';
+// 원 컴퓨터만 가진 열쇠의 확인값. 지표 자료와 공유폴더 확인 결과를 올릴 때만 쓴다(점검 내용은 읽지 못한다).
+const ADMIN_HASH = 'd44c9964d55006ba5ecff3353c1ff4837d0ee5017dbedce1e27f439180548f4c';
+
+// 미리보기용: EVAL_LOCAL_DIR 이 있으면 Blob 대신 그 폴더에 저장한다.
+const LOCAL = process.env.EVAL_LOCAL_DIR;
+async function readJson(name) {
+  if (LOCAL) {
+    const f = path.join(LOCAL, name.replace(/\//g, '_'));
+    return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null;
+  }
+  const { get } = require('@vercel/blob');
+  const r = await get(name, { access: 'private', useCache: false });
+  if (!r || r.statusCode !== 200 || !r.stream) return null;
+  return JSON.parse(await new Response(r.stream).text());
+}
+async function writeJson(name, obj) {
+  if (LOCAL) { fs.mkdirSync(LOCAL, { recursive: true }); fs.writeFileSync(path.join(LOCAL, name.replace(/\//g, '_')), JSON.stringify(obj)); return; }
+  const { put } = require('@vercel/blob');
+  await put(name, JSON.stringify(obj), { access: 'private', allowOverwrite: true, addRandomSuffix: false, contentType: 'application/json' });
+}
+
+const hashPw = (pw, salt) => scryptSync(String(pw), Buffer.from(salt, 'hex'), 32).toString('hex');
+const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && timingSafeEqual(x, y); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const str = (v, max) => String(v == null ? '' : v).slice(0, max);
+
+const emptyState = () => ({ rev: 0, at: '', set: { month: '2027-01', date: '', classes: ['만1세 시냇물반', '만2세 샘물반', '만3세 강물반', '만4세 바다반', '만5세 하늘반'] }, r: {}, lv: {}, an: {}, doc: {}, auto: null });
+
+const RE_CLS = /^[^|<>]{1,20}$/;
+const RE_CONTENT = /^[1-6]-[1-4]-[1-9]$/;
+const RE_ITEM = /^[1-6]-[1-4]$/;
+const RE_DOC = /^[a-z]{2,12}$/;
+
+function applyOp(st, op, now) {
+  if (!op || typeof op !== 'object') return;
+  if (op.t === 'r' || op.t === 'doc') {
+    const [cls, id] = String(op.k || '').split('|');
+    if (!RE_CLS.test(cls || '') || !(op.t === 'r' ? RE_CONTENT : RE_DOC).test(id || '')) return;
+    if (cls !== '원 전체' && !st.set.classes.includes(cls)) return;
+    const box = op.t === 'r' ? st.r : st.doc;
+    if (!box[op.k] && Object.keys(box).length >= 3000) return;
+    const cur = box[op.k] || {};
+    if ('s' in op) cur.s = (Number.isInteger(op.s) && op.s >= 0 && op.s <= 3) ? op.s : null;
+    if ('m' in op) cur.m = str(op.m, 400);
+    cur.by = str(op.by, 20); cur.at = now;
+    if (cur.s == null && !cur.m) delete box[op.k]; else box[op.k] = cur;
+  } else if (op.t === 'lv') {
+    if (!RE_ITEM.test(op.k || '')) return;
+    if (Number.isInteger(op.v) && op.v >= 1 && op.v <= 5) st.lv[op.k] = op.v; else delete st.lv[op.k];
+  } else if (op.t === 'an') {
+    if (!/^[1-6]$/.test(String(op.k)) && op.k !== 'parent') return;
+    if (!['good', 'fix', 'ask'].includes(op.f)) return;
+    st.an[op.k] = st.an[op.k] || {};
+    st.an[op.k][op.f] = str(op.v, 3000);
+  } else if (op.t === 'set') {
+    const v = op.v || {};
+    if (/^20\d\d-(0[1-9]|1[0-2])$/.test(v.month || '')) st.set.month = v.month;
+    if ('date' in v) st.set.date = /^20\d\d-\d\d-\d\d$/.test(v.date || '') ? v.date : '';
+    if (Array.isArray(v.classes)) {
+      const cl = v.classes.map((x) => str(x, 20).trim()).filter((x) => RE_CLS.test(x));
+      if (cl.length >= 1 && cl.length <= 20) st.set.classes = [...new Set(cl)];
+    }
+  }
+}
+
+module.exports = async (req, res) => {
+  res.setHeader('cache-control', 'no-store');
+  if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
+  let b = req.body;
+  if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = null; } }
+  if (!b || typeof b !== 'object') return res.status(400).json({ error: 'bad request' });
+
+  try {
+    const c = await readJson(CONFIG);
+    if (b.action === 'status') return res.status(200).json({ setup: !!c });
+
+    // 처음 한 번만: 함께 쓸 암호 정하기
+    if (b.action === 'setup') {
+      if (c) return res.status(403).json({ error: 'already set' });
+      const pw = String(b.pw || '');
+      if (pw.length < 6 || pw.length > 60) return res.status(400).json({ error: 'short' });
+      const salt = randomBytes(16).toString('hex');
+      await writeJson(CONFIG, { salt, hash: hashPw(pw, salt), at: new Date().toISOString() });
+      return res.status(200).json({ ok: true });
+    }
+
+    const admin = (b.action === 'putdata' || b.action === 'auto') && b.adminKey
+      && same(createHash('sha256').update(String(b.adminKey)).digest('hex'), ADMIN_HASH);
+    if (!admin) {
+      if (!c) return res.status(404).json({ error: 'not set up' });
+      if (!same(hashPw(b.pw || '', c.salt), c.hash)) { await wait(700); return res.status(403).json({ error: 'forbidden' }); }
+    }
+
+    if (b.action === 'login') return res.status(200).json({ ok: true });
+
+    if (b.action === 'chpw') {
+      const pw = String(b.newPw || '');
+      if (pw.length < 6 || pw.length > 60) return res.status(400).json({ error: 'short' });
+      const salt = randomBytes(16).toString('hex');
+      await writeJson(CONFIG, { salt, hash: hashPw(pw, salt), at: new Date().toISOString() });
+      return res.status(200).json({ ok: true });
+    }
+
+    if (b.action === 'data') {
+      const d = await readJson(DATA);
+      if (!d) return res.status(404).json({ error: 'no data' });
+      if (b.have && b.have === d.ver) return res.status(200).json({ same: true });
+      return res.status(200).json({ data: d });
+    }
+    if (b.action === 'putdata') {
+      const d = b.data;
+      if (!d || !Array.isArray(d.areas) || d.areas.length !== 6 || JSON.stringify(d).length > 900000) return res.status(400).json({ error: 'bad data' });
+      await writeJson(DATA, d);
+      return res.status(200).json({ ok: true, ver: d.ver });
+    }
+
+    const st = Object.assign(emptyState(), (await readJson(STATE)) || {});
+
+    if (b.action === 'get') {
+      if (b.rev != null && b.rev === st.rev) return res.status(200).json({ same: true });
+      return res.status(200).json({ state: st });
+    }
+    if (b.action === 'patch') {
+      const ops = Array.isArray(b.ops) ? b.ops.slice(0, 200) : [];
+      const now = new Date().toISOString();
+      for (const op of ops) applyOp(st, op, now);
+      st.rev = (st.rev || 0) + 1; st.at = now;
+      await writeJson(STATE, st);
+      return res.status(200).json({ state: st });
+    }
+    // 원 컴퓨터가 공유폴더를 살펴본 결과 올리기
+    if (b.action === 'auto') {
+      const a = b.auto || {};
+      if (typeof a !== 'object' || JSON.stringify(a).length > 60000) return res.status(400).json({ error: 'bad auto' });
+      st.auto = { at: new Date().toISOString(), items: a.items || {}, note: str(a.note, 300) };
+      st.rev = (st.rev || 0) + 1;
+      await writeJson(STATE, st);
+      return res.status(200).json({ ok: true });
+    }
+    return res.status(400).json({ error: 'unknown action' });
+  } catch (e) {
+    return res.status(500).json({ error: 'server', detail: String((e && e.message) || e).slice(0, 200) });
+  }
+};
