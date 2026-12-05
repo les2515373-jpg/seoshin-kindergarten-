@@ -312,7 +312,7 @@ function start() {
     return api('get').then(function (j) {
       if (j._status === 403) { pw = ''; LS.del('evalPw'); return gateLogin('암호가 맞지 않습니다.'); }
       if (!j.state) return gateLogin('불러오지 못했습니다. 잠시 뒤 다시 해 주세요.');
-      LS.set('evalPw', pw); ST = j.state;
+      LS.set('evalPw', pw); ST = j.state; applyAuto();
       return loadData().then(function () { if (!me || (me !== '원장' && ST.set.classes.indexOf(me) < 0)) gateWho(); else enter(); });
     });
   }).catch(function () { gateLogin('인터넷 연결을 확인해 주세요.'); });
@@ -328,6 +328,7 @@ function loadData() {
 }
 function enter() {
   view = me === '원장' ? ST.set.classes[0] : me;
+  applyAuto();
   $('#gate').classList.add('hide'); $('#app').classList.remove('hide');
   renderTabs(); render();
   setInterval(function () { if (!document.hidden) pull(); }, 60000);
@@ -354,10 +355,29 @@ function flush() {
 }
 function mergeRemote(remote) {
   // 아직 보내지 않은 내 변경은 그대로 둔다
-  ST = remote; pending.forEach(applyLocal);
+  ST = remote; applyAuto(); pending.forEach(applyLocal);
+}
+/* 서류가 확인된 지표는 저절로 표시한다(선생님이 누른 것이 먼저). 관련 서류가 모두 '있음'이면 잘 됨, 하나라도 '보완 중'이면 보완 중 */
+function applyAuto() {
+  if (!ST || !DATA || typeof DOC_OF === 'undefined') return;
+  ST.r = ST.r || {};
+  var docs = {}; (DATA.docs || []).forEach(function (d) { docs[d.id] = d; });
+  eachContent(function (a, it, c) {
+    var ids = DOC_OF[c.no]; if (!ids) return;
+    (a.scope === 'ALL' ? [ALL] : ST.set.classes).forEach(function (cl) {
+      var sts = [];
+      ids.forEach(function (id) { var d = docs[id]; if (!d) return; (d.scope === 'ALL' ? [ALL] : (cl === ALL ? ST.set.classes : [cl])).forEach(function (k) { sts.push(docSt(k + '|' + id).s); }); });
+      var known = sts.filter(function (x) { return x === 0 || x === 1; });
+      if (!known.length || sts.indexOf(2) >= 0) return;
+      var v = known.length === sts.length && known.every(function (x) { return x === 0; }) ? 0 : 1;
+      var key = cl + '|' + c.no, r = ST.r[key];
+      if (r && r.s != null) return;
+      r = r || {}; r.s = v; r.auto = 1; ST.r[key] = r;
+    });
+  });
 }
 function applyLocal(op) {
-  if (op.t === 'r' || op.t === 'doc') { var box = op.t === 'r' ? ST.r : ST.doc; var cur = box[op.k] || {}; if ('s' in op) cur.s = op.s; if ('m' in op) cur.m = op.m; if ('h' in op) { if (op.h) cur.h = 1; else delete cur.h; } box[op.k] = cur; }
+  if (op.t === 'r' || op.t === 'doc') { var box = op.t === 'r' ? ST.r : ST.doc; var cur = box[op.k] || {}; if ('s' in op) { cur.s = op.s; delete cur.auto; } if ('m' in op) cur.m = op.m; if ('h' in op) { if (op.h) cur.h = 1; else delete cur.h; } box[op.k] = cur; }
   else if (op.t === 'say') {
     ST.c = ST.c || {}; var l = ST.c[op.k] || [];
     if (op.del) l = l.filter(function (x) { return x.id !== op.del; });
@@ -371,7 +391,7 @@ function applyLocal(op) {
 function pull() {
   if (sending || pending.length) return;
   api('get', { rev: ST.rev }).then(function (j) {
-    if (!j.state) return; ST = j.state; header();
+    if (!j.state) return; ST = j.state; applyAuto(); header();
     var a = document.activeElement; if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT')) return;
     render(true);
   }).catch(function () {});
@@ -528,7 +548,7 @@ function vCheck() {
             '<div class="peek' + (openDetail['p' + c.no] ? ' on' : '') + '" id="p-' + c.no + '">' + oc.map(function (cl) { var o = ST.r[cl + '|' + c.no] || {}; return '<div><span class="dot' + (o.s != null ? ' s' + o.s : '') + '"></span><b>' + esc(short(cl)) + '</b> ' + (o.s != null ? S_NAME[o.s] : '아직 표시 안 함') + (o.h ? ' · 같이 봐 주세요' : '') + (o.m ? ' · ' + esc(o.m) : '') + '</div>'; }).join('') + '</div>';
         }
         rows += '<div class="c" id="c-' + c.no + '"><div class="c-text"><span class="cno">' + c.no + '</span>' + esc(c.text) + '<span class="tags">' + c.method.map(function (m) { return '<span class="tag">' + esc(m) + '</span>'; }).join('') + (c.cond ? '<span class="tag cond">' + esc(c.cond) + '</span>' : '') + '</span></div>' +
-          stButtons('r', key, r.s, S_NAME, !!c.cond, !ed) +
+          stButtons('r', key, r.s, S_NAME, !!c.cond, !ed).replace('class="st', 'class="st' + (r.auto ? ' byauto' : '')) + (r.auto ? '<div class="by">서류가 확인되어 저절로 표시했습니다. 실제와 다르면 눌러서 바꿔 주세요.</div>' : '') +
           (ed ? '<textarea class="memo" rows="1" data-kind="r" data-k="' + esc(key) + '" placeholder="메모 (무엇을, 누가, 언제까지)">' + esc(r.m || '') + '</textarea>' : (r.m ? '<div class="memo-ro">' + esc(r.m) + '</div>' : '')) +
           (r.by ? '<div class="by">' + esc(r.by) + ' · ' + esc((r.at || '').slice(5, 10).replace('-', '/')) + '</div>' : '') +
           (ed ? '<button class="help' + (r.h ? ' on' : '') + '" data-k="' + esc(key) + '">' + (r.h ? '같이 봐 달라고 했어요' : '같이 봐 주세요') + '</button>' : (r.h ? '<span class="help on">같이 봐 주세요</span>' : '')) +
