@@ -28,12 +28,36 @@ async function writeJson(name, obj) {
   await put(name, JSON.stringify(obj), { access: 'private', allowOverwrite: true, addRandomSuffix: false, contentType: 'application/json' });
 }
 
+// 선생님이 올린 파일(사진, 문서). eval/up/<id>.<확장자> 에 따로 둔다.
+const UP_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', pdf: 'application/pdf', hwp: 'application/x-hwp', hwpx: 'application/octet-stream', docx: 'application/octet-stream', xlsx: 'application/octet-stream', pptx: 'application/octet-stream' };
+const UP_MAX = 3300000;
+const localFile = (name) => path.join(LOCAL, name.replace(/\//g, '_'));
+async function readBin(name) {
+  if (LOCAL) return fs.existsSync(localFile(name)) ? fs.readFileSync(localFile(name)) : null;
+  const { get } = require('@vercel/blob');
+  const r = await get(name, { access: 'private', useCache: false });
+  if (!r || r.statusCode !== 200 || !r.stream) return null;
+  return Buffer.from(await new Response(r.stream).arrayBuffer());
+}
+async function writeBin(name, buf, type) {
+  if (LOCAL) { fs.mkdirSync(LOCAL, { recursive: true }); fs.writeFileSync(localFile(name), buf); return; }
+  const { put } = require('@vercel/blob');
+  await put(name, buf, { access: 'private', allowOverwrite: true, addRandomSuffix: false, contentType: type });
+}
+async function delBin(name) {
+  try {
+    if (LOCAL) { if (fs.existsSync(localFile(name))) fs.unlinkSync(localFile(name)); return; }
+    const { del } = require('@vercel/blob');
+    await del(name);
+  } catch (e) { /* 이미 없으면 그대로 둔다 */ }
+}
+
 const hashPw = (pw, salt) => scryptSync(String(pw), Buffer.from(salt, 'hex'), 32).toString('hex');
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && timingSafeEqual(x, y); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const str = (v, max) => String(v == null ? '' : v).slice(0, max);
 
-const emptyState = () => ({ rev: 0, at: '', set: { month: '2027-01', date: '', classes: ['만1세 시냇물반', '만2세 샘물반', '만3세 강물반', '만4세 바다반', '만5세 하늘반'] }, r: {}, lv: {}, an: {}, doc: {}, c: {}, auto: null });
+const emptyState = () => ({ rev: 0, at: '', set: { month: '2027-01', date: '', classes: ['만1세 시냇물반', '만2세 샘물반', '만3세 강물반', '만4세 바다반', '만5세 하늘반'] }, r: {}, lv: {}, an: {}, doc: {}, c: {}, up: {}, auto: null });
 
 const RE_CLS = /^[^|<>]{1,20}$/;
 const RE_CONTENT = /^[1-6]-[1-4]-[1-9]$/;
@@ -112,7 +136,7 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true });
     }
 
-    const admin = (b.action === 'putdata' || b.action === 'auto') && b.adminKey
+    const admin = ['putdata', 'auto', 'uplist', 'file'].includes(b.action) && b.adminKey
       && same(createHash('sha256').update(String(b.adminKey)).digest('hex'), ADMIN_HASH);
     if (!admin) {
       if (!c) return res.status(404).json({ error: 'not set up' });
@@ -153,6 +177,45 @@ module.exports = async (req, res) => {
       const now = new Date().toISOString();
       for (const op of ops) applyOp(st, op, now);
       st.rev = (st.rev || 0) + 1; st.at = now;
+      await writeJson(STATE, st);
+      return res.status(200).json({ state: st });
+    }
+    // 선생님이 올린 파일과 사진
+    st.up = st.up || {};
+    if (b.action === 'uplist') return res.status(200).json({ up: st.up });
+    if (b.action === 'upload') {
+      const [cls, id] = String(b.k || '').split('|');
+      if (!RE_DOC.test(id || '') || !(cls === '원 전체' || st.set.classes.includes(cls))) return res.status(400).json({ error: 'bad key' });
+      const name = str(b.name, 80).replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').trim() || '파일';
+      const ext = (name.match(/\.([A-Za-z0-9]{2,5})$/) || [])[1];
+      if (!ext || !UP_TYPES[ext.toLowerCase()]) return res.status(400).json({ error: 'type' });
+      if (typeof b.b64 !== 'string' || b.b64.length > UP_MAX * 1.4) return res.status(400).json({ error: 'big' });
+      const buf = Buffer.from(b.b64, 'base64');
+      if (!buf.length || buf.length > UP_MAX) return res.status(400).json({ error: 'big' });
+      const list = st.up[b.k] || [];
+      if (list.length >= 20 || Object.values(st.up).reduce((n, l) => n + l.length, 0) >= 800) return res.status(400).json({ error: 'full' });
+      const fid = randomBytes(8).toString('hex');
+      await writeBin('eval/up/' + fid + '.' + ext.toLowerCase(), buf, UP_TYPES[ext.toLowerCase()]);
+      list.push({ id: fid, ext: ext.toLowerCase(), name, by: str(b.by, 20), at: new Date().toISOString(), size: buf.length });
+      st.up[b.k] = list; st.rev = (st.rev || 0) + 1;
+      await writeJson(STATE, st);
+      return res.status(200).json({ state: st });
+    }
+    if (b.action === 'file' || b.action === 'delfile') {
+      if (!/^[a-f0-9]{16}$/.test(b.id || '')) return res.status(400).json({ error: 'bad id' });
+      let meta = null, key = null;
+      for (const k of Object.keys(st.up)) { const m = st.up[k].find((x) => x.id === b.id); if (m) { meta = m; key = k; break; } }
+      if (!meta) return res.status(404).json({ error: 'no file' });
+      const fname = 'eval/up/' + meta.id + '.' + meta.ext;
+      if (b.action === 'file') {
+        const buf = await readBin(fname);
+        if (!buf) return res.status(404).json({ error: 'no file' });
+        return res.status(200).json({ name: meta.name, type: UP_TYPES[meta.ext], b64: buf.toString('base64') });
+      }
+      await delBin(fname);
+      st.up[key] = st.up[key].filter((x) => x.id !== b.id);
+      if (!st.up[key].length) delete st.up[key];
+      st.rev = (st.rev || 0) + 1;
       await writeJson(STATE, st);
       return res.status(200).json({ state: st });
     }
