@@ -206,6 +206,24 @@ table.grid{border-collapse:collapse;font-size:13.5px;min-width:100%}
 .save.bad{background:var(--red)}
 footer{margin-top:36px;font-size:12.5px;color:var(--gray);border-top:1px solid var(--line);padding-top:12px}
 @media (min-width:700px){.top h1{font-size:26px}}
+/* 인쇄 */
+.printrow{text-align:right;margin:8px 0 0}
+.printb{border:1.5px solid var(--ink);background:#fff;color:var(--ink);font-weight:700;font-size:13.5px;padding:6px 12px;border-radius:6px}
+.print-only{display:none}
+@media print{
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{background:#fff}
+  header.top{position:static;border-bottom:0}
+  .tabs,.prog,.chips,.printrow,.save,.say-in,.more,.linkb,.who,.note,.lead,.peekb,.caret,.ours-more>summary,.upb,#gate{display:none!important}
+  .help:not(.on),textarea.memo:placeholder-shown,.say-open,.say-del{display:none!important}
+  .print-only{display:block;font-size:13px;margin:0 0 6px}
+  .area-body{display:block!important}
+  .st button:not(.on){opacity:.35}
+  .c,.q,.docrow,.item>h3{break-inside:avoid}
+  main[data-tab=talk] .detail,main[data-tab=talk] .ours-more>*{display:block!important}
+  .wrap{max-width:none}
+  a[href]:after{content:none}
+}
 </style>
 </head>
 <body>
@@ -440,8 +458,17 @@ function render(keepScroll) {
   header();
   var y = window.scrollY;
   var m = $('#main');
-  m.innerHTML = ({ check: vCheck, docs: vDocs, talk: vTalk, all: vAll, report: vReport, set: vSet })[tab]() +
+  var td = new Date(), tname = (TABS.filter(function (t) { return t[0] === tab; })[0] || [])[1] || '';
+  m.dataset.tab = tab;
+  m.innerHTML = (tab === 'set' ? '' : '<div class="printrow"><button class="printb" id="printBtn">이 화면 인쇄</button></div><p class="print-only">' + esc(tname) + (tab === 'check' ? ' · ' + esc(view) : '') + ' · ' + td.getFullYear() + '. ' + (td.getMonth() + 1) + '. ' + td.getDate() + '.</p>') +
+    ({ check: vCheck, docs: vDocs, talk: vTalk, all: vAll, report: vReport, set: vSet })[tab]() +
     '<footer>' + esc(DATA.source) + '을 바탕으로 정리했습니다. 아이 이름과 개인 정보는 적지 않습니다.</footer>';
+  var pb = $('#printBtn');
+  if (pb) pb.onclick = function () {
+    [].forEach.call(m.querySelectorAll('.ours-more'), function (d) { d.open = true; });
+    [].forEach.call(m.querySelectorAll('textarea'), function (t) { if (t.value) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 4) + 'px'; } });
+    window.print();
+  };
   if (keepScroll) window.scrollTo(0, y);
 }
 function classSelect() {
