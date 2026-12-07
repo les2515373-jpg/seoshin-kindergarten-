@@ -11,14 +11,23 @@ const PUSH = 'talk/push/';
 const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)$/;
 const MAX_ITEMS = 300;
 const MAX_TOKEN = 40000;
+// 최초 열쇠 설정을 허락할 때만 쓰는 관리자 키의 확인값.
+// 코드에 적지 않는다. Vercel 환경변수 TALK_ADMIN_HASH 에만 둔다.
+const ADMIN_HASH = process.env.TALK_ADMIN_HASH || '';
 
 const sha = (s) => createHash('sha256').update(String(s)).digest('hex');
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && timingSafeEqual(x, y); };
 
+// 저장소에서 읽는다.
+//   진짜 없음(404)  -> null
+//   읽었음(200)        -> 내용
+//   그 밖(장애·권한 오류) -> 예외를 던져서 바깥 catch 가 500 으로 막는다.
+// 판단이 서지 않으면 여는 쪽이 아니라 막는 쪽으로 간다.
 async function readJson(pathname) {
   const r = await get(pathname, { access: ACCESS, useCache: false });
-  if (!r || r.statusCode !== 200 || !r.stream) return null;
-  return JSON.parse(await new Response(r.stream).text());
+  if (r === null || r === undefined) return null;
+  if (r.statusCode === 200 && r.stream) return JSON.parse(await new Response(r.stream).text());
+  throw new Error('storage ' + r.statusCode);
 }
 const writeJson = (pathname, obj) => put(pathname, JSON.stringify(obj), { access: ACCESS, allowOverwrite: true, addRandomSuffix: false, contentType: 'application/json' });
 
@@ -89,8 +98,15 @@ module.exports = async (req, res) => {
       const ok = /^[0-9a-f]{32}$/.test(n.salt || '') && Number.isInteger(n.iter) && n.iter >= 100000 && /^[0-9a-f]{24}$/.test(n.iv || '')
         && /^[A-Za-z0-9+/=]{1000,6000}$/.test(n.wrapped || '') && /^[0-9a-f]{64}$/.test(n.listHash || '');
       if (!ok) return res.status(400).json({ error: 'bad config' });
-      const cur = await readJson(CONFIG);
-      if (cur && !same(sha(b.key || ''), cur.listHash)) return res.status(403).json({ error: 'forbidden' });
+      const cur = await readJson(CONFIG);            // 저장소 장애면 여기서 예외 -> 500
+      if (cur) {
+        // 이미 정해져 있음: 지금 열쇠가 있어야 바꿈 수 있다 (예전 그대로)
+        if (!same(sha(b.key || ''), cur.listHash)) return res.status(403).json({ error: 'forbidden' });
+      } else {
+        // 처음 정함: 관리자 키가 있어야 한다
+        if (!ADMIN_HASH) return res.status(503).json({ error: 'setup disabled' });
+        if (!same(sha(b.adminKey || ''), ADMIN_HASH)) return res.status(403).json({ error: 'forbidden' });
+      }
       await writeJson(CONFIG, { salt: n.salt, iter: n.iter, iv: n.iv, wrapped: n.wrapped, listHash: n.listHash, at: new Date().toISOString() });
       return res.status(200).json({ ok: true });
     }

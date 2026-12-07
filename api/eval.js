@@ -8,7 +8,7 @@ const CONFIG = 'eval/config.json';
 const STATE = 'eval/state.json';
 const DATA = 'eval/data.json';
 // 원 컴퓨터만 가진 열쇠의 확인값. 지표 자료와 공유폴더 확인 결과를 올릴 때만 쓴다(점검 내용은 읽지 못한다).
-const ADMIN_HASH = 'd44c9964d55006ba5ecff3353c1ff4837d0ee5017dbedce1e27f439180548f4c';
+const ADMIN_HASH = process.env.EVAL_ADMIN_HASH || '';   // 코드에 적지 않는다. Vercel 환경변수에만 둔다.
 
 // 미리보기용: EVAL_LOCAL_DIR 이 있으면 Blob 대신 그 폴더에 저장한다.
 const LOCAL = process.env.EVAL_LOCAL_DIR;
@@ -19,8 +19,9 @@ async function readJson(name) {
   }
   const { get } = require('@vercel/blob');
   const r = await get(name, { access: 'private', useCache: false });
-  if (!r || r.statusCode !== 200 || !r.stream) return null;
-  return JSON.parse(await new Response(r.stream).text());
+  if (r === null || r === undefined) return null;                    // 진짜 없음
+  if (r.statusCode === 200 && r.stream) return JSON.parse(await new Response(r.stream).text());
+  throw new Error('storage ' + r.statusCode);                        // 못 읽음 -> 막는다
 }
 async function writeJson(name, obj) {
   if (LOCAL) { fs.mkdirSync(LOCAL, { recursive: true }); fs.writeFileSync(path.join(LOCAL, name.replace(/\//g, '_')), JSON.stringify(obj)); return; }
@@ -36,7 +37,8 @@ async function readBin(name) {
   if (LOCAL) return fs.existsSync(localFile(name)) ? fs.readFileSync(localFile(name)) : null;
   const { get } = require('@vercel/blob');
   const r = await get(name, { access: 'private', useCache: false });
-  if (!r || r.statusCode !== 200 || !r.stream) return null;
+  if (r === null || r === undefined) return null;                    // 진짜 없음
+  if (r.statusCode !== 200 || !r.stream) throw new Error('storage ' + r.statusCode);
   return Buffer.from(await new Response(r.stream).arrayBuffer());
 }
 async function writeBin(name, buf, type) {
@@ -129,6 +131,12 @@ module.exports = async (req, res) => {
     // 처음 한 번만: 함께 쓸 암호 정하기
     if (b.action === 'setup') {
       if (c) return res.status(403).json({ error: 'already set' });
+      // 처음 암호를 정할 때도 관리자 키가 있어야 한다
+      if (!ADMIN_HASH) return res.status(503).json({ error: 'setup disabled' });
+      if (!same(createHash('sha256').update(String(b.adminKey || '')).digest('hex'), ADMIN_HASH)) {
+        await wait(700);
+        return res.status(403).json({ error: 'forbidden' });
+      }
       const pw = String(b.pw || '');
       if (pw.length < 6 || pw.length > 60) return res.status(400).json({ error: 'short' });
       const salt = randomBytes(16).toString('hex');
@@ -136,7 +144,7 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true });
     }
 
-    const admin = ['putdata', 'auto', 'uplist', 'file'].includes(b.action) && b.adminKey
+    const admin = ['putdata', 'auto', 'uplist', 'file'].includes(b.action) && b.adminKey && ADMIN_HASH
       && same(createHash('sha256').update(String(b.adminKey)).digest('hex'), ADMIN_HASH);
     if (!admin) {
       if (!c) return res.status(404).json({ error: 'not set up' });
