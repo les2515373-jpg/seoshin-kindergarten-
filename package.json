@@ -6,6 +6,6 @@
     "@vercel/blob": "latest"
   },
   "scripts": {
-    "build": "node scripts/build-sitemap.mjs"
+    "build": "node scripts/build-sitemap.mjs && node scripts/build-site.mjs"
   }
 }
