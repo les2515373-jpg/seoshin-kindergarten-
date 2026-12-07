@@ -69,6 +69,10 @@ const PAGES = [
   { loc: '/letters.html', file: 'letters.html', date: newestLetterDate, changefreq: 'weekly',  priority: '0.8' },
   { loc: '/play',         file: 'play.html',    date: archiveUpdated,   changefreq: 'weekly',  priority: '0.8' },
   { loc: '/guide',        file: 'guide.html',   date: () => manualDate('/guide'), changefreq: 'monthly', priority: '0.8' },
+  // 놀이 전문성 페이지 (2026-12-07 원장님 승인)
+  { loc: '/play-philosophy.html', file: 'play-philosophy.html', date: () => manualDate('/play-philosophy.html'), changefreq: 'monthly', priority: '0.8' },
+  { loc: '/play-replay.html',     file: 'play-replay.html',     date: () => manualDate('/play-replay.html'),     changefreq: 'monthly', priority: '0.7' },
+  { loc: '/play-forest.html',     file: 'play-forest.html',     date: () => manualDate('/play-forest.html'),     changefreq: 'monthly', priority: '0.7' },
 ];
 
 const LETTER_DIR = 'letters'; // 통신문 낱장 페이지가 생기면 여기서 자동으로 들어온다

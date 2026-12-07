@@ -53,10 +53,10 @@ const PUBLIC = [
   'sitemap.xml',
   'favicon.svg',
 
-  // ── 놀이 전문성 페이지 (원장님 승인 뒤에 주석을 풀어 주세요) ──
-  // 'play-philosophy.html',
-  // 'play-replay.html',
-  // 'play-forest.html',
+  // 놀이 전문성 페이지 (2026-12-07 원장님 승인)
+  'play-philosophy.html',
+  'play-replay.html',
+  'play-forest.html',
 ];
 
 // 목록에 없어서 일부러 빼는 것 (사람이 읽으라고 적어 둠)
