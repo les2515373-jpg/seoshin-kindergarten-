@@ -1,7 +1,17 @@
 {
+  "outputDirectory": ".",
   "rewrites": [
-    { "source": "/play", "destination": "/play.html" },
-    { "source": "/guide", "destination": "/guide.html" },
-    { "source": "/eval", "destination": "/eval.html" }
+    {
+      "source": "/play",
+      "destination": "/play.html"
+    },
+    {
+      "source": "/guide",
+      "destination": "/guide.html"
+    },
+    {
+      "source": "/eval",
+      "destination": "/eval.html"
+    }
   ]
 }
