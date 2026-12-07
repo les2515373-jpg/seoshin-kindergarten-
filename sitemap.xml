@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   이 파일은 scripts/build-sitemap.mjs 가 다시 만듭니다. 직접 고치지 마세요.
-  lastmod 는 그 페이지의 내용이 실제로 바뀐 날짜입니다.
+  lastmod 는 그 페이지의 자료가 실제로 바뀐 날짜입니다.
 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://seoshin-kindergarten.vercel.app/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://seoshin-kindergarten.vercel.app/letters.html</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -24,7 +24,7 @@
   </url>
   <url>
     <loc>https://seoshin-kindergarten.vercel.app/guide</loc>
-    <lastmod>2026-11-30</lastmod>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

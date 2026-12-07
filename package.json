@@ -4,5 +4,8 @@
   "description": "Static site. The only code is api/talk.js (teacher interview mailbox).",
   "dependencies": {
     "@vercel/blob": "latest"
+  },
+  "scripts": {
+    "build": "node scripts/build-sitemap.mjs && node scripts/build-site.mjs"
   }
 }
