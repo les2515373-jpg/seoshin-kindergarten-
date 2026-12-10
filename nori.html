@@ -193,6 +193,20 @@
     flex: 1; text-align: center; text-decoration: none; border-radius: 999px; padding: 13px 10px;
     font: 19px 'Jua', sans-serif; cursor: pointer;
   }
+  /* ── 처음 오셨나요? 안내 ── */
+  .guide { background: #FFF4C9; padding: 14px 18px; border-bottom: 3px solid #F1D77A; }
+  .guide summary { font: 21px 'Jua', sans-serif; cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
+  .guide summary::-webkit-details-marker { display: none; }
+  .guide summary::after { content: '펼치기'; margin-left: auto; font: 14px 'Gowun Dodum', sans-serif; color: #7A6A3A; }
+  .guide details[open] summary::after { content: '접기'; }
+  .guide h3 { font: 18px 'Jua', sans-serif; margin: 14px 0 6px; }
+  .guide ol { margin: 6px 0 0; padding-left: 22px; display: grid; gap: 6px; font-size: 15.5px; line-height: 1.55; }
+  .guide table { width: 100%; border-collapse: collapse; font-size: 15px; margin-top: 4px; }
+  .guide td { padding: 7px 6px; border-top: 1px dashed #E3CF8A; vertical-align: top; line-height: 1.45; }
+  .guide td:first-child { width: 52%; }
+  .guide td a { color: #1F59A8; font-weight: 700; }
+  .guide small { color: #7A6A3A; }
+  .guide .boss { margin-top: 12px; background: #fff; border-radius: 14px; padding: 10px 14px; }
   .go { background: var(--cobalt); color: #fff; border: 0; box-shadow: 0 4px 0 #1F59A8; }
   .close { background: transparent; border: 2px solid #D8CBB8; color: var(--ink); }
 </style>
@@ -204,6 +218,36 @@
     <p class="today" id="today"></p>
     <h1>서신 놀이터<svg class="under doodle" viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true"><path class="d" pathLength="1" d="M4 11 C60 3 90 16 150 9 S250 4 296 10" stroke="#FFD21F" stroke-width="7"/></svg></h1>
   </header>
+</section>
+
+<section class="guide" aria-label="처음 쓰는 방법">
+  <details id="guideBox">
+    <summary>처음 오셨나요? 이렇게 시작해요</summary>
+    <h3>시작하기</h3>
+    <ol>
+      <li><b>계정 만들기</b>: 원장님께 6자리 처음 코드를 받아요. 아래 지도의 깃대(<a href="/gyeol">내부결재</a>)를 누르고 「처음이에요」에서 이름, 코드, 새 비밀번호를 넣어요. 한 번 정한 비밀번호로 놀이터 도구에 모두 들어가요.</li>
+      <li><b>알림판 보기</b>: 들어온 뒤 이 화면 아래 알림판 맨 위에 <b>나한테 남은 일</b>이 떠요(서명할 문서, 반려된 기안, 다가오는 서류 마감). 누르면 그 도구로 바로 가요.</li>
+      <li><b>하고 싶은 일 찾기</b>: 아래 표에서 골라요. 지도의 놀이기구를 눌러도 같은 곳으로 가요.</li>
+    </ol>
+    <h3>무엇을 하고 싶나요?</h3>
+    <table>
+      <tr><td>물품 구입, 행사 같은 일을 결재받고 싶어요</td><td>깃대 <a href="/gyeol">내부결재</a><br><small>다 못 썼으면 「저장하기」로 남겨 둬요</small></td></tr>
+      <tr><td>회의록, 안내문에 서명해 달래요</td><td>타이어 <a href="/sign">서명 확인서</a><br><small>휴대폰에서 손가락으로 서명해요</small></td></tr>
+      <tr><td>연수, 보수교육을 다녀왔어요</td><td>링 사다리 <a href="/staff">채용·연수대장</a><br><small>교육보고서도 여기서 써요</small></td></tr>
+      <tr><td>보육일지, 관찰일지, 안전교육, 소방훈련, 행사 기록을 써요</td><td>모래놀이터 <b>운영문서</b><br><small>원 와이파이에서만 열려요</small></td></tr>
+      <tr><td>평가 지표를 점검해요</td><td>정글짐 <a href="/eval">평가제 준비</a></td></tr>
+      <tr><td>쓰다가 불편하거나 있었으면 하는 게 있어요</td><td><a href="#mail">우체통</a>에 적어 주세요<br><small>고치면 알림판에 「고쳤어요」가 붙어요</small></td></tr>
+    </table>
+    <div class="boss" id="guideBoss" hidden>
+      <h3 style="margin-top:0">원장님이 할 일</h3>
+      <ol>
+        <li><b>선생님 계정 더하기</b>: <a href="/gyeol">내부결재</a> 화면 아래 「놀이터 계정」에서 이름을 넣으면 처음 코드가 나와요. 그 선생님께만 전해 주세요. 관리자(3명까지)와 주임도 여기서 정해요.</li>
+        <li><b>결재하기</b>: 알림판에 「결재 기다리는 기안」이 뜨면 눌러서 결재하거나 반려해요.</li>
+        <li><b>서명 받기</b>: <a href="/sign">서명 확인서</a>에서 문서를 올려요. 운영문서 사이트 회의록에서 「놀이터 서명 확인서로 보내기」를 눌러도 돼요.</li>
+        <li><b>정기 서류 넣기</b>: 알림판 아래 「정해진 서류 달력」에서 중대재해 계획 제출처럼 정해진 날짜가 있는 서류를 더해요.</li>
+      </ol>
+    </div>
+  </details>
 </section>
 
 <section class="field"><div class="wrap">
@@ -584,6 +628,14 @@ $('today').textContent = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now
 })();
 
 watchDoodles();
+
+// 처음 오셨나요?: 로그인 전에는 펼쳐 두고, 원장님(관리자)이면 원장님 할 일도 보인다
+(function guide() {
+  const tk = localStorage.getItem('nori.token');
+  if (!tk) { $('guideBox').open = true; return; }
+  fetch('/api/nori', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'me', token: tk }) })
+    .then((r) => r.ok ? r.json() : null).then((j) => { if (j && j.me && (j.me.role === '원장' || j.me.mgr)) $('guideBoss').hidden = false; }).catch(() => {});
+})();
 
 // 정해진 서류 달력 (로그인했을 때만)
 (function cal() {
