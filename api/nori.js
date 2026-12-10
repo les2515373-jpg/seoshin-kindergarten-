@@ -502,6 +502,28 @@ async function markStored(prefix, b) {
 module.exports = async (req, res) => {
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = null; } }
+  // 원 컴퓨터의 운영문서 사이트: 저장한 회의록을 서명 확인서 '저장한 글'(아직 선생님께 안 보임)로 보낸다 (2026-12-10)
+  if (req.method === 'POST' && b && b.action === 's.import') {
+    res.setHeader('cache-control', 'no-store');
+    if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
+    try {
+      const d = b.doc || {};
+      const ref = str(d.ref, 40);
+      if (!/^[가-힣a-z]+:\d{4}-\d{2}-\d{2}$/.test(ref)) return res.status(400).json({ error: '어느 문서인지 알 수 없어요.' });
+      const old = (await readAll(SIGN)).find((x) => x.ref === ref);
+      if (old) return res.status(200).json({ ok: true, id: old.id, already: true, draft: !!old.draft });
+      const u = await users();
+      const names = new Set(u.list.map((x) => x.name));
+      const boss = (u.list.find((x) => x.role === '원장') || {}).name || '원장';
+      const now = new Date().toISOString();
+      const g = { id: newId(), kind: '회의록 공람', title: str(d.title, 80), date: str(d.date, 10), body: text(d.body, 4000).trim(), ref,
+                  targets: Array.isArray(d.targets) ? [...new Set(d.targets.map((n) => str(n, 10)).filter((n) => names.has(n)))].slice(0, 40) : [],
+                  draft: true, signs: {}, writer: boss, created: now, updated: now };
+      if (g.title.length < 2) return res.status(400).json({ error: '제목이 없어요.' });
+      await writeJson(SIGN + g.id + '.json', g);
+      return res.status(200).json({ ok: true, id: g.id, targets: g.targets.length });
+    } catch (e) { return res.status(500).json({ error: 'server' }); }
+  }
   if (req.method === 'POST' && b && (b.action === 'g.pending' || b.action === 'g.stored')) {
     res.setHeader('cache-control', 'no-store');
     if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
