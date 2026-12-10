@@ -224,6 +224,50 @@ module.exports = async (req, res) => {
       await writeJson(USERS, u);
       return ok({ token: await makeToken(x) });
     }
+    // 할 일 모음: 놀이터 알림판에 "나한테 남은 일"을 모아 보여 준다 (2026-12-10)
+    if (a === 'todo') {
+      const apps = appsOf(me), boss = me.role === '원장' || !!me.mgr, items = [];
+      const add = (tag, text, sub, url, n) => { if (n) items.push({ tag, text, sub, url, n }); };
+      const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);   // 한국 날짜
+      const jobs = [];
+      if (apps.includes('gyeol')) jobs.push(readAll(GYEOL).then((all) => {
+        const mine = all.filter((g) => g.writer === me.name);
+        if (me.role === '원장') add('결재', `결재 기다리는 기안 ${all.filter((g) => g.status === '결재대기').length}건`, '내부결재에서 결재해 주세요', '/gyeol', all.filter((g) => g.status === '결재대기').length);
+        add('결재', `반려된 기안 ${mine.filter((g) => g.status === '반려').length}건`, '고쳐서 다시 올려 주세요', '/gyeol', mine.filter((g) => g.status === '반려').length);
+        add('결재', `저장만 해 둔 기안 ${mine.filter((g) => g.status === '작성중').length}건`, '다 쓰면 올려 주세요', '/gyeol', mine.filter((g) => g.status === '작성중').length);
+      }));
+      if (apps.includes('sign')) jobs.push(readAll(SIGN).then((all) => {
+        const live = all.filter((d) => !d.draft);
+        const mine = live.filter((d) => (d.targets || []).includes(me.name) && !(d.signs || {})[me.name]);
+        add('서명', `서명할 문서 ${mine.length}건`, mine.slice(0, 2).map((d) => d.title).join(', '), '/sign', mine.length);
+        if (boss) {
+          const open = live.filter((d) => (d.targets || []).some((t) => !(d.signs || {})[t]));
+          add('서명', `서명을 다 못 받은 문서 ${open.length}건`, '서명 확인서에서 누가 남았는지 보기', '/sign', open.length);
+        }
+      }));
+      if (apps.includes('staff')) jobs.push(readAll(EDU).then((edu) => {
+        const dueOf = (name) => {
+          const last = edu.filter((e) => e.who === name && String(e.kind).startsWith('보수교육')).sort((x, y) => (x.date < y.date ? 1 : -1))[0];
+          if (!last || !/^\d{4}-\d{2}-\d{2}$/.test(last.date)) return null;
+          const due = (Number(last.date.slice(0, 4)) + 3) + last.date.slice(4);
+          return Math.round((new Date(due) - new Date(today)) / 864e5);
+        };
+        const left = dueOf(me.name);
+        if (left !== null && left <= 180) add('연수', left < 0 ? '보수교육 기한이 지났어요' : `보수교육 기한 ${left}일 남음`, '채용·연수대장에서 확인', '/staff', 1);
+        const y = today.slice(0, 4);
+        if (Number(today.slice(5, 7)) >= 10) {
+          const miss = ['필수 의무교육', '안전공제회 교육', '동승자 교육', '심폐소생술'].filter((k) => !edu.some((e) => e.who === me.name && e.kind === k && String(e.date).startsWith(y)));
+          add('연수', `올해 필수교육 ${miss.length}가지 기록 없음`, miss.join(', '), '/staff', miss.length);
+        }
+        if (boss) {
+          const names = [...new Set(edu.map((e) => e.who))].filter((n) => n !== me.name);
+          const soon = names.filter((n) => { const d = dueOf(n); return d !== null && d <= 90; }).length;
+          add('연수', `보수교육 기한이 90일 안인 선생님 ${soon}명`, '채용·연수대장에서 확인', '/staff', soon);
+        }
+      }));
+      await Promise.all(jobs);
+      return ok({ items });
+    }
     if (a === 'staff') {                    // 협조자 고르기용 이름 목록
       const u = await users();
       return ok({ names: u.list.filter((x) => x.hash).map((x) => x.name) });
