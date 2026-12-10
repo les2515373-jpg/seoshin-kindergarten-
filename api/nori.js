@@ -21,6 +21,45 @@ const APP_KEYS = ['gyeol', 'sign', 'staff'];   // 계정으로 여는 앱
 const SIGN = 'nori/sign/';
 const EDU = 'nori/edu/';
 const BOOK = 'nori/staffbook.json';
+const CAL = 'nori/calendar.json';   // 정해진 서류 달력 (2026-12-10)
+
+// ── 정해진 서류 달력: 매월/반기/매년 정해진 날까지 할 서류 ──
+// 원장님이 고치기 전 처음 목록은 원에서 이미 매달 하고 있는 것만 넣는다(법 조항을 지어내지 않는다).
+const CAL_SEED = [
+  { id: 'fire', title: '소방대피훈련일지', every: '월', day: 31, before: 7, where: '운영문서 사이트 › 소방훈련', who: '모두' },
+  { id: 'safety', title: '안전교육일지', every: '월', day: 31, before: 7, where: '운영문서 사이트 › 안전교육', who: '모두' },
+];
+const pad2 = (n) => String(n).padStart(2, '0');
+const lastDay = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+// 다음에 챙길 날: 끝내지 않은 가장 이른 마감(지난 것은 40일까지 계속 보인다)
+function calNext(it, today) {
+  const y0 = Number(today.slice(0, 4));
+  const months = it.every === '월' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    : it.every === '반기' ? [it.month, ((it.month + 5) % 12) + 1].sort((a, b) => a - b) : [it.month];
+  const done = new Set(it.done || []);
+  const t0 = new Date(today + 'T00:00:00Z');
+  for (const y of [y0 - 1, y0, y0 + 1]) for (const m of months) {
+    const due = `${y}-${pad2(m)}-${pad2(Math.min(it.day, lastDay(y, m)))}`;
+    const left = Math.round((new Date(due + 'T00:00:00Z') - t0) / 864e5);
+    if (left < -40 || done.has(due) || (it.since && due < it.since)) continue;   // 더하기 전 마감은 안 셈
+    return { due, left };
+  }
+  return null;
+}
+function cleanCal(d) {
+  const every = ['월', '반기', '년'].includes(d.every) ? d.every : '월';
+  const n = (v, lo, hi, dv) => { const x = Math.round(Number(v)); return x >= lo && x <= hi ? x : dv; };
+  return { title: str(d.title, 40), every, month: n(d.month, 1, 12, 1), day: n(d.day, 1, 31, 31), before: n(d.before, 0, 60, 7),
+           where: str(d.where, 60), who: d.who === '원장' ? '원장' : '모두' };
+}
+async function calendar() {
+  const c = await readJson(CAL);
+  if (c) return c;
+  const since = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+  const first = { items: CAL_SEED.map((x) => ({ ...x, since, done: [] })) };
+  await writeJson(CAL, first);
+  return first;
+}
 
 // ── 저장소 (미리보기: NORI_LOCAL_DIR 이 있으면 그 폴더에) ──────────────
 const LOCAL = process.env.NORI_LOCAL_DIR;
@@ -265,8 +304,43 @@ module.exports = async (req, res) => {
           add('연수', `보수교육 기한이 90일 안인 선생님 ${soon}명`, '채용·연수대장에서 확인', '/staff', soon);
         }
       }));
+      jobs.push(calendar().then((c) => {
+        const today2 = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+        for (const it of c.items) {
+          if (it.who === '원장' && !boss) continue;
+          const nx = calNext(it, today2);
+          if (!nx || nx.left > it.before) continue;
+          add('달력', nx.left < 0 ? `${it.title} (마감 ${-nx.left}일 지남)` : nx.left === 0 ? `${it.title} 오늘 마감` : `${it.title} 마감 ${nx.left}일 남음`,
+              `${Number(nx.due.slice(5, 7))}월 ${Number(nx.due.slice(8))}일까지${it.where ? ', ' + it.where : ''}`, '/nori#cal', 1);
+        }
+      }));
       await Promise.all(jobs);
       return ok({ items });
+    }
+    if (a.startsWith('cal.')) {
+      const boss = me.role === '원장' || !!me.mgr;
+      const c = await calendar();
+      const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+      const view = () => ok({ items: c.items.filter((it) => boss || it.who !== '원장').map((it) => ({ ...it, next: calNext(it, today) })), boss });
+      if (a === 'cal.list') return view();
+      if (a === 'cal.done') {                 // 이번 마감은 끝냈어요 (보는 사람 누구나)
+        const it = c.items.find((x) => x.id === str(b.id, 20)); const due = str(b.due, 10);
+        if (!it || !/^\d{4}-\d{2}-\d{2}$/.test(due)) return no(400, '항목을 찾지 못했어요.');
+        if (it.who === '원장' && !boss) return no(403, '원장님 항목이에요.');
+        it.done = [...new Set([...(it.done || []), due])].slice(-24);
+        await writeJson(CAL, c); return view();
+      }
+      if (!boss) return no(403, '원장님과 관리자만 고칠 수 있어요.');
+      if (a === 'cal.save') {
+        const d = cleanCal(b.item || {}); if (d.title.length < 2) return no(400, '서류 이름을 적어 주세요.');
+        const id = str(b.id, 20);
+        const it = id && c.items.find((x) => x.id === id);
+        if (it) Object.assign(it, d);
+        else { if (c.items.length >= 40) return no(400, '항목이 너무 많아요.'); c.items.push({ id: newId().slice(-6), ...d, since: new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), done: [] }); }
+        await writeJson(CAL, c); return view();
+      }
+      if (a === 'cal.del') { c.items = c.items.filter((x) => x.id !== str(b.id, 20)); await writeJson(CAL, c); return view(); }
+      return no(400, 'unknown');
     }
     if (a === 'staff') {                    // 협조자 고르기용 이름 목록
       const u = await users();

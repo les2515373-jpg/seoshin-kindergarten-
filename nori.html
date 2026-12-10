@@ -124,6 +124,21 @@
   .todo-li a:focus-visible { outline: 3px solid #2F7DE1; outline-offset: 2px; }
   .todo-li .dday, .todo-hint .dday { color: #2F7DE1; }
 
+  /* ── 정해진 서류 달력 ───────────────────── */
+  .cal { margin: 30px 0 0; padding: 20px; background: #CFE6FB; border-radius: 26px; box-shadow: 0 8px 0 #9CC7EE; }
+  .cal h2 { font-family: 'Jua', sans-serif; font-weight: 400; font-size: 24px; margin: 0 0 4px; }
+  .cal > p { margin: 0 0 10px; color: #33506B; font-size: 15px; }
+  .cal ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .cal li { background: var(--paper); border-radius: 14px; padding: 10px 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .cal li b { font-weight: 700; }
+  .cal li .when { margin-left: auto; font-size: 14.5px; color: #33506B; white-space: nowrap; }
+  .cal li .when.soon { color: #B23B2A; font-weight: 700; }
+  .cal li small { display: block; color: var(--ink-soft); font-size: 13.5px; }
+  .cal button { font: inherit; font-size: 14px; border: 2px solid var(--ink); background: #fff; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+  .cal form { margin-top: 12px; background: var(--paper); border-radius: 14px; padding: 12px 14px; display: grid; gap: 8px; }
+  .cal form .r { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .cal input, .cal select { font: inherit; font-size: 15px; padding: 6px 8px; border: 1.5px solid #9AA9B8; border-radius: 8px; }
+
   /* ── 우체통 ───────────────────────────── */
   .mail {
     margin: 30px 0 0; padding: 20px; background: var(--sun); border-radius: 26px;
@@ -416,6 +431,13 @@
     <ul class="notes" id="notes"></ul>
   </section>
 
+  <section class="cal" id="cal" aria-labelledby="cal-h" hidden>
+    <h2 id="cal-h">정해진 서류 달력</h2>
+    <p>매달·반기·해마다 정해진 날까지 할 서류예요. 마감이 다가오면 알림판에도 떠요.</p>
+    <ul id="calList"></ul>
+    <div id="calAdmin"></div>
+  </section>
+
   <section class="mail" id="mail" aria-labelledby="mail-h">
     <svg class="plane doodle" viewBox="0 0 150 70" aria-hidden="true">
       <path class="d" pathLength="1" d="M4 62 C30 30 50 70 70 44 C86 22 60 14 70 30 C80 46 104 36 116 26" stroke="#5BA8E5" stroke-width="2.4" stroke-dasharray="1"/>
@@ -562,6 +584,54 @@ $('today').textContent = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now
 })();
 
 watchDoodles();
+
+// 정해진 서류 달력 (로그인했을 때만)
+(function cal() {
+  const tk = localStorage.getItem('nori.token'); if (!tk) return;
+  const call = (action, extra) => fetch('/api/nori', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, token: tk, ...extra }) })
+    .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || '다시 해 주세요.'); return j; });
+  const EVERY = { '월': '매달', '반기': '반기마다', '년': '해마다' };
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let editing = null;
+  function draw(j) {
+    $('cal').hidden = false;
+    const ul = $('calList');
+    ul.innerHTML = j.items.map((it) => {
+      const nx = it.next;
+      const when = !nx ? '' : nx.left < 0 ? `${-nx.left}일 지남` : nx.left === 0 ? '오늘 마감' : `${Number(nx.due.slice(5, 7))}/${Number(nx.due.slice(8))}까지 (D-${nx.left})`;
+      const dd = it.day >= 31 ? '말일' : it.day + '일';
+      const rule = it.every === '월' ? `매달 ${dd}까지` : it.every === '반기' ? `${Math.min(it.month, (it.month + 5) % 12 + 1)}월·${Math.max(it.month, (it.month + 5) % 12 + 1)}월 ${dd}까지` : `해마다 ${it.month}월 ${dd}까지`;
+      return `<li><span><b>${esc(it.title)}</b><small>${esc(rule)}${it.where ? ' · ' + esc(it.where) : ''}${it.who === '원장' ? ' · 원장님만' : ''}</small></span>
+        <span class="when ${nx && nx.left <= it.before ? 'soon' : ''}">${when}</span>
+        ${nx && nx.left <= it.before ? `<button type="button" data-done="${esc(it.id)}" data-due="${nx.due}">다 했어요</button>` : ''}
+        ${j.boss ? `<button type="button" data-edit="${esc(it.id)}">고치기</button>` : ''}</li>`;
+    }).join('') || '<li>아직 넣은 서류가 없어요.</li>';
+    ul.querySelectorAll('[data-done]').forEach((b) => b.onclick = () => call('cal.done', { id: b.dataset.done, due: b.dataset.due }).then(draw).catch((e) => alert(e.message)));
+    ul.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => { editing = j.items.find((x) => x.id === b.dataset.edit); form(j); });
+    form(j);
+  }
+  function form(j) {
+    const box = $('calAdmin'); if (!j.boss) { box.innerHTML = ''; return; }
+    const it = editing || { title: '', every: '월', month: 1, day: 31, before: 7, where: '', who: '모두' };
+    box.innerHTML = `<form id="calForm"><b>${editing ? '서류 고치기' : '서류 더하기'}</b>
+      <div class="r"><input name="title" placeholder="서류 이름 (예: 중대재해 안전계획 제출)" value="${esc(it.title)}" style="flex:1;min-width:200px" required></div>
+      <div class="r"><select name="every">${['월', '반기', '년'].map((k) => `<option value="${k}" ${it.every === k ? 'selected' : ''}>${EVERY[k]}</option>`).join('')}</select>
+        <label>첫 달 <select name="month">${Array.from({ length: 12 }, (_, i) => `<option ${it.month === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>월</label>
+        <label><input name="day" type="number" min="1" max="31" value="${it.day}" style="width:64px">일까지</label>
+        <label><input name="before" type="number" min="0" max="60" value="${it.before}" style="width:64px">일 전부터 알림</label></div>
+      <div class="r"><input name="where" placeholder="어디서 (예: 운영문서 사이트 › 소방훈련)" value="${esc(it.where)}" style="flex:1;min-width:200px">
+        <select name="who"><option value="모두">모두에게 보이기</option><option value="원장" ${it.who === '원장' ? 'selected' : ''}>원장님만</option></select></div>
+      <p style="margin:0;font-size:13.5px;color:#5A6B7B">매달은 '첫 달'을 안 써요. 반기는 첫 달과 여섯 달 뒤, 해마다는 그 달에 한 번이에요. 31일로 두면 그달 말일이에요.</p>
+      <div class="r"><button type="submit">${editing ? '고친 것 저장' : '더하기'}</button>${editing ? '<button type="button" id="calDel">지우기</button><button type="button" id="calCancel">그만</button>' : ''}<span id="calMsg"></span></div></form>`;
+    const f = $('calForm');
+    f.onsubmit = (e) => { e.preventDefault(); const d = Object.fromEntries(new FormData(f)); call('cal.save', { id: editing && editing.id, item: d }).then((r) => { editing = null; draw(r); }).catch((err) => { $('calMsg').textContent = err.message; }); };
+    if (editing) {
+      $('calDel').onclick = () => { if (confirm('이 서류를 달력에서 지울까요?')) call('cal.del', { id: editing.id }).then((r) => { editing = null; draw(r); }); };
+      $('calCancel').onclick = () => { editing = null; form(j); };
+    }
+  }
+  call('cal.list').then(draw).catch(() => {});
+})();
 
 // 쪽지 열기
 const sheet = $('sheet');
