@@ -1037,8 +1037,44 @@
       color: var(--text-dark);
       margin-bottom: 24px;
     }
-    #gallery .elfsight-app-5d727c67-bc67-4285-9b22-7fb59ffc5355 {
+    .insta-card {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      flex-wrap: wrap;
+      background: var(--white);
+      border: var(--border);
+      border-radius: 22px;
+      padding: 26px 30px;
+      box-shadow: var(--shadow-sm);
       margin-bottom: 52px;
+    }
+    .insta-card-icon {
+      flex-shrink: 0;
+      width: 62px;
+      height: 62px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      line-height: 1;
+      background: linear-gradient(135deg, var(--lavender-light), var(--peach-light) 55%, var(--sky-light));
+      box-shadow: var(--shadow-sm);
+    }
+    .insta-card-body { flex: 1 1 260px; }
+    .insta-card-body h3 {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-dark);
+      margin-bottom: 5px;
+    }
+    .insta-card-body p { font-size: 14px; color: var(--text-mid); line-height: 1.65; }
+    .insta-card .btn-insta { flex-shrink: 0; font-size: 14px; padding: 13px 26px; }
+    @media (max-width: 600px) {
+      .insta-card { padding: 22px 20px; gap: 16px; }
+      .insta-card-icon { width: 52px; height: 52px; border-radius: 17px; font-size: 24px; }
+      .insta-card .btn-insta { width: 100%; justify-content: center; }
     }
     .gallery-grid {
       display: grid;
@@ -1393,8 +1429,6 @@
     }
   </style>
   <link rel="stylesheet" href="letters.css">
-  <!-- Elfsight Instagram Feed | Untitled Instagram Feed -->
-  <script src="https://elfsightcdn.com/platform.js" async></script>
 </head>
 <body>
 
@@ -2024,8 +2058,15 @@
       <p>아이들이 행복하게 생활하는 일상을 담았어요.</p>
     </div>
 
-    <p class="gallery-subhead">📸 인스타그램 최신 소식 (자동 연동)</p>
-    <div class="elfsight-app-5d727c67-bc67-4285-9b22-7fb59ffc5355" data-elfsight-app-lazy></div>
+    <p class="gallery-subhead">📸 서신어린이집 인스타그램</p>
+    <div class="insta-card">
+      <div class="insta-card-icon" aria-hidden="true">📸</div>
+      <div class="insta-card-body">
+        <h3>@seo_shin_2015</h3>
+        <p>아이들의 놀이와 하루의 일상을 인스타그램에서 바로 만나보실 수 있어요.</p>
+      </div>
+      <a href="https://www.instagram.com/seo_shin_2015/" target="_blank" rel="noopener noreferrer" class="btn btn-insta">📸 인스타그램 바로가기 →</a>
+    </div>
 
     <p class="gallery-subhead">🏫 반별 교실 둘러보기</p>
     <div class="gallery-grid">
