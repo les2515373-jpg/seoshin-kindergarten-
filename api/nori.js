@@ -576,6 +576,23 @@ async function markStored(prefix, b) {
 module.exports = async (req, res) => {
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = null; } }
+  // 원 컴퓨터로 백업 (2026-12-10): 자료 이름 목록 → 여러 번에 나눠 받기. 로그인 열쇠(secret)와 한글 파일 사본은 빼고.
+  if (req.method === 'POST' && b && (b.action === 'backup.list' || b.action === 'backup.get')) {
+    res.setHeader('cache-control', 'no-store');
+    if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
+    try {
+      const ok = (n) => typeof n === 'string' && n.startsWith('nori/') && n.endsWith('.json') && n !== SECRET;
+      if (b.action === 'backup.list') {
+        const names = [USERS, BOOK, CAL];
+        for (const p of [MAIL, GYEOL, SIGN, EDU]) names.push(...await listNames(p));
+        return res.status(200).json({ names: [...new Set(names)].filter(ok) });
+      }
+      const want = (Array.isArray(b.names) ? b.names : []).filter(ok).slice(0, 60);
+      const out = {};
+      for (const n of want) out[n] = await readJson(n).catch(() => null);
+      return res.status(200).json({ data: out });
+    } catch (e) { return res.status(500).json({ error: 'server' }); }
+  }
   // 원 컴퓨터의 운영문서 사이트: 저장한 회의록을 서명 확인서 '저장한 글'(아직 선생님께 안 보임)로 보낸다 (2026-12-10)
   if (req.method === 'POST' && b && b.action === 's.import') {
     res.setHeader('cache-control', 'no-store');
