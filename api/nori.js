@@ -678,6 +678,22 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true, id: g.id, targets: g.targets.length });
     } catch (e) { return res.status(500).json({ error: 'server' }); }
   }
+  // 원 컴퓨터(관리자 열쇠): 교직원 명단으로 놀이터 계정 한꺼번에 만들기. 없는 이름만 '교사'로 더하고 처음 코드를 돌려준다 (2026-12-11 원장님 요청)
+  if (req.method === 'POST' && b && b.action === 'user.seed') {
+    res.setHeader('cache-control', 'no-store');
+    if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
+    try {
+      const u = await users(); const out = [];
+      for (const n of (Array.isArray(b.names) ? b.names : []).slice(0, 40)) {
+        const name = str(n, 10);
+        if (!RE_NAME.test(name) || findUser(u, name) || u.list.length >= 60) continue;
+        const x = { name, role: '교사', apps: APP_KEYS.slice() };
+        out.push({ name, code: giveCode(x) }); u.list.push(x);
+      }
+      if (out.length) await writeJson(USERS, u);
+      return res.status(200).json({ added: out });
+    } catch (e) { return res.status(500).json({ error: 'server' }); }
+  }
   if (req.method === 'POST' && b && ['r.pending', 'r.stored', 'r.plan', 'r.import'].includes(b.action)) {
     res.setHeader('cache-control', 'no-store');
     if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
