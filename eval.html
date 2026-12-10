@@ -280,7 +280,7 @@ var S_NAME = ['잘 됨', '보완 중', '아직', '해당 없음'];
 var D_NAME = ['있음', '보완 중', '없음', '해당 없음'];
 
 function api(action, extra) {
-  var body = Object.assign({ action: action, pw: pw }, extra || {});
+  var body = Object.assign({ action: action, pw: pw, token: localStorage.getItem('nori.token') || undefined }, extra || {});
   return fetch('/api/eval', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
     .then(function (r) { return r.json().then(function (j) { j._status = r.status; return j; }); });
 }
@@ -289,6 +289,24 @@ function toast(msg, bad) { var el = $('#save'); el.textContent = msg; el.classNa
 /* ---------- 들어오기 ---------- */
 function showGate(html) { $('#app').classList.add('hide'); $('#gate').classList.remove('hide'); $('#gateBody').innerHTML = html; }
 function gateLogin(msg) {
+  showGate('<p>선생님들과 함께 지표를 살펴보고 준비 상황을 나누는 곳입니다.</p>' +
+    '<p><b>놀이터 이름과 비밀번호</b>로 들어가요. 내부결재, 서명 확인서와 같은 비밀번호예요.</p>' +
+    '<label for="nn">이름</label><input id="nn" autocomplete="username">' +
+    '<label for="np">비밀번호</label><input id="np" type="password" autocomplete="current-password">' +
+    '<button class="btn wide" id="ngo">들어가기</button><div class="err" id="err">' + esc(msg || '') + '</div>' +
+    '<p style="margin-top:14px;font-size:14px"><a href="/gyeol">처음이에요 (코드로 비밀번호 만들기)</a> · <a href="#" id="oldpw">예전 공용 암호로 들어가기</a></p>');
+  var ngo = function () {
+    var n = $('#nn').value.trim(), p = $('#np').value; if (!n || !p) return;
+    $('#err').textContent = '확인하는 중입니다.';
+    fetch('/api/nori', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'login', name: n, pw: p }) })
+      .then(function (r) { return r.json().then(function (j) { j._ok = r.ok; return j; }); })
+      .then(function (j) { if (!j._ok || !j.token) { $('#err').textContent = j.error || '이름이나 비밀번호가 맞지 않아요.'; return; } localStorage.setItem('nori.token', j.token); start(); })
+      .catch(function () { $('#err').textContent = '인터넷 연결을 확인해 주세요.'; });
+  };
+  $('#ngo').onclick = ngo; $('#np').onkeydown = function (e) { if (e.key === 'Enter') ngo(); };
+  $('#oldpw').onclick = function (e) { e.preventDefault(); gateOld(msg); };
+}
+function gateOld(msg) {
   showGate('<p>선생님들과 함께 지표를 살펴보고 준비 상황을 나누는 곳입니다.</p>' +
     '<label for="pw1">암호</label><input id="pw1" type="password" autocomplete="current-password">' +
     '<button class="btn wide" id="go">들어가기</button><div class="err" id="err">' + esc(msg || '') + '</div>');
@@ -317,11 +335,11 @@ function gateWho() {
 function start() {
   api('status').then(function (s) {
     if (!s.setup) return gateSetup();
-    if (!pw) return gateLogin();
+    if (!pw && !localStorage.getItem('nori.token')) return gateLogin();
     return api('get').then(function (j) {
-      if (j._status === 403) { pw = ''; LS.del('evalPw'); return gateLogin('암호가 맞지 않습니다.'); }
+      if (j._status === 403) { pw = ''; LS.del('evalPw'); localStorage.removeItem('nori.token'); return gateLogin('다시 로그인해 주세요.'); }
       if (!j.state) return gateLogin('불러오지 못했습니다. 잠시 뒤 다시 해 주세요.');
-      LS.set('evalPw', pw); ST = j.state; applyAuto();
+      if (pw) LS.set('evalPw', pw); ST = j.state; applyAuto();
       return loadData().then(function () { if (!me || (me !== '원장' && ST.set.classes.indexOf(me) < 0)) gateWho(); else enter(); });
     });
   }).catch(function () { gateLogin('인터넷 연결을 확인해 주세요.'); });
@@ -875,7 +893,7 @@ function vSet() {
       applyLocal(op); push(op); if (cls.indexOf(view) < 0) view = cls[0]; header();
     };
     $('#sWho').onclick = function () { gateWho(); };
-    $('#sOut').onclick = function () { LS.del('evalPw'); LS.del('evalMe'); location.reload(); };
+    $('#sOut').onclick = function () { LS.del('evalPw'); LS.del('evalMe'); localStorage.removeItem('nori.token'); location.reload(); };
     $('#sPwGo').onclick = function () {
       var n = $('#sPw').value.trim(); if (n.length < 6) { toast('6글자 이상으로 정해 주세요', true); return; }
       if (!confirm('암호를 바꾸면 선생님들 모두 새 암호로 다시 들어와야 합니다. 바꿀까요?')) return;

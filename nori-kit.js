@@ -71,7 +71,7 @@
     window.scrollTo(0, 0);
   };
   function enter() {
-    if (!N.me.apps.includes(opt.app)) { N.showLogin(); N.say($('nkMsg'), opt.name + '을(를) 열 수 없는 계정이에요. 원장님께 말씀해 주세요.', 'err'); return; }
+    if (opt.app !== 'all' && !N.me.apps.includes(opt.app)) { N.showLogin(); N.say($('nkMsg'), opt.name + '을(를) 열 수 없는 계정이에요. 원장님께 말씀해 주세요.', 'err'); return; }
     $('nkWho').hidden = false; $('nkName').textContent = N.me.name + (N.me.role === '원장' ? ' 원장님' : N.me.mgr ? ' 선생님 (관리)' : ' 선생님');
     opt.onEnter(N.me);
   }

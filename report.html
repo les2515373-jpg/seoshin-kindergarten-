@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FFD21F">
+<title>활동보고 | 서신 놀이터</title>
+<link rel="icon" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="nori-kit.css">
+<style>
+  .plan { background: #FFF6D6; border-radius: 12px; padding: 10px 14px; margin-top: 12px; font-size: 15px; }
+  .checks { display: grid; gap: 8px; margin-top: 6px; }
+  .check { background: #FAF7F0; border-radius: 12px; padding: 8px 10px; }
+  .check .q { font-size: 15px; }
+  .check .a { display: grid; grid-template-columns: 7em 1fr; gap: 8px; margin-top: 6px; }
+  .state { margin-top: 14px; font-size: 15px; }
+  .yearbox { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+  .yearbox input { width: 90px; padding: 6px 8px; }
+  .bar { position: sticky; bottom: 0; background: rgba(220,238,255,.95); padding: 10px 0; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <section data-view="main" hidden>
+    <div class="row" style="margin-top:16px">
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div class="yearbox"><label for="year" style="margin:0">연도</label><input id="year" type="number" min="2020" max="2100"></div>
+    </div>
+    <p class="hint" id="mainHint"></p>
+    <ul class="list" id="list"></ul>
+    <p style="margin-top:16px"><button class="btn red" type="button" id="newBtn">새로 쓰기</button></p>
+  </section>
+
+  <section data-view="edit" hidden>
+    <form class="card" id="form">
+      <h2 id="editH"></h2>
+      <div id="fields"></div>
+      <p class="state" id="state"></p>
+      <div class="row bar">
+        <button class="btn ghost" type="button" data-back>목록으로</button>
+        <button class="btn" type="button" id="saveBtn">저장</button>
+        <button class="btn green" type="button" id="askBtn">한글 파일로 저장</button>
+        <button class="btn ghost small" type="button" id="hwpBtn" hidden>한글 파일 받기</button>
+        <button class="btn ghost small" type="button" id="delBtn" hidden>지우기</button>
+      </div>
+      <p class="msg" id="msg" role="status"></p>
+    </form>
+  </section>
+
+</div>
+<script src="nori-kit.js"></script>
+<script>
+const { $, esc } = Nori;
+const KINDS = {
+  안전: { tab: '안전교육', title: '안전교육일지', folder: '32. 안전교육' },
+  소방: { tab: '소방훈련', title: '소방대피훈련일지', folder: '33. 소방훈련' },
+  행사: { tab: '행사', title: '행사 관리대장', folder: '41번 행사 폴더' },
+  지역: { tab: '지역사회연계', title: '지역사회연계 관리대장', folder: '16번 지역사회연계 폴더' },
+};
+const FIRE_CHECKS = ['비상벨 & 사이렌 소리가 모두 들을 수 있는 음량이었나?', '대피경로는 효율적이었는가?', '대피장소는 안전한 곳이었나?',
+  '역할에 따라 조직적으로 수행되었는가?', '내부 또는 외부와의 연락체계는 신속하게 이루어졌는가?', '교직원 모두 소화기를 다룰 수 있었는가?'];
+const S = { kind: '안전', year: String(new Date().getFullYear()), doc: null, plan: null };
+
+// 칸 그리기: line 은 한 줄, 나머지는 여러 줄
+const line = (k, label, ph = '') => `<label for="f_${k}">${label}</label><input id="f_${k}" data-k="${k}" placeholder="${esc(ph)}">`;
+const area = (k, label, ph = '', tall) => `<label for="f_${k}">${label}</label><textarea id="f_${k}" data-k="${k}" placeholder="${esc(ph)}"${tall ? ' style="min-height:160px"' : ''}></textarea>`;
+const date = (k, label) => `<label for="f_${k}">${label}</label><input id="f_${k}" data-k="${k}" type="date">`;
+
+function fieldsFor(kind) {
+  if (kind === '안전') return `${date('날짜', '교육한 날')}<div class="plan" id="planBox" hidden></div>
+    <div class="grid2"><div>${line('작성자', '작성자')}</div><div>${line('참가대상', '참가대상')}</div>
+    <div>${line('활동명', '활동명')}</div><div>${line('활동시간', '활동시간')}</div><div>${line('실시주기', '실시주기')}</div></div>
+    ${area('목표', '목표', '-…을 안다.\n-…할 수 있다.')}${line('준비물', '준비물')}
+    ${area('지도방법', '지도방법', '① …\n  -질문\n② …', true)}${area('평가', '평가')}`;
+  if (kind === '소방') return `${date('날짜', '훈련한 날')}
+    ${line('활동명', '활동명 (화재 상황)', '예: 1층 하늘반 전기합선으로 인한 화재발생')}
+    <div class="grid2"><div>${line('장소', '장소', '어린이집 실내, 외')}</div><div>${line('활동형태', '활동형태')}</div>
+    <div><label for="f_시작">시작</label><input id="f_시작" data-k="시작" type="time"></div><div><label for="f_끝">끝</label><input id="f_끝" data-k="끝" type="time"></div></div>
+    ${line('준비물', '준비물', '예: 모형불, 비상벨, 호루라기')}
+    <h3>활동 계획</h3>${line('화재장소', '화재 발생 장소')}${area('대피경로', '대피 경로', '반마다 한 줄씩')}${area('대피순서', '대피 순서')}${area('주의사항', '대피 시 주의사항')}${area('상황정리', '훈련종료 및 상황정리')}
+    <h3>활동 평가</h3><div class="grid2"><div>${line('참가교직원', '참가 교직원(명)')}</div><div>${line('참가원아', '참가 원아(명)')}</div><div>${line('불참교직원', '불참 교직원(명)')}</div><div>${line('불참원아', '불참 원아(명)')}</div></div>
+    <label>훈련 내용</label><div class="checks">${FIRE_CHECKS.map((t, i) => `<div class="check"><div class="q">${i + 1}) ${esc(t)}</div><div class="a">
+      <select data-k="점검${i + 1}" aria-label="${i + 1}번 점검"><option value="">고르기</option><option>양호</option><option>불량</option></select>
+      <input data-k="조치${i + 1}" placeholder="조치사항(있으면)" aria-label="${i + 1}번 조치사항"></div></div>`).join('')}</div>
+    <p class="hint">사후 활동 사진은 저장된 한글 파일에 직접 붙여 주세요.</p>${area('평가', '활동평가', '', true)}`;
+  return `<div class="memo-box" id="fromGyeol" hidden></div>${line('활동내용', '활동내용', kind === '행사' ? '예: 찾아오는 놀이터 - 팜스테이' : '예: 유아숲체험원 숲 체험')}
+    <div class="grid2"><div>${date('날짜', '일시')}</div><div>${date('끝날', '끝나는 날 (여러 날일 때)')}</div>
+    <div>${line('참석원아', '참석 원아', '예: 전체원아 / 만 2,3,4세')}</div><div>${line('소요예산', '소요예산', '예: 체험비:300,000원/차량비:231,000원')}</div></div>
+    ${area('활동평가', '활동평가', '', true)}<p class="hint">사진은 저장된 한글 대장 파일에 붙여 주세요.</p>`;
+}
+const read = () => { const d = {}; document.querySelectorAll('#fields [data-k]').forEach((el) => { d[el.dataset.k] = el.value; }); return d; };
+const fill = (d) => document.querySelectorAll('#fields [data-k]').forEach((el) => { if (d[el.dataset.k] != null) el.value = d[el.dataset.k]; });
+
+// 안전교육 연간계획: 그날이 든 주(월요일 기준)의 주제
+function planFor(day) {
+  const p = S.plan; if (!p || !p.rows || !p.rows.length || !day) return null;
+  const d = new Date(day + 'T00:00:00'); const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  const month = d.getMonth() + 1, week = Math.ceil(mon.getDate() / 7);
+  return { topic: p.rows.find((r) => r.month === month && r.week === week) || null, month: p.rows.filter((r) => r.month === month), 담당: (p.담당 || {})[month] || '' };
+}
+function showPlan(fresh) {
+  const box = $('planBox'); if (!box) return;
+  const t = planFor($('f_날짜').value);
+  if (!t) { box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = (t.topic ? `연간계획 주제: <b>${esc(t.topic.topic)}</b> · ${esc(t.topic.area)} · ${esc(t.topic.cycle)}${t.담당 ? ` · 이번 달 담당 ${esc(t.담당)}` : ''}` : '이번 주는 계획된 주제가 없어요.') +
+    (t.month.length ? `<br><span class="hint">이번 달 계획: ${t.month.map((r) => `${r.week}주 ${esc(r.topic)}`).join(' · ')}</span>` : '');
+  if (fresh && t.topic) {
+    if (!$('f_활동명').value) $('f_활동명').value = `${t.topic.topic}(${String(t.topic.area || '').replace(/\s|\(.*\)/g, '')}교육)`;
+    if (!$('f_실시주기').value) $('f_실시주기').value = t.topic.cycle || '';
+    if (t.담당 && !S.doc) $('f_작성자').value = t.담당;
+  }
+}
+
+function tabs() {
+  $('tabs').innerHTML = Object.entries(KINDS).map(([k, v]) => `<button type="button" role="tab" aria-selected="${k === S.kind}" data-k="${k}">${v.tab}</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach((b) => b.onclick = () => { S.kind = b.dataset.k; history.replaceState(null, '', '/report?kind=' + S.kind); list(); });
+}
+async function list() {
+  Nori.view('main'); tabs(); $('year').value = S.year;
+  $('mainHint').textContent = `${KINDS[S.kind].title}. 「한글 파일로 저장」을 누르면 원 컴퓨터가 30분 안에 공유폴더(${KINDS[S.kind].folder})에 한글로 저장해요.`;
+  $('list').innerHTML = '<li class="empty">불러오는 중…</li>';
+  try {
+    const j = await Nori.api('r.list', { kind: S.kind, year: S.year });
+    S.plan = j.plan;
+    $('list').innerHTML = j.list.length ? j.list.map((r) => `<li><button type="button" data-id="${r.id}"><span class="t">${esc(r.title || '(제목 없음)')}</span>
+      <span class="m">${Nori.md(r.date)} · ${esc(r.writer)}</span><span class="chip ${r.status === '저장됨' ? 'done' : 'wait'}">${r.status}</span></button></li>`).join('')
+      : '<li class="empty">아직 쓴 기록이 없어요. 「새로 쓰기」를 눌러 주세요.</li>';
+    $('list').querySelectorAll('[data-id]').forEach((b) => b.onclick = () => open(b.dataset.id));
+  } catch (e) { $('list').innerHTML = `<li class="empty">${esc(e.message)}</li>`; }
+}
+function stateText(v) {
+  if (!v) return '아직 저장하지 않았어요.';
+  if (v.status === '저장됨') return `공유폴더에 한글로 저장됐어요: ${esc(v.stored)}`;
+  if (v.status === '저장 기다림') return '원 컴퓨터가 30분 안에 한글로 저장해요. (원 컴퓨터가 켜져 있어야 해요)';
+  return v.stored ? '저장한 뒤 고쳤어요. 「한글 파일로 저장」을 다시 누르면 공유폴더 파일도 바뀌어요.' : '저장했어요(작성중). 다 쓰면 「한글 파일로 저장」을 눌러 주세요.';
+}
+function edit(kind, doc, view) {
+  S.kind = kind; S.doc = doc;
+  Nori.view('edit');
+  $('editH').textContent = KINDS[kind].title;
+  $('fields').innerHTML = fieldsFor(kind);
+  const base = kind === '안전' ? { 참가대상: '전체원아', 활동시간: '활동 중 진행', 작성자: Nori.me.name } : kind === '소방' ? { 활동형태: '소방대피훈련', 장소: '어린이집 실내, 외' } : {};
+  fill(doc ? doc.data : { ...base, 날짜: Nori.today() });
+  if (kind === '안전') { showPlan(!doc); $('f_날짜').onchange = () => showPlan(!S.doc); }
+  if (doc && doc.data.기안 && $('fromGyeol')) { $('fromGyeol').hidden = false; $('fromGyeol').textContent = `결재된 기안 「${doc.data.기안제목 || ''}」에서 가져왔어요. 참석 원아와 활동평가를 채우고 「한글 파일로 저장」을 눌러 주세요.`; }
+  $('state').innerHTML = stateText(view);
+  $('hwpBtn').hidden = !(view && view.fileId);
+  $('delBtn').hidden = !(doc && !doc.stored && (doc.writer === Nori.me.name || Nori.boss()));
+  Nori.say($('msg'), '');
+  history.replaceState(null, '', doc ? '/report?id=' + doc.id : '/report?kind=' + kind);
+}
+async function open(id) {
+  try { const j = await Nori.api('r.get', { id }); S.plan = j.plan || S.plan; edit(j.doc.kind, j.doc, j.view); }
+  catch (e) { alert(e.message); list(); }
+}
+async function save(ask) {
+  const data = read();
+  if (!data.날짜) return Nori.say($('msg'), '날짜를 골라 주세요.', 'err');
+  if (ask && (S.kind === '행사' || S.kind === '지역') && !String(data.활동내용 || '').trim()) return Nori.say($('msg'), '활동내용을 적어 주세요.', 'err');
+  if (ask && (S.kind === '안전' || S.kind === '소방') && !String(data.활동명 || '').trim()) return Nori.say($('msg'), '활동명을 적어 주세요.', 'err');
+  try {
+    const j = await Nori.api('r.save', { kind: S.kind, id: S.doc && S.doc.id, data, ask: !!ask });
+    edit(S.kind, j.doc, j.view);
+    Nori.say($('msg'), ask ? '한글 파일로 저장해 달라고 보냈어요. 원 컴퓨터가 30분 안에 저장해요.' : '저장했어요.', 'ok');
+  } catch (e) { Nori.say($('msg'), e.message, 'err'); }
+}
+
+$('saveBtn').onclick = () => save(false);
+$('askBtn').onclick = () => save(true);
+$('newBtn').onclick = () => edit(S.kind, null, null);
+$('year').onchange = (e) => { if (/^\d{4}$/.test(e.target.value)) { S.year = e.target.value; list(); } };
+document.querySelectorAll('[data-back]').forEach((b) => b.onclick = () => { history.replaceState(null, '', '/report?kind=' + S.kind); list(); });
+$('delBtn').onclick = async () => {
+  if (!confirm('이 기록을 지울까요? 되돌릴 수 없어요.')) return;
+  try { await Nori.api('r.del', { id: S.doc.id }); list(); } catch (e) { Nori.say($('msg'), e.message, 'err'); }
+};
+$('hwpBtn').onclick = () => Nori.download('r', S.doc.id).catch((e) => Nori.say($('msg'), e.message, 'err'));
+
+Nori.start({ app: 'all', name: '활동보고', onEnter() {
+  const q = new URLSearchParams(location.search);
+  if (KINDS[q.get('kind')]) S.kind = q.get('kind');
+  if (q.get('id')) open(q.get('id')); else list();
+} });
+</script>
+</body>
+</html>

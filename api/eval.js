@@ -146,10 +146,13 @@ module.exports = async (req, res) => {
 
     const admin = ['putdata', 'auto', 'uplist', 'file'].includes(b.action) && b.adminKey && ADMIN_HASH
       && same(createHash('sha256').update(String(b.adminKey)).digest('hex'), ADMIN_HASH);
-    if (!admin) {
+    // 놀이터 계정으로 들어온 사람은 공용 암호 없이 통과 (비밀번호 하나로, 2026-12-10)
+    const noriUser = !admin && b.token ? await require('./nori.js').who(b.token).catch(() => null) : null;
+    if (!admin && !noriUser) {
       if (!c) return res.status(404).json({ error: 'not set up' });
       if (!same(hashPw(b.pw || '', c.salt), c.hash)) { await wait(700); return res.status(403).json({ error: 'forbidden' }); }
     }
+    if (b.action === 'chpw' && noriUser && noriUser.role !== '원장') return res.status(403).json({ error: 'forbidden' });
 
     if (b.action === 'login') return res.status(200).json({ ok: true });
 

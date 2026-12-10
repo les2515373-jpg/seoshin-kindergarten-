@@ -44,6 +44,7 @@ const PUBLIC = [
   'gyeol.html',
   'sign.html',
   'staff.html',
+  'report.html',
   'nori-kit.css',
   'nori-kit.js',
   'nori-back.js',

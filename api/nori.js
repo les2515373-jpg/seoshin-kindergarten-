@@ -20,14 +20,17 @@ const MAIL_APPS = ['내부결재', '서명 확인서', '활동보고', '채용·
 const APP_KEYS = ['gyeol', 'sign', 'staff'];   // 계정으로 여는 앱
 const SIGN = 'nori/sign/';
 const EDU = 'nori/edu/';
+const REPORT = 'nori/report/';   // 활동보고(안전교육·소방훈련·행사·지역), 2026-12-10 다시 놀이터로
+const RPLAN = 'nori/safety-plan.json';
+const R_KINDS = ['안전', '소방', '행사', '지역'];
 const BOOK = 'nori/staffbook.json';
 const CAL = 'nori/calendar.json';   // 정해진 서류 달력 (2026-12-10)
 
 // ── 정해진 서류 달력: 매월/반기/매년 정해진 날까지 할 서류 ──
 // 원장님이 고치기 전 처음 목록은 원에서 이미 매달 하고 있는 것만 넣는다(법 조항을 지어내지 않는다).
 const CAL_SEED = [
-  { id: 'fire', title: '소방대피훈련일지', every: '월', day: 31, before: 7, where: '운영문서 사이트 › 소방훈련', who: '모두' },
-  { id: 'safety', title: '안전교육일지', every: '월', day: 31, before: 7, where: '운영문서 사이트 › 안전교육', who: '모두' },
+  { id: 'fire', title: '소방대피훈련일지', every: '월', day: 31, before: 7, where: '놀이터 활동보고 › 소방훈련', who: '모두' },
+  { id: 'safety', title: '안전교육일지', every: '월', day: 31, before: 7, where: '놀이터 활동보고 › 안전교육', who: '모두' },
 ];
 const pad2 = (n) => String(n).padStart(2, '0');
 const lastDay = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -54,7 +57,10 @@ function cleanCal(d) {
 }
 async function calendar() {
   const c = await readJson(CAL);
-  if (c) return c;
+  if (c) {   // 활동보고가 놀이터로 옮겨 오면서 처음 목록의 '어디서'도 바꾼다 (2026-12-10)
+    for (const it of c.items) if (/^운영문서 사이트 › (소방훈련|안전교육)$/.test(it.where || '')) it.where = it.where.replace('운영문서 사이트', '놀이터 활동보고');
+    return c;
+  }
   const since = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
   const first = { items: CAL_SEED.map((x) => ({ ...x, since, done: [] })) };
   await writeJson(CAL, first);
@@ -304,6 +310,10 @@ module.exports = async (req, res) => {
           add('연수', `보수교육 기한이 90일 안인 선생님 ${soon}명`, '채용·연수대장에서 확인', '/staff', soon);
         }
       }));
+      jobs.push(readAll(REPORT).then((all) => {   // 결재된 행사 기안에서 미리 넣은 행사 관리대장
+        const mine = all.filter((r) => r.writer === me.name && r.data && r.data.기안 && !r.ask && !r.stored);
+        for (const r of mine) add('활동', `행사 관리대장 채우기: ${r.data.활동내용 || r.data.기안제목}`, '결재된 기안에서 가져왔어요. 참석 원아와 활동평가를 채워 주세요', '/report?id=' + r.id, 1);
+      }));
       jobs.push(calendar().then((c) => {
         const today2 = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
         for (const it of c.items) {
@@ -390,10 +400,63 @@ module.exports = async (req, res) => {
       const id = str(b.id, 40); if (!RE_ID.test(id)) return no(400, 'bad id');
       let g = null;
       if (b.app === 'g' && appsOf(me).includes('gyeol')) { g = await readJson(GYEOL + id + '.json'); if (g && !canSee(me, g)) g = null; }
+      if (b.app === 'r') g = await readJson(REPORT + id + '.json');
       if (!g || !g.fileId) return no(404, '아직 한글 파일이 없어요. 원 컴퓨터가 저장하면 받을 수 있어요.');
       const buf = await readBin(FILES + g.fileId + '.hwpx');
       if (!buf) return no(404, '파일을 찾지 못했어요.');
-      return ok({ name: g.stored || (g.title + '.hwpx'), data: buf.toString('base64') });
+      return ok({ name: (g.stored || (g.title + '.hwpx')).split(/[\/]/).pop(), data: buf.toString('base64') });
+    }
+
+    // 활동보고: 안전교육·소방훈련·행사·지역사회연계. 교직원 누구나 보고 쓰며, 원 컴퓨터가 30분마다 받아 한글로 저장한다.
+    if (a.startsWith('r.')) {
+      const boss = me.role === '원장' || !!me.mgr;
+      const kind = R_KINDS.includes(b.kind) ? b.kind : null;
+      const brief = (r) => ({ id: r.id, kind: r.kind, key: r.key, title: r.data.활동명 || r.data.활동내용 || '', date: r.data.날짜 || r.key.slice(0, 10),
+        writer: r.writer, status: r.stored && r.storedAt >= r.updated ? '저장됨' : r.ask ? '저장 기다림' : '작성중', stored: r.stored || '', fileId: r.fileId || '' });
+      if (a === 'r.list') {
+        if (!kind) return no(400, '어떤 기록인지 골라 주세요.');
+        const year = /^\d{4}$/.test(b.year || '') ? b.year : null;
+        const all = (await readAll(REPORT)).filter((r) => r.kind === kind && (!year || (r.data.날짜 || r.key).startsWith(year)));
+        all.sort((x, y) => (y.data.날짜 || y.key).localeCompare(x.data.날짜 || x.key));
+        return ok({ list: all.map(brief), plan: kind === '안전' ? await readJson(RPLAN) : null });
+      }
+      if (a === 'r.get') {
+        const r = RE_ID.test(str(b.id, 40)) ? await readJson(REPORT + str(b.id, 40) + '.json') : null;
+        if (!r) return no(404, '기록을 찾지 못했어요.');
+        return ok({ doc: r, view: brief(r), plan: r.kind === '안전' ? await readJson(RPLAN) : null });
+      }
+      if (a === 'r.save') {                   // ask: true 면 '한글로 저장해 주세요'
+        if (!kind) return no(400, '어떤 기록인지 골라 주세요.');
+        const data = {};
+        for (const [k, v] of Object.entries(b.data || {})) if (/^[가-힣0-9]{1,8}$/.test(k)) data[k] = text(v, 3000);
+        const day = /^\d{4}-\d{2}-\d{2}$/.test(data.날짜 || '') ? data.날짜 : null;
+        if (!day) return no(400, '날짜를 골라 주세요.');
+        const id = str(b.id, 40);
+        let r = RE_ID.test(id) ? await readJson(REPORT + id + '.json') : null;
+        const all = await readAll(REPORT);
+        if (r && r.writer !== me.name && !boss && r.kind !== '안전' && r.kind !== '소방') return no(403, '쓴 사람과 원장님만 고칠 수 있어요.');
+        // 안전교육·소방훈련은 날짜마다 한 장. 같은 날 것이 이미 있으면 그 기록을 고친다.
+        if (!r && (kind === '안전' || kind === '소방')) r = all.find((x) => x.kind === kind && x.key === day) || null;
+        const now = new Date().toISOString();
+        if (!r) r = { id: newId(), kind, key: kind === '안전' || kind === '소방' ? day : `${day}-${randomBytes(2).toString('hex')}`, writer: me.name, created: now };
+        else if ((kind === '안전' || kind === '소방') && r.key !== day) {
+          if (all.some((x) => x.kind === kind && x.key === day && x.id !== r.id)) return no(409, '그 날짜에는 이미 쓴 일지가 있어요.');
+          r.key = day;
+        } else if (r.key.slice(0, 10) !== day) r.key = `${day}-${r.key.slice(11) || randomBytes(2).toString('hex')}`;
+        r.data = data; r.updated = now; r.by = me.name;
+        r.ask = b.ask ? now : null;
+        await writeJson(REPORT + r.id + '.json', r);
+        return ok({ doc: r, view: brief(r) });
+      }
+      if (a === 'r.del') {
+        const id = str(b.id, 40); const r = RE_ID.test(id) ? await readJson(REPORT + id + '.json') : null;
+        if (!r) return no(404, '기록을 찾지 못했어요.');
+        if (r.writer !== me.name && !boss) return no(403, '쓴 사람과 원장님만 지울 수 있어요.');
+        if (r.stored) return no(400, '이미 한글로 저장된 기록이에요. 공유폴더의 파일은 원 컴퓨터에서 지워 주세요.');
+        await delJson(REPORT + id + '.json');
+        return ok({});
+      }
+      return no(400, 'unknown');
     }
 
     // 내부결재
@@ -583,8 +646,8 @@ module.exports = async (req, res) => {
     try {
       const ok = (n) => typeof n === 'string' && n.startsWith('nori/') && n.endsWith('.json') && n !== SECRET;
       if (b.action === 'backup.list') {
-        const names = [USERS, BOOK, CAL];
-        for (const p of [MAIL, GYEOL, SIGN, EDU]) names.push(...await listNames(p));
+        const names = [USERS, BOOK, CAL, RPLAN];
+        for (const p of [MAIL, GYEOL, SIGN, EDU, REPORT]) names.push(...await listNames(p));
         return res.status(200).json({ names: [...new Set(names)].filter(ok) });
       }
       const want = (Array.isArray(b.names) ? b.names : []).filter(ok).slice(0, 60);
@@ -615,6 +678,33 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true, id: g.id, targets: g.targets.length });
     } catch (e) { return res.status(500).json({ error: 'server' }); }
   }
+  if (req.method === 'POST' && b && ['r.pending', 'r.stored', 'r.plan', 'r.import'].includes(b.action)) {
+    res.setHeader('cache-control', 'no-store');
+    if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
+    try {
+      if (b.action === 'r.pending') {         // '한글로 저장' 누른 뒤 아직 저장 안 했거나, 저장 뒤 고친 것
+        const docs = (await readAll(REPORT)).filter((r) => r.ask && !(r.storedAt && r.storedAt >= r.updated));
+        return res.status(200).json({ docs });
+      }
+      if (b.action === 'r.plan') {            // 안전교육 연간계획(주제만)
+        await writeJson(RPLAN, { rows: Array.isArray(b.rows) ? b.rows.slice(0, 80) : [], 담당: b.담당 && typeof b.담당 === 'object' ? b.담당 : {}, at: new Date().toISOString() });
+        return res.status(200).json({ ok: true });
+      }
+      if (b.action === 'r.import') {          // 결재된 행사 기안 → 행사 관리대장 '작성중'
+        const g = b.doc || {}; const gid = str(g.gid, 40);
+        if (!RE_ID.test(gid)) return res.status(400).json({ error: 'bad id' });
+        const old = (await readAll(REPORT)).find((r) => r.data && r.data.기안 === gid);
+        if (old) return res.status(200).json({ ok: true, id: old.id, already: true });
+        const day = /^\d{4}-\d{2}-\d{2}$/.test(g.day || '') ? g.day : new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+        const now = new Date().toISOString();
+        const r = { id: newId(), kind: '행사', key: `${day}-${randomBytes(2).toString('hex')}`, writer: str(g.writer, 10), created: now, updated: now,
+          data: { 활동내용: str(g.name, 80), 날짜: day, 끝날: '', 참석원아: '', 소요예산: str(g.budget, 120), 활동평가: '', 기안: gid, 기안제목: str(g.title, 80) } };
+        await writeJson(REPORT + r.id + '.json', r);
+        return res.status(200).json({ ok: true, id: r.id });
+      }
+      return res.status(200).json(await markStored(REPORT, b));
+    } catch (e) { return res.status(500).json({ error: 'server' }); }
+  }
   if (req.method === 'POST' && b && (b.action === 'g.pending' || b.action === 'g.stored')) {
     res.setHeader('cache-control', 'no-store');
     if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
@@ -628,3 +718,4 @@ module.exports = async (req, res) => {
   }
   return base(req, res);
 };
+module.exports.who = who;   // 평가제 api가 놀이터 로그인을 그대로 쓰게 (2026-12-10)
