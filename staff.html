@@ -198,15 +198,16 @@ function renderMine() {
 }
 
 // ── 연수 기록 ──
-function whoOptions(sel) {
-  const names = [...new Set([...Object.keys(book.people), ...staff, Nori.me.name])].sort();
-  $('uWho').innerHTML = names.map((n) => `<option ${n === sel ? 'selected' : ''}>${esc(n)}</option>`).join('');
+const ALL = '__all';   // 원내 연수처럼 모두 같이 들은 교육: 한 번에 사람마다 기록 (서명 확인서의 「교육 이수 확인」을 여기로 모음, 2026-12-10)
+function whoNames() { return [...new Set([...Object.keys(book.people), ...staff, Nori.me.name])].sort(); }
+function whoOptions(sel, withAll) {
+  $('uWho').innerHTML = (withAll ? `<option value="${ALL}">교직원 모두 (한 번에 기록)</option>` : '') + whoNames().map((n) => `<option ${n === sel ? 'selected' : ''}>${esc(n)}</option>`).join('');
 }
 $('newEdu').onclick = () => openEdu(null);
 function openEdu(id) {
   cur = id ? edu.find((e) => e.id === id) : null; const e = cur || {};
   $('eduH').textContent = cur ? '연수 기록' : '연수 기록 더하기';
-  $('whoBox').hidden = !Nori.boss(); whoOptions(e.who || Nori.me.name);
+  $('whoBox').hidden = !Nori.boss(); whoOptions(e.who || Nori.me.name, !cur);
   $('uKind').value = e.kind || '외부 연수'; $('uDate').value = e.date || Nori.today(); $('uDate2').value = e.date2 || '';
   $('uTitle').value = e.title || ''; $('uPlace').value = e.place || ''; $('uHours').value = e.hours || '';
   $('uTeacher').value = e.teacher || ''; $('uContent').value = e.content || ''; $('uApply').value = e.apply || '';
@@ -224,6 +225,12 @@ $('eduForm').onsubmit = async (ev) => {
   try {
     const rec = { who: $('uWho').value, kind: $('uKind').value, date: $('uDate').value, date2: $('uDate2').value, title: $('uTitle').value, place: $('uPlace').value, hours: $('uHours').value,
                   teacher: $('uTeacher').value, content: $('uContent').value, apply: $('uApply').value };
+    if (!cur && rec.who === ALL) {
+      const names = whoNames();
+      if (!confirm(`${names.length}명 모두에게 같은 연수 기록을 넣을까요?`)) return;
+      for (const n of names) await api('t.edu', { edu: { ...rec, who: n } });
+      await load(); Nori.view('main'); render(); return;
+    }
     const r = await api('t.edu', { id: cur ? cur.id : undefined, edu: rec }); await load(); openEdu(r.edu.id); say($('eduMsg'), '저장했어요.', 'ok');
   } catch (err) { say($('eduMsg'), err.message, 'err'); }
 };
