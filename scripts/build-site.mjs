@@ -39,6 +39,15 @@ const PUBLIC = [
   'teacher-talk-q.js',
   'teacher-talk-sw.js',
 
+  // 서신 놀이터: 선생님 도구 첫 화면 (검색에는 안 나오게 noindex)
+  'nori.html',
+  'gyeol.html',
+  'sign.html',
+  'staff.html',
+  'nori-kit.css',
+  'nori-kit.js',
+  'nori-back.js',
+
   // 원내용 도구 모음
   { dir: 'tools' },
 

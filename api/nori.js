@@ -1,0 +1,473 @@
+// 서신 놀이터 서버. 하나의 함수가 세 가지를 맡는다.
+//   1. 계정: 이름 + 비밀번호 하나로 놀이터의 앱에 들어간다. 원장님이 선생님을 더하고 "처음 코드"를 건넨다.
+//   2. 내부결재: 선생님이 기안을 올리고 원장님이 결재·반려한다. 결재된 문서는 원 컴퓨터가 받아 한글 파일로 저장한다.
+//   3. 고쳐 주세요 우체통: 누구나 넣고, 원 컴퓨터의 관리자 열쇠로만 읽는다.
+// 저장소: Vercel Blob (private). nori/users.json, nori/secret.json, nori/gyeol/<id>.json, nori/mail/<id>.json
+// 관리자 열쇠: 평가제와 같은 EVAL_ADMIN_HASH (이 PC의 평가제\점검페이지\admin-key.txt)
+const { createHash, createHmac, timingSafeEqual, randomBytes, scryptSync, randomInt } = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ADMIN_HASH = process.env.EVAL_ADMIN_HASH || '';
+const USERS = 'nori/users.json';
+const SECRET = 'nori/secret.json';
+const MAIL = 'nori/mail/';
+const GYEOL = 'nori/gyeol/';
+const MAX_MAIL = 500;
+const MAX_GYEOL = 3000;
+const TOKEN_DAYS = 30;
+const MAIL_APPS = ['내부결재', '서명 확인서', '활동보고', '채용·연수대장', '평가제 준비', '운영문서', '교사 면담', '가정통신문', '놀이 아카이브', '실무도구', '식단 알레르기', '놀이터', '그 밖의 것'];
+const APP_KEYS = ['gyeol', 'sign', 'staff'];   // 계정으로 여는 앱
+const SIGN = 'nori/sign/';
+const EDU = 'nori/edu/';
+const BOOK = 'nori/staffbook.json';
+
+// ── 저장소 (미리보기: NORI_LOCAL_DIR 이 있으면 그 폴더에) ──────────────
+const LOCAL = process.env.NORI_LOCAL_DIR;
+const localName = (n) => path.join(LOCAL, n.replace(/\//g, '_'));
+async function readJson(name) {
+  if (LOCAL) { const f = localName(name); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null; }
+  const { get } = require('@vercel/blob');
+  const r = await get(name, { access: 'private', useCache: false });
+  if (r === null || r === undefined) return null;
+  if (r.statusCode === 200 && r.stream) return JSON.parse(await new Response(r.stream).text());
+  throw new Error('storage ' + r.statusCode);
+}
+async function writeJson(name, obj) {
+  if (LOCAL) { fs.mkdirSync(LOCAL, { recursive: true }); fs.writeFileSync(localName(name), JSON.stringify(obj)); return; }
+  const { put } = require('@vercel/blob');
+  await put(name, JSON.stringify(obj), { access: 'private', allowOverwrite: true, addRandomSuffix: false, contentType: 'application/json' });
+}
+async function delJson(name) {
+  if (LOCAL) { const f = localName(name); if (fs.existsSync(f)) fs.unlinkSync(f); return; }
+  const { del } = require('@vercel/blob');
+  await del(name);
+}
+async function listNames(prefix) {
+  if (LOCAL) {
+    if (!fs.existsSync(LOCAL)) return [];
+    const p = prefix.replace(/\//g, '_');
+    return fs.readdirSync(LOCAL).filter((f) => f.startsWith(p)).map((f) => prefix + f.slice(p.length));
+  }
+  const { list } = require('@vercel/blob');
+  const out = []; let cursor;
+  do { const r = await list({ prefix, cursor, limit: 1000 }); out.push(...r.blobs.map((x) => x.pathname)); cursor = r.hasMore ? r.cursor : undefined; } while (cursor);
+  return out;
+}
+// 한글 파일 (원 컴퓨터가 만든 hwpx를 올려 두고 웹에서 받기)
+const FILES = 'nori/files/';
+async function writeBin(name, buf) {
+  if (LOCAL) { fs.mkdirSync(LOCAL, { recursive: true }); fs.writeFileSync(localName(name), buf); return; }
+  const { put } = require('@vercel/blob');
+  await put(name, buf, { access: 'private', allowOverwrite: true, addRandomSuffix: false, contentType: 'application/octet-stream' });
+}
+async function readBin(name) {
+  if (LOCAL) { const f = localName(name); return fs.existsSync(f) ? fs.readFileSync(f) : null; }
+  const { get } = require('@vercel/blob');
+  const r = await get(name, { access: 'private', useCache: false });
+  if (!r || r.statusCode !== 200 || !r.stream) return null;
+  return Buffer.from(await new Response(r.stream).arrayBuffer());
+}
+const readAll = async (prefix) => (await Promise.all((await listNames(prefix)).map((n) => readJson(n).catch(() => null)))).filter(Boolean);
+
+// ── 작은 도구 ─────────────────────────────────────────────
+const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && timingSafeEqual(x, y); };
+const str = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, max);
+const text = (v, max) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, max);
+const sha = (s) => createHash('sha256').update(String(s)).digest('hex');
+const hashPw = (pw, salt) => scryptSync(String(pw), Buffer.from(salt, 'hex'), 32).toString('hex');
+const newId = () => new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14) + '-' + randomBytes(3).toString('hex');
+const isAdmin = (key) => !!ADMIN_HASH && !!key && same(sha(key), ADMIN_HASH);
+const RE_NAME = /^[가-힣A-Za-z][가-힣A-Za-z ]{0,9}$/;
+const RE_ID = /^\d{14}-[0-9a-f]{6}$/;
+
+async function secret() {
+  let s = await readJson(SECRET);
+  if (!s) { s = { k: randomBytes(32).toString('hex') }; await writeJson(SECRET, s); }
+  return s.k;
+}
+async function users() { return (await readJson(USERS)) || { list: [] }; }
+const findUser = (u, name) => u.list.find((x) => x.name === name);
+const appsOf = (x) => (x.role === '원장' ? APP_KEYS : (x.apps || APP_KEYS).filter((k) => APP_KEYS.includes(k)));
+const publicUser = (x) => ({ name: x.name, role: x.role, mgr: !!x.mgr, jum: !!x.jum, apps: appsOf(x), ready: !!x.hash, code: !!x.codeHash && !x.hash });
+
+async function makeToken(x) {
+  const exp = Date.now() + TOKEN_DAYS * 864e5;
+  const body = Buffer.from(JSON.stringify({ n: x.name, v: x.ver || 0, e: exp })).toString('base64url');
+  return body + '.' + createHmac('sha256', await secret()).update(body).digest('base64url');
+}
+async function who(token) {
+  if (!token || typeof token !== 'string' || token.length > 400) return null;
+  const [body, sig] = token.split('.');
+  if (!body || !sig) return null;
+  const good = createHmac('sha256', await secret()).update(body).digest('base64url');
+  if (!same(sig, good)) return null;
+  let p; try { p = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')); } catch { return null; }
+  if (!p || p.e < Date.now()) return null;
+  const u = await users();
+  const x = findUser(u, p.n);
+  if (!x || !x.hash || (x.ver || 0) !== p.v) return null;
+  return x;
+}
+// 처음 비밀번호를 정할 때 쓰는 6자리 코드 (7일)
+function giveCode(x) {
+  const code = String(randomInt(0, 1e6)).padStart(6, '0');
+  x.codeSalt = randomBytes(8).toString('hex');
+  x.codeHash = hashPw(code, x.codeSalt);
+  x.codeExp = Date.now() + 7 * 864e5;
+  return code;
+}
+
+// ── 내부결재 ───────────────────────────────────────────────
+const KINDS = ['구입', '행사', '일반'];
+function cleanDoc(d) {
+  const items = Array.isArray(d.items) ? d.items.slice(0, 12).map((it) => ({ k: str(it && it.k, 20), v: text(it && it.v, 400).trim() })).filter((it) => it.k || it.v) : [];
+  return {
+    kind: KINDS.includes(d.kind) ? d.kind : '일반',
+    title: str(d.title, 80),
+    lead: text(d.lead, 1500).trim(),
+    items,
+    budget: str(d.budget, 120),
+    attach: str(d.attach, 200),
+    helpers: Array.isArray(d.helpers) ? [...new Set(d.helpers.map((h) => str(h, 10)).filter(Boolean))].slice(0, 4) : [],
+  };
+}
+const canSee = (me, g) => me.role === '원장' || g.writer === me.name || (g.helpers || []).includes(me.name);
+
+module.exports = async (req, res) => {
+  res.setHeader('cache-control', 'no-store');
+  if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
+  let b = req.body;
+  if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = null; } }
+  if (!b || typeof b !== 'object') return res.status(400).json({ error: 'bad request' });
+  const ok = (o) => res.status(200).json(o || { ok: true });
+  const no = (n, msg) => res.status(n).json({ error: msg });
+  const a = String(b.action || '');
+
+  try {
+    // ── 우체통 ──
+    if (a === 'post') {
+      const t = str(b.text, 800);
+      if (t.length < 2) return no(400, '내용을 적어 주세요.');
+      if (b.hp) return ok();
+      const items = await listNames(MAIL);
+      if (items.length >= MAX_MAIL) return no(507, '우체통이 가득 찼어요. 원장님께 말씀해 주세요.');
+      const id = newId();
+      await writeJson(MAIL + id + '.json', { id, at: new Date().toISOString(), app: MAIL_APPS.includes(b.app) ? b.app : '그 밖의 것', who: str(b.who, 20), text: t });
+      return ok();
+    }
+    if (a === 'list' || a === 'done') {
+      if (!isAdmin(b.key)) return no(403, 'forbidden');
+      if (a === 'done') {
+        const id = str(b.id, 40); if (!RE_ID.test(id)) return no(400, 'bad id');
+        const m = await readJson(MAIL + id + '.json'); if (!m) return no(404, 'not found');
+        m.done = true; m.doneAt = new Date().toISOString(); m.doneNote = str(b.note, 200);
+        await writeJson(MAIL + id + '.json', m); return ok();
+      }
+      const mails = (await readAll(MAIL)).sort((x, y) => (x.at < y.at ? 1 : -1));
+      return ok({ mails });
+    }
+    if (a === 'fixed') {
+      const names = (await listNames(MAIL)).slice(-60);
+      const mails = (await Promise.all(names.map((n) => readJson(n).catch(() => null)))).filter((m) => m && m.done && m.doneNote);
+      mails.sort((x, y) => (x.doneAt < y.doneAt ? 1 : -1));
+      return ok({ fixed: mails.slice(0, 3).map((m) => ({ app: m.app, note: m.doneNote, at: m.doneAt })) });
+    }
+
+    // ── 계정 ──
+    // 원 컴퓨터에서만: 원장 계정 만들기/처음 코드 다시 받기
+    if (a === 'bootstrap') {
+      if (!isAdmin(b.key)) return no(403, 'forbidden');
+      const name = str(b.name, 10); if (!RE_NAME.test(name)) return no(400, '이름을 확인해 주세요.');
+      const u = await users();
+      let x = findUser(u, name);
+      if (!x) { x = { name, role: '원장', apps: APP_KEYS.slice() }; u.list.unshift(x); }
+      x.role = '원장';
+      const code = giveCode(x);
+      await writeJson(USERS, u);
+      return ok({ code });
+    }
+    if (a === 'claim') {                    // 처음 코드로 비밀번호 정하기
+      const u = await users(); const x = findUser(u, str(b.name, 10));
+      const pw = String(b.pw || '');
+      if (!x || !x.codeHash || x.codeExp < Date.now()) return no(403, '코드가 맞지 않거나 기한이 지났어요. 원장님께 새 코드를 받아 주세요.');
+      if ((x.fails || 0) >= 8 && x.lockUntil > Date.now()) return no(429, '여러 번 틀려서 10분 동안 잠겼어요.');
+      if (!same(hashPw(str(b.code, 6), x.codeSalt), x.codeHash)) { x.fails = (x.fails || 0) + 1; if (x.fails >= 8) x.lockUntil = Date.now() + 6e5; await writeJson(USERS, u); return no(403, '코드가 맞지 않아요.'); }
+      if (pw.length < 6 || pw.length > 64) return no(400, '비밀번호는 6자 이상으로 정해 주세요.');
+      x.salt = randomBytes(16).toString('hex'); x.hash = hashPw(pw, x.salt); x.ver = (x.ver || 0) + 1;
+      delete x.codeHash; delete x.codeSalt; delete x.codeExp; x.fails = 0;
+      await writeJson(USERS, u);
+      return ok({ token: await makeToken(x), me: publicUser(x) });
+    }
+    if (a === 'login') {
+      const u = await users(); const x = findUser(u, str(b.name, 10));
+      if (!x || !x.hash) return no(403, '이름이나 비밀번호가 맞지 않아요.');
+      if (x.lockUntil > Date.now()) return no(429, '여러 번 틀려서 10분 동안 잠겼어요.');
+      if (!same(hashPw(String(b.pw || ''), x.salt), x.hash)) {
+        x.fails = (x.fails || 0) + 1; if (x.fails >= 8) { x.lockUntil = Date.now() + 6e5; x.fails = 0; }
+        await writeJson(USERS, u); return no(403, '이름이나 비밀번호가 맞지 않아요.');
+      }
+      if (x.fails) { x.fails = 0; await writeJson(USERS, u); }
+      return ok({ token: await makeToken(x), me: publicUser(x) });
+    }
+
+    // 여기부터는 로그인한 사람만
+    const me = await who(b.token);
+    if (!me) return no(401, '다시 로그인해 주세요.');
+
+    if (a === 'me') return ok({ me: publicUser(me) });
+    if (a === 'chpw') {
+      const u = await users(); const x = findUser(u, me.name);
+      if (!same(hashPw(String(b.old || ''), x.salt), x.hash)) return no(403, '지금 비밀번호가 맞지 않아요.');
+      const pw = String(b.pw || ''); if (pw.length < 6 || pw.length > 64) return no(400, '비밀번호는 6자 이상으로 정해 주세요.');
+      x.salt = randomBytes(16).toString('hex'); x.hash = hashPw(pw, x.salt); x.ver = (x.ver || 0) + 1;
+      await writeJson(USERS, u);
+      return ok({ token: await makeToken(x) });
+    }
+    if (a === 'staff') {                    // 협조자 고르기용 이름 목록
+      const u = await users();
+      return ok({ names: u.list.filter((x) => x.hash).map((x) => x.name) });
+    }
+
+    // 원장님만: 선생님 계정
+    if (a.startsWith('user.')) {
+      if (me.role !== '원장') return no(403, '원장님만 할 수 있어요.');
+      const u = await users();
+      if (a === 'user.list') return ok({ users: u.list.map(publicUser) });
+      const name = str(b.name, 10);
+      if (a === 'user.add') {
+        if (!RE_NAME.test(name)) return no(400, '이름을 한글로 적어 주세요.');
+        if (findUser(u, name)) return no(409, '이미 있는 이름이에요.');
+        if (u.list.length >= 60) return no(400, '계정이 너무 많아요.');
+        const x = { name, role: '교사', apps: APP_KEYS.slice() };
+        const code = giveCode(x); u.list.push(x);
+        await writeJson(USERS, u); return ok({ code });
+      }
+      const x = findUser(u, name); if (!x) return no(404, '없는 이름이에요.');
+      if (a === 'user.code') {              // 비밀번호를 잊었을 때: 새 처음 코드
+        if (x.role === '원장') return no(400, '원장님 계정은 원 컴퓨터에서 다시 받아요.');
+        delete x.hash; delete x.salt; x.ver = (x.ver || 0) + 1;
+        const code = giveCode(x); await writeJson(USERS, u); return ok({ code });
+      }
+      if (a === 'user.mgr') {               // 서류 관리를 함께 맡을 선생님 (3명까지)
+        if (b.on && !x.mgr && u.list.filter((y) => y.mgr).length >= 3) return no(400, '관리자는 3명까지 정할 수 있어요.');
+        x.mgr = !!b.on; await writeJson(USERS, u); return ok();
+      }
+      if (a === 'user.jum') {               // 주임교사 표시 (결재 칸의 주임 자리에 들어감)
+        x.jum = !!b.on; await writeJson(USERS, u); return ok();
+      }
+      if (a === 'user.apps') {
+        x.apps = (Array.isArray(b.apps) ? b.apps : []).filter((k) => APP_KEYS.includes(k));
+        await writeJson(USERS, u); return ok();
+      }
+      if (a === 'user.del') {
+        if (x.role === '원장') return no(400, '원장님 계정은 지울 수 없어요.');
+        u.list = u.list.filter((y) => y !== x); await writeJson(USERS, u); return ok();
+      }
+      return no(400, 'unknown');
+    }
+
+    // 한글 파일 받기 (원 컴퓨터가 저장하며 올려 둔 것)
+    if (a === 'file') {
+      const id = str(b.id, 40); if (!RE_ID.test(id)) return no(400, 'bad id');
+      let g = null;
+      if (b.app === 'g' && appsOf(me).includes('gyeol')) { g = await readJson(GYEOL + id + '.json'); if (g && !canSee(me, g)) g = null; }
+      if (!g || !g.fileId) return no(404, '아직 한글 파일이 없어요. 원 컴퓨터가 저장하면 받을 수 있어요.');
+      const buf = await readBin(FILES + g.fileId + '.hwpx');
+      if (!buf) return no(404, '파일을 찾지 못했어요.');
+      return ok({ name: g.stored || (g.title + '.hwpx'), data: buf.toString('base64') });
+    }
+
+    // 내부결재
+    if (a.startsWith('g.')) {
+      if (!appsOf(me).includes('gyeol')) return no(403, '내부결재를 열 수 없는 계정이에요. 원장님께 말씀해 주세요.');
+      if (a === 'g.list') {
+        const all = (await readAll(GYEOL)).filter((g) => canSee(me, g) && (g.status !== '작성중' || g.writer === me.name));
+        all.sort((x, y) => (x.updated < y.updated ? 1 : -1));
+        return ok({ docs: all });
+      }
+      if (a === 'g.save') {
+        const d = cleanDoc(b.doc || {});
+        const draft = !!b.draft;                  // 저장하기: 나만 보는 작성중
+        if (d.title.length < (draft ? 1 : 2)) return no(400, '제목을 적어 주세요.');
+        if (!draft && d.lead.length < 5) return no(400, '본문을 적어 주세요.');
+        const now = new Date().toISOString();
+        const st = draft ? '작성중' : '결재대기', what = draft ? '저장' : '올림';
+        let g;
+        if (b.id) {
+          const id = str(b.id, 40); if (!RE_ID.test(id)) return no(400, 'bad id');
+          g = await readJson(GYEOL + id + '.json');
+          if (!g) return no(404, '없는 문서예요.');
+          if (g.writer !== me.name) return no(403, '올린 사람만 고칠 수 있어요.');
+          if (g.status === '결재') return no(400, '결재가 끝난 문서는 고칠 수 없어요.');
+          const was = g.status;
+          Object.assign(g, d, { status: st, updated: now });
+          g.log.push({ at: now, who: me.name, what: draft ? '저장' : was === '작성중' ? '올림' : '다시 올림' });
+        } else {
+          if ((await listNames(GYEOL)).length >= MAX_GYEOL) return no(507, '저장 공간이 가득 찼어요.');
+          g = { id: newId(), ...d, writer: me.name, status: st, created: now, updated: now, log: [{ at: now, who: me.name, what }] };
+        }
+        await writeJson(GYEOL + g.id + '.json', g);
+        return ok({ doc: g });
+      }
+      const id = str(b.id, 40); if (!RE_ID.test(id)) return no(400, 'bad id');
+      const g = await readJson(GYEOL + id + '.json');
+      if (!g || !canSee(me, g)) return no(404, '없는 문서예요.');
+      if (a === 'g.decide') {
+        if (me.role !== '원장') return no(403, '원장님만 결재할 수 있어요.');
+        if (g.status !== '결재대기') return no(400, '결재를 기다리는 문서가 아니에요.');
+        const now = new Date().toISOString();
+        g.status = b.approve ? '결재' : '반려';
+        g.memo = str(b.memo, 300); g.decidedAt = now; g.decidedBy = me.name; g.updated = now;
+        g.log.push({ at: now, who: me.name, what: g.status + (g.memo ? ': ' + g.memo : '') });
+        await writeJson(GYEOL + id + '.json', g);
+        return ok({ doc: g });
+      }
+      if (a === 'g.del') {
+        if (g.writer !== me.name && me.role !== '원장') return no(403, '올린 사람만 지울 수 있어요.');
+        if (g.status === '결재') return no(400, '결재가 끝난 문서는 지울 수 없어요.');
+        await delJson(GYEOL + id + '.json');
+        return ok();
+      }
+      return no(400, 'unknown');
+    }
+
+    // ── 서명 확인서: 원장님이 올리면 선생님들이 휴대폰으로 서명 ──
+    if (a.startsWith('s.')) {
+      if (!appsOf(me).includes('sign')) return no(403, '서명 확인서를 열 수 없는 계정이에요.');
+      const boss = me.role === '원장' || !!me.mgr;   // 원장님과 원장님이 정한 관리자
+      if (a === 's.list') {
+        const all = (await readAll(SIGN)).filter((d) => boss || (!d.draft && (d.targets || []).includes(me.name)));
+        all.sort((x, y) => (x.created < y.created ? 1 : -1));
+        // 선생님에게는 다른 사람 서명 그림을 보내지 않는다
+        return ok({ docs: boss ? all : all.map((d) => ({ ...d, signs: Object.fromEntries(Object.entries(d.signs || {}).map(([k, v]) => [k, k === me.name ? v : { at: v.at }])) })) });
+      }
+      if (a === 's.save') {
+        if (!boss) return no(403, '원장님과 관리자만 올릴 수 있어요.');
+        const d = b.doc || {};
+        const doc = { kind: str(d.kind, 12) || '기타', title: str(d.title, 80), date: str(d.date, 10), body: text(d.body, 4000).trim(),
+                      targets: Array.isArray(d.targets) ? [...new Set(d.targets.map((n) => str(n, 10)).filter(Boolean))].slice(0, 40) : [] };
+        if (doc.title.length < 2) return no(400, '제목을 적어 주세요.');
+        doc.draft = !!b.draft;                   // 저장하기: 아직 선생님들께 안 보임
+        if (!doc.draft && !doc.targets.length) return no(400, '서명할 사람을 골라 주세요.');
+        const now = new Date().toISOString();
+        let g;
+        if (b.id) {
+          const id = str(b.id, 40); if (!RE_ID.test(id)) return no(400, 'bad id');
+          g = await readJson(SIGN + id + '.json'); if (!g) return no(404, '없는 문서예요.');
+          if (Object.keys(g.signs || {}).length && g.body !== doc.body) return no(400, '서명을 받기 시작한 뒤에는 내용을 고칠 수 없어요. 새로 올려 주세요.');
+          Object.assign(g, doc, { updated: now });
+        } else {
+          if ((await listNames(SIGN)).length >= 2000) return no(507, '저장 공간이 가득 찼어요.');
+          g = { id: newId(), ...doc, signs: {}, writer: me.name, created: now, updated: now };
+        }
+        await writeJson(SIGN + g.id + '.json', g); return ok({ doc: g });
+      }
+      const id = str(b.id, 40); if (!RE_ID.test(id)) return no(400, 'bad id');
+      const g = await readJson(SIGN + id + '.json');
+      if (!g || !(boss || (!g.draft && (g.targets || []).includes(me.name)))) return no(404, '없는 문서예요.');
+      if (a === 's.sign') {
+        const img = String(b.img || '');
+        if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(img) || img.length > 60000) return no(400, '서명을 다시 그려 주세요.');
+        if (!(g.targets || []).includes(me.name)) return no(403, '서명할 사람이 아니에요.');
+        g.signs = g.signs || {}; g.signs[me.name] = { img, at: new Date().toISOString() };
+        await writeJson(SIGN + id + '.json', g); return ok();
+      }
+      if (a === 's.del') {
+        if (!boss) return no(403, '원장님과 관리자만 지울 수 있어요.');
+        await delJson(SIGN + id + '.json'); return ok();
+      }
+      return no(400, 'unknown');
+    }
+
+
+    // ── 채용·연수대장 ──
+    if (a.startsWith('t.')) {
+      if (!appsOf(me).includes('staff')) return no(403, '채용·연수대장을 열 수 없는 계정이에요.');
+      const boss = me.role === '원장' || !!me.mgr;   // 원장님과 원장님이 정한 관리자
+      if (a === 't.list') {
+        const book = (await readJson(BOOK)) || { people: {} };
+        let edu = await readAll(EDU);
+        if (!boss) { edu = edu.filter((e) => e.who === me.name); book.people = book.people[me.name] ? { [me.name]: book.people[me.name] } : {}; }
+        edu.sort((x, y) => (x.date < y.date ? 1 : -1));
+        return ok({ book, edu });
+      }
+      if (a === 't.person') {                // 원장님: 한 사람의 입사일·직책·서류 확인
+        if (!boss) return no(403, '원장님과 관리자만 고칠 수 있어요.');
+        const name = str(b.name, 10); if (!RE_NAME.test(name)) return no(400, '이름을 확인해 주세요.');
+        const book = (await readJson(BOOK)) || { people: {} };
+        if (b.remove) { delete book.people[name]; await writeJson(BOOK, book); return ok({ book }); }
+        const p = b.person || {};
+        const docs = {}; for (const [k, v] of Object.entries(p.docs || {}).slice(0, 40)) { const kk = str(k, 30); if (kk) docs[kk] = str(v, 10); }
+        const must = {}; for (const [k, v] of Object.entries(p.must || {}).slice(0, 20)) { const kk = str(k, 20); if (kk) must[kk] = str(v, 10); }
+        if (Object.keys(book.people).length >= 80 && !book.people[name]) return no(400, '사람이 너무 많아요.');
+        book.people[name] = { role: str(p.role, 12), joined: str(p.joined, 10), career: str(p.career, 30), left: str(p.left, 10), docs, must, memo: str(p.memo, 300) };
+        await writeJson(BOOK, book); return ok({ book });
+      }
+      if (a === 't.edu') {                   // 연수 한 건 더하기/고치기 (선생님은 자기 것만)
+        const e = b.edu || {};
+        const who = boss ? str(e.who, 10) : me.name;
+        if (!RE_NAME.test(who)) return no(400, '교육생 이름을 확인해 주세요.');
+        const rec = { who, date: str(e.date, 10), date2: str(e.date2, 10), kind: str(e.kind, 20), title: str(e.title, 100), place: str(e.place, 60), hours: str(e.hours, 10),
+                      teacher: str(e.teacher, 40), content: text(e.content, 2000).trim(), apply: text(e.apply, 1000).trim() };
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(rec.date)) return no(400, '교육 날짜를 골라 주세요.');
+        if (rec.title.length < 2) return no(400, '교육명을 적어 주세요.');
+        const now = new Date().toISOString();
+        let g;
+        if (b.id) {
+          const id = str(b.id, 40); if (!RE_ID.test(id)) return no(400, 'bad id');
+          g = await readJson(EDU + id + '.json'); if (!g) return no(404, '없는 기록이에요.');
+          if (!boss && g.who !== me.name) return no(403, '자기 기록만 고칠 수 있어요.');
+          Object.assign(g, rec, { updated: now });
+        } else {
+          if ((await listNames(EDU)).length >= 5000) return no(507, '저장 공간이 가득 찼어요.');
+          g = { id: newId(), ...rec, by: me.name, created: now, updated: now };
+        }
+        await writeJson(EDU + g.id + '.json', g); return ok({ edu: g });
+      }
+      if (a === 't.edudel') {
+        const id = str(b.id, 40); if (!RE_ID.test(id)) return no(400, 'bad id');
+        const g = await readJson(EDU + id + '.json'); if (!g) return no(404, '없는 기록이에요.');
+        if (!boss && g.who !== me.name) return no(403, '자기 기록만 지울 수 있어요.');
+        await delJson(EDU + id + '.json'); return ok();
+      }
+      return no(400, 'unknown');
+    }
+    return no(400, 'unknown action');
+  } catch (e) {
+    return no(500, '잠시 뒤에 다시 해 주세요.');
+  }
+};
+
+// 원 컴퓨터용(관리자 열쇠): 결재가 끝났는데 아직 한글로 저장하지 않은 문서 받기 / 저장했다고 표시
+const base = module.exports;
+// 저장했다고 표시 + 한글 파일(data, base64)을 올려 두면 웹에서 '한글 파일 받기'로 받을 수 있다.
+// 관리대장처럼 한 파일에 여러 보고가 들어가면 ids 로 한 번에.
+async function markStored(prefix, b) {
+  const ids = (Array.isArray(b.ids) ? b.ids : [b.id]).map((x) => str(x, 40)).filter((x) => RE_ID.test(x)).slice(0, 500);
+  let fileId = null;
+  if (typeof b.data === 'string' && b.data.length < 4000000) { fileId = newId(); await writeBin(FILES + fileId + '.hwpx', Buffer.from(b.data, 'base64')); }
+  const now = new Date().toISOString();
+  for (const id of ids) {
+    const g = await readJson(prefix + id + '.json'); if (!g) continue;
+    g.stored = str(b.file, 200); g.storedAt = now; if (fileId) g.fileId = fileId;
+    await writeJson(prefix + id + '.json', g);
+  }
+  return { ok: true, fileId };
+}
+module.exports = async (req, res) => {
+  let b = req.body;
+  if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = null; } }
+  if (req.method === 'POST' && b && (b.action === 'g.pending' || b.action === 'g.stored')) {
+    res.setHeader('cache-control', 'no-store');
+    if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
+    try {
+      if (b.action === 'g.pending') {
+        const docs = (await readAll(GYEOL)).filter((g) => g.status === '결재' && !g.stored);
+        return res.status(200).json({ docs });
+      }
+      return res.status(200).json(await markStored(GYEOL, b));
+    } catch (e) { return res.status(500).json({ error: 'server' }); }
+  }
+  return base(req, res);
+};

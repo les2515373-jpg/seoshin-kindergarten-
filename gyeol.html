@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#DDF0FF">
+<title>내부결재 | 서신 놀이터</title>
+<link rel="icon" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#3D2C2C; --soft:#7A6A6A; --line:#E6DccC; --peach:#E8856A; --sky:#5BA8E5; --mint:#5DBF9A; --lav:#8B7BD8; --paper:#FFFDF6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); font: 17px/1.6 'Gowun Dodum', 'Noto Sans KR', sans-serif;
+         background: linear-gradient(#DDF0FF 0, #F2FAFF 300px, #E3F6E8 800px) no-repeat, #E3F6E8; min-height: 100vh; }
+  :focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; border-radius: 6px; }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 16px 60px; }
+  header { display: flex; align-items: center; gap: 12px; padding: 16px 2px 8px; }
+  .back { text-decoration: none; color: var(--soft); font-size: 15px; }
+  h1 { font: 34px/1.1 'Jua', sans-serif; margin: 0; flex: 1; }
+  .who { font-size: 14px; color: var(--soft); text-align: right; }
+  .who button { font: inherit; background: none; border: 0; color: var(--sky); cursor: pointer; padding: 0; }
+  h2 { font: 22px 'Jua', sans-serif; margin: 0 0 10px; }
+  .card { background: #fff; border-radius: 18px; padding: 18px; margin-top: 14px; box-shadow: 0 4px 0 #D9EEDF; }
+  label { display: block; font-size: 15px; margin: 12px 0 4px; }
+  input, select, textarea { width: 100%; font: inherit; color: var(--ink); background: #fff; border: 2px solid #D8CBB8; border-radius: 10px; padding: 9px 12px; }
+  input:focus, select:focus, textarea:focus { border-color: var(--sky); outline: none; }
+  textarea { min-height: 96px; resize: vertical; }
+  .btn { border: 0; border-radius: 999px; padding: 11px 20px; font: 18px 'Jua', sans-serif; cursor: pointer; color: #fff; background: var(--mint); box-shadow: 0 3px 0 #3F9775; }
+  .btn.peach { background: var(--peach); box-shadow: 0 3px 0 #B85F48; }
+  .btn.ghost { background: #fff; color: var(--ink); border: 2px solid #D8CBB8; box-shadow: none; }
+  .btn.small { font-size: 15px; padding: 7px 14px; }
+  .btn:active { transform: translateY(2px); box-shadow: none; }
+  .btn[disabled] { opacity: .5; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .msg { min-height: 1.5em; margin: 8px 0 0; font-size: 15px; }
+  .msg.err { color: #B23B2A; } .msg.ok { color: #2F7D5B; }
+  .linkish { background: none; border: 0; padding: 0; color: var(--sky); font: inherit; font-size: 15px; cursor: pointer; text-decoration: underline; }
+
+  /* 탭 */
+  .tabs { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; }
+  .tabs button { flex: none; border: 0; border-radius: 999px; padding: 8px 16px; font: 17px 'Jua', sans-serif; background: #fff; color: var(--soft); cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--ink); color: #fff; }
+  .tabs .n { display: inline-block; min-width: 1.4em; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--peach); color: #fff; font-size: 13px; }
+
+  /* 목록 */
+  .list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+  .list li button { width: 100%; text-align: left; border: 0; background: #fff; border-radius: 14px; padding: 14px 16px; cursor: pointer; font: inherit; color: inherit; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; box-shadow: 0 3px 0 #D9EEDF; }
+  .list .t { font-size: 17px; }
+  .list .m { font-size: 14px; color: var(--soft); grid-column: 1; }
+  .chip { grid-row: 1 / span 2; grid-column: 2; align-self: center; font: 15px 'Jua', sans-serif; padding: 4px 12px; border-radius: 999px; white-space: nowrap; }
+  .chip.wait { background: #FFF1C2; color: #8A6A00; }
+  .chip.done { background: #DDF3E6; color: #2F7D5B; }
+  .chip.back { background: #FDE2DA; color: #B23B2A; }
+  .empty { margin: 18px 4px; color: var(--soft); }
+
+  /* 기안문 미리보기: 한글 문서 모양 */
+  .paper { background: #fff; border: 1px solid var(--line); padding: 28px 26px; font-family: 'Noto Serif KR', serif; font-size: 15px; line-height: 1.8; color: #222; box-shadow: 0 8px 20px rgba(61,44,44,.08); }
+  .paper .org { text-align: center; font-size: 22px; font-weight: 700; letter-spacing: 2px; margin: 0 0 14px; }
+  .paper table { width: 100%; border-collapse: collapse; }
+  .paper td { border-top: 1px solid #333; border-bottom: 1px solid #333; padding: 6px 8px; vertical-align: top; }
+  .paper td.h { width: 5.5em; white-space: nowrap; }
+  .paper .body { padding: 16px 2px; white-space: pre-wrap; min-height: 120px; }
+  .paper .center { text-align: center; margin: 10px 0 6px; }
+  .paper .item { padding-left: 1em; text-indent: -1em; }
+  .paper .sign { display: flex; gap: 22px; justify-content: flex-end; border-top: 1px solid #333; padding-top: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .paper .sign span b { font-weight: 500; margin-left: 6px; }
+  .paper .stamp { display: inline-block; margin-left: 6px; padding: 0 6px; border: 2px solid #C0392B; color: #C0392B; border-radius: 4px; font-size: 13px; transform: rotate(-6deg); }
+  .paper .foot { font-size: 13px; color: #555; margin-top: 8px; }
+
+  /* 쓰기 */
+  .kinds { display: flex; gap: 8px; }
+  .kinds label { margin: 0; flex: 1; }
+  .kinds input { position: absolute; opacity: 0; width: 1px; }
+  .kinds span { display: block; text-align: center; padding: 10px; border-radius: 12px; border: 2px solid #D8CBB8; font: 17px 'Jua', sans-serif; cursor: pointer; background: #fff; }
+  .kinds input:checked + span { border-color: var(--mint); background: #E9F8EF; }
+  .kinds input:focus-visible + span { outline: 3px solid var(--sky); }
+  .items { display: grid; gap: 8px; }
+  .item-row { display: grid; grid-template-columns: 7.5em 1fr 2.2em; gap: 6px; }
+  .item-row button { border: 0; background: none; color: var(--soft); font-size: 20px; cursor: pointer; }
+  .helpers { display: flex; flex-wrap: wrap; gap: 8px; }
+  .helpers label { margin: 0; display: flex; align-items: center; gap: 6px; background: #fff; border: 2px solid #D8CBB8; border-radius: 999px; padding: 4px 12px; font-size: 15px; }
+  .helpers input { width: auto; }
+  .split { display: grid; gap: 16px; }
+  @media (min-width: 980px) { .wrap.wide { max-width: 1180px; } .split { grid-template-columns: 1fr 1fr; align-items: start; } .split .paper { position: sticky; top: 12px; } }
+  .log { font-size: 14px; color: var(--soft); margin: 10px 0 0; padding-left: 1.2em; }
+  .memo-box { background: #FFF6E0; border-radius: 12px; padding: 10px 14px; margin-top: 12px; font-size: 15px; }
+  table.users { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 15px; }
+  table.users td { padding: 8px 4px; border-bottom: 1px solid #EEE6D8; }
+  .code { font: 26px 'Jua', sans-serif; letter-spacing: 4px; background: #FFF1C2; padding: 4px 14px; border-radius: 10px; }
+  .hint { color: var(--soft); font-size: 14px; }
+  @media print {
+    body { background: #fff !important; }
+    body * { visibility: hidden; }
+    #docPaper, #docPaper * { visibility: visible; }
+    #docPaper { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; border: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <header>
+    <a class="back" href="/nori">← 놀이터</a>
+    <h1>내부결재</h1>
+    <div class="who" id="who" hidden><span id="whoName"></span><br><button id="logout" type="button">로그아웃</button></div>
+  </header>
+
+  <!-- 로그인 -->
+  <section class="card" id="loginBox" hidden>
+    <h2 id="loginTitle">로그인</h2>
+    <form id="loginForm">
+      <label for="lName">이름</label>
+      <input id="lName" autocomplete="username" required maxlength="10">
+      <div id="codeRow" hidden>
+        <label for="lCode">원장님께 받은 처음 코드 (6자리)</label>
+        <input id="lCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+      </div>
+      <label for="lPw" id="lPwLabel">비밀번호</label>
+      <input id="lPw" type="password" autocomplete="current-password" required>
+      <div id="pw2Row" hidden>
+        <label for="lPw2">비밀번호 한 번 더</label>
+        <input id="lPw2" type="password" autocomplete="new-password">
+      </div>
+      <div class="row" style="margin-top:14px"><button class="btn" type="submit" id="loginBtn">들어가기</button>
+        <button class="linkish" type="button" id="toggleCode">처음이에요 (코드로 비밀번호 만들기)</button></div>
+      <p class="msg" id="loginMsg" role="status"></p>
+    </form>
+  </section>
+
+  <!-- 목록 -->
+  <section id="listView" hidden>
+    <div class="row" style="justify-content:space-between">
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <button class="btn peach" type="button" id="newBtn">새 기안 쓰기</button>
+    </div>
+    <ul class="list" id="list"></ul>
+    <p class="empty" id="empty" hidden></p>
+  </section>
+
+  <!-- 쓰기 -->
+  <section id="editView" hidden>
+    <div class="split">
+      <form class="card" id="editForm" style="margin-top:0">
+        <h2 id="editTitle">새 기안</h2>
+        <div class="kinds" role="radiogroup" aria-label="기안 종류">
+          <label><input type="radio" name="kind" value="구입"><span>물품 구입</span></label>
+          <label><input type="radio" name="kind" value="행사"><span>행사·활동</span></label>
+          <label><input type="radio" name="kind" value="일반"><span>그 밖의 일</span></label>
+        </div>
+        <label for="fTitle">제목</label>
+        <input id="fTitle" maxlength="80" required placeholder="예: 2026년 보존식 냉동고 구입의 건">
+        <label for="fLead">본문</label>
+        <textarea id="fLead" maxlength="1500" required></textarea>
+        <label>아래 항목 <small style="color:var(--soft)">(가. 나. 다.는 저절로 붙어요)</small></label>
+        <div class="items" id="items"></div>
+        <button class="linkish" type="button" id="addItem" style="margin-top:6px">항목 더하기</button>
+        <label for="fBudget">지출항목 <small style="color:var(--soft)">(돈이 들 때만)</small></label>
+        <input id="fBudget" list="budgets" maxlength="120" placeholder="예: 재산조성비(700), 자산구입비(720), 자산취득비(721)">
+        <datalist id="budgets">
+          <option value="재산조성비(700), 자산구입비(720), 자산취득비(721)">
+          <option value="수익자부담경비(400), 기타필요경비(410), 기타필요경비지출(412)">
+        </datalist>
+        <label for="fAttach">붙임 <small style="color:var(--soft)">(있을 때만)</small></label>
+        <input id="fAttach" maxlength="200" placeholder="예: 견적서 1부">
+        <label>협조자 <small style="color:var(--soft)">(있을 때만)</small></label>
+        <div class="helpers" id="helpers"></div>
+        <div class="row" style="margin-top:16px">
+          <button class="btn" type="submit" id="saveBtn">원장님께 올리기</button>
+          <button class="btn ghost" type="button" id="draftBtn">저장하기</button>
+          <button class="btn ghost" type="button" id="cancelEdit">그만 쓰기</button>
+        </div>
+        <p class="hint" style="margin-top:8px">「저장하기」는 나만 볼 수 있게 남겨 두는 거예요. 다 쓰면 「원장님께 올리기」를 눌러 주세요.</p>
+        <p class="msg" id="editMsg" role="status"></p>
+      </form>
+      <div class="paper" id="preview" aria-label="미리보기"></div>
+    </div>
+  </section>
+
+  <!-- 보기 -->
+  <section id="docView" hidden>
+    <div class="split">
+      <div class="paper" id="docPaper"></div>
+      <div class="card" style="margin-top:0">
+        <h2 id="docState"></h2>
+        <div id="docMemo" class="memo-box" hidden></div>
+        <div id="decideBox" hidden>
+          <label for="dMemo">한마디 (반려할 때는 꼭 적어 주세요)</label>
+          <textarea id="dMemo" maxlength="300" style="min-height:70px"></textarea>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" type="button" id="approveBtn">결재</button>
+            <button class="btn peach" type="button" id="rejectBtn">반려</button>
+          </div>
+        </div>
+        <div class="row" id="ownerBox" style="margin-top:12px" hidden>
+          <button class="btn small" type="button" id="editBtn">고쳐서 다시 올리기</button>
+          <button class="btn small ghost" type="button" id="delBtn">지우기</button>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn small ghost" type="button" id="pdfBtn">PDF로 저장</button>
+          <button class="btn small" type="button" id="hwpBtn" hidden>한글 파일 받기</button>
+        </div>
+        <p class="msg" id="docMsg" role="status"></p>
+        <ul class="log" id="docLog"></ul>
+        <button class="btn ghost small" type="button" id="backList" style="margin-top:12px">목록으로</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 원장님: 놀이터 계정 -->
+  <section id="userView" hidden>
+    <div class="card">
+      <h2>놀이터 계정</h2>
+      <p style="margin:0;color:var(--soft);font-size:15px">선생님을 더하면 6자리 처음 코드가 나와요. 그 선생님께만 전해 주세요. 선생님이 이 화면의 「처음이에요」에서 코드로 비밀번호를 정해요. 코드는 7일 동안 쓸 수 있어요.<br><b>관리자</b>로 고른 선생님(3명까지)은 서명 확인서와 채용·연수대장을 원장님처럼 관리해요. 내부결재 결재와 계정 관리는 원장님만 해요.<br><b>주임</b>은 결재 칸의 주임 자리에 이름이 들어갈 선생님이에요. 관리자와 따로 정해요.</p>
+      <form class="row" id="addUser" style="margin-top:12px">
+        <input id="uName" maxlength="10" placeholder="선생님 이름" style="flex:1;min-width:140px" required>
+        <button class="btn small" type="submit">선생님 더하기</button>
+      </form>
+      <p class="msg" id="userMsg" role="status"></p>
+      <table class="users"><tbody id="users"></tbody></table>
+      <h2 style="margin-top:22px">내 비밀번호 바꾸기</h2>
+      <form id="chpw">
+        <label for="pOld">지금 비밀번호</label><input id="pOld" type="password" autocomplete="current-password" required>
+        <label for="pNew">새 비밀번호 (6자 이상)</label><input id="pNew" type="password" autocomplete="new-password" required>
+        <button class="btn small" type="submit" style="margin-top:12px">바꾸기</button>
+        <p class="msg" id="pwMsg" role="status"></p>
+      </form>
+    </div>
+  </section>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const TOKEN = 'nori.token';
+let me = null, docs = [], tab = null, editing = null, staff = [];
+
+async function api(action, body = {}) {
+  const r = await fetch('/api/nori', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ action, token: localStorage.getItem(TOKEN), ...body }) });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { localStorage.removeItem(TOKEN); me = null; show('login'); throw new Error(j.error || '다시 로그인해 주세요.'); }
+  if (!r.ok) throw new Error(j.error || '잠시 뒤에 다시 해 주세요.');
+  return j;
+}
+function show(v) {
+  for (const id of ['loginBox', 'listView', 'editView', 'docView', 'userView']) $(id).hidden = true;
+  $('wrap').classList.toggle('wide', v === 'edit' || v === 'doc');
+  $('who').hidden = !me;
+  if (me) $('whoName').textContent = me.name + (me.role === '원장' ? ' 원장님' : ' 선생님');
+  ({ login: 'loginBox', list: 'listView', edit: 'editView', doc: 'docView', users: 'userView' })[v] && ($({ login: 'loginBox', list: 'listView', edit: 'editView', doc: 'docView', users: 'userView' }[v]).hidden = false);
+  window.scrollTo(0, 0);
+}
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ymd = (iso) => { const d = new Date(iso); return `${d.getFullYear()}. ${String(d.getMonth() + 1).padStart(2, '0')}. ${String(d.getDate()).padStart(2, '0')}.`; };
+const short = (iso) => { const d = new Date(iso); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
+const GA = '가나다라마바사아자차카타';
+
+// ── 로그인 ──
+let codeMode = false;
+$('toggleCode').onclick = () => {
+  codeMode = !codeMode;
+  $('codeRow').hidden = !codeMode; $('pw2Row').hidden = !codeMode;
+  $('loginTitle').textContent = codeMode ? '처음 비밀번호 만들기' : '로그인';
+  $('lPwLabel').textContent = codeMode ? '새 비밀번호 (6자 이상)' : '비밀번호';
+  $('lPw').autocomplete = codeMode ? 'new-password' : 'current-password';
+  $('loginBtn').textContent = codeMode ? '비밀번호 정하고 들어가기' : '들어가기';
+  $('toggleCode').textContent = codeMode ? '비밀번호가 있어요 (로그인)' : '처음이에요 (코드로 비밀번호 만들기)';
+};
+$('loginForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const msg = $('loginMsg'); msg.className = 'msg'; msg.textContent = '';
+  try {
+    if (codeMode && $('lPw').value !== $('lPw2').value) throw new Error('두 비밀번호가 달라요.');
+    const j = codeMode ? await api('claim', { name: $('lName').value.trim(), code: $('lCode').value.trim(), pw: $('lPw').value })
+                       : await api('login', { name: $('lName').value.trim(), pw: $('lPw').value });
+    localStorage.setItem(TOKEN, j.token); me = j.me; $('lPw').value = ''; $('lPw2').value = '';
+    await enter();
+  } catch (err) { msg.className = 'msg err'; msg.textContent = err.message; }
+};
+$('logout').onclick = () => { localStorage.removeItem(TOKEN); me = null; show('login'); };
+
+async function enter() {
+  if (!me.apps.includes('gyeol')) { show('login'); $('loginMsg').className = 'msg err'; $('loginMsg').textContent = '내부결재를 열 수 없는 계정이에요. 원장님께 말씀해 주세요.'; return; }
+  api('staff').then((j) => { staff = j.names.filter((n) => n !== me.name); }).catch(() => {});
+  await loadList();
+}
+
+// ── 목록 ──
+function tabsFor() {
+  const wait = docs.filter((d) => d.status === '결재대기');
+  const drafts = docs.filter((d) => d.status === '작성중' && d.writer === me.name).length;
+  const t = me.role === '원장'
+    ? [['wait', '결재 기다림', wait.length], ['back', '반려', 0], ['done', '결재 끝', 0], ...(drafts ? [['draft', '저장한 글', drafts]] : []), ['users', '놀이터 계정', 0]]
+    : [['mine', '내 기안', docs.filter((d) => d.writer === me.name && d.status !== '결재').length], ['help', '협조', 0], ['done', '결재 끝', 0]];
+  return t;
+}
+async function loadList() {
+  const j = await api('g.list'); docs = j.docs;
+  if (!tab) tab = me.role === '원장' ? 'wait' : 'mine';
+  renderList();
+}
+function renderList() {
+  if (tab === 'users') { renderTabs(); show('users'); $('listView').hidden = false; $('list').hidden = true; $('empty').hidden = true; loadUsers(); return; }
+  show('list'); $('list').hidden = false;
+  renderTabs();
+  const pick = {
+    draft: (d) => d.status === '작성중' && d.writer === me.name, wait: (d) => d.status === '결재대기', back: (d) => d.status === '반려', done: (d) => d.status === '결재',
+    mine: (d) => d.writer === me.name && d.status !== '결재', help: (d) => (d.helpers || []).includes(me.name),
+  }[tab];
+  const rows = docs.filter(pick);
+  $('list').replaceChildren(...rows.map((d) => {
+    const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button';
+    const cls = { 결재대기: 'wait', 결재: 'done', 반려: 'back', 작성중: 'wait' }[d.status];
+    b.innerHTML = `<span class="t">${esc(d.title)}</span><span class="chip ${cls}">${d.status === '결재대기' ? '결재 기다림' : d.status === '작성중' ? '저장만 함' : d.status}</span><span class="m">${esc(d.writer)} · ${short(d.created)}${d.stored ? ' · 한글 저장됨' : ''}</span>`;
+    b.onclick = () => openDoc(d.id); li.appendChild(b); return li;
+  }));
+  $('empty').hidden = rows.length > 0;
+  $('empty').textContent = { wait: '결재를 기다리는 기안이 없어요.', back: '반려한 기안이 없어요.', done: '아직 결재가 끝난 기안이 없어요.', mine: '올린 기안이 없어요. 「새 기안 쓰기」를 눌러 보세요.', help: '협조자로 들어간 기안이 없어요.' }[tab];
+}
+function renderTabs() {
+  $('tabs').replaceChildren(...tabsFor().map(([k, label, n]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === tab));
+    b.innerHTML = esc(label) + (n ? `<span class="n">${n}</span>` : '');
+    b.onclick = () => { tab = k; renderList(); }; return b;
+  }));
+}
+
+// ── 문서 모양 ──
+function paperHtml(d, opt = {}) {
+  const items = (d.items || []).filter((it) => it.k || it.v);
+  const helpers = (d.helpers || []).join(', ');
+  const approved = d.status === '결재';
+  return `<p class="org">국공립 서신어린이집</p>
+  <table><tr><td class="h">수신자</td><td>내부결제</td></tr><tr><td class="h">제 목</td><td>${esc(d.title) || '<span style="color:#aaa">제목</span>'}</td></tr></table>
+  <div class="body">${esc(d.lead) || '<span style="color:#aaa">본문</span>'}${items.length ? '\n\n<div class="center">- 아 래 -</div>' + items.map((it, i) => `<div class="item">${GA[i]}. ${esc(it.k)}${it.k ? ' : ' : ''}${esc(it.v)}${!d.budget && i === items.length - 1 ? '. 끝.' : ''}</div>`).join('') : ''}${d.budget ? `<div class="item">${GA[items.length]}. 지출항목 : ${esc(d.budget)}. 끝.</div>` : ''}${d.attach ? `\n붙임 : ${esc(d.attach)}. 끝.` : ''}</div>
+  <div class="sign"><span>담 당<b>${esc(d.writer || (me && me.name) || '')}</b></span>${helpers ? `<span>협조자<b>${esc(helpers)}</b></span>` : ''}<span>원 장<b>이은혜</b>${approved ? '<span class="stamp">결재</span>' : ''}</span></div>
+  <div class="foot">시행 ${ymd(d.created || new Date().toISOString())} · 전북 전주시 완산구 감나무로 15</div>`;
+}
+
+// ── 쓰기 ──
+const PRESET = {
+  구입: { lead: '국공립 서신어린이집에서는 ○○을 위하여 아래와 같이 구입하고자 하오니 확인하여 주시기 바랍니다.', items: ['사 업 명', '구입사유', '구 입 처', '구입비용'] },
+  행사: { lead: '국공립 서신어린이집에서는 ○○을 위하여 아래와 같이 진행하고자 합니다.', items: ['행 사 명', '행사일시', '활동내용', '예상지출'] },
+  일반: { lead: '국공립 서신어린이집에서는 ', items: [] },
+};
+function itemRow(k = '', v = '') {
+  const div = document.createElement('div'); div.className = 'item-row';
+  div.innerHTML = `<input aria-label="항목 이름" maxlength="20"><input aria-label="항목 내용" maxlength="400"><button type="button" aria-label="이 항목 빼기">×</button>`;
+  div.children[0].value = k; div.children[1].value = v;
+  div.children[2].onclick = () => { div.remove(); preview(); };
+  return div;
+}
+function readForm() {
+  return {
+    kind: (document.querySelector('input[name=kind]:checked') || {}).value || '일반',
+    title: $('fTitle').value, lead: $('fLead').value, budget: $('fBudget').value, attach: $('fAttach').value,
+    items: [...$('items').children].map((r) => ({ k: r.children[0].value.trim(), v: r.children[1].value.trim() })),
+    helpers: [...$('helpers').querySelectorAll('input:checked')].map((c) => c.value),
+  };
+}
+function preview() { const d = readForm(); $('preview').innerHTML = paperHtml({ ...d, writer: editing ? editing.writer : me.name, created: editing ? editing.created : null }); }
+function fillForm(d) {
+  document.querySelectorAll('input[name=kind]').forEach((r) => { r.checked = r.value === d.kind; });
+  $('fTitle').value = d.title || ''; $('fLead').value = d.lead || ''; $('fBudget').value = d.budget || ''; $('fAttach').value = d.attach || '';
+  $('items').replaceChildren(...(d.items || []).map((it) => itemRow(it.k, it.v)));
+  $('helpers').replaceChildren(...staff.map((n) => { const l = document.createElement('label'); l.innerHTML = `<input type="checkbox" value="${esc(n)}">${esc(n)}`; l.firstChild.checked = (d.helpers || []).includes(n); return l; }));
+  if (!staff.length) $('helpers').innerHTML = '<span style="color:var(--soft);font-size:14px">계정이 있는 선생님이 생기면 고를 수 있어요.</span>';
+  preview();
+}
+$('newBtn').onclick = () => { editing = null; $('editTitle').textContent = '새 기안'; $('saveBtn').textContent = '원장님께 올리기'; show('edit'); fillForm({ kind: '구입', lead: PRESET.구입.lead, items: PRESET.구입.items.map((k) => ({ k, v: '' })) }); $('editMsg').textContent = ''; $('fTitle').focus(); };
+document.querySelectorAll('input[name=kind]').forEach((r) => r.addEventListener('change', () => {
+  const p = PRESET[r.value]; const cur = readForm();
+  const untouched = Object.values(PRESET).some((x) => x.lead === cur.lead) || !cur.lead.trim();
+  if (untouched) $('fLead').value = p.lead;
+  if (cur.items.every((it) => !it.v)) $('items').replaceChildren(...p.items.map((k) => itemRow(k, '')));
+  preview();
+}));
+$('addItem').onclick = () => { if ($('items').children.length < 12) { $('items').appendChild(itemRow()); $('items').lastChild.firstChild.focus(); } };
+$('editForm').addEventListener('input', preview);
+$('cancelEdit').onclick = () => (editing ? openDoc(editing.id) : renderList());
+$('draftBtn').onclick = async () => {
+  const msg = $('editMsg'); msg.className = 'msg';
+  try {
+    const j = await api('g.save', { id: editing ? editing.id : undefined, doc: readForm(), draft: true });
+    editing = j.doc; docs = (await api('g.list')).docs;
+    msg.className = 'msg ok'; msg.textContent = '저장했어요. 나만 볼 수 있어요. 다 쓰면 「원장님께 올리기」를 눌러 주세요.';
+  } catch (err) { msg.className = 'msg err'; msg.textContent = err.message; }
+};
+$('editForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const msg = $('editMsg'); msg.className = 'msg'; msg.textContent = '올리는 중…'; $('saveBtn').disabled = true;
+  try {
+    const d = readForm();
+    if (d.lead.includes('○○')) throw new Error('본문의 ○○을 채워 주세요.');
+    const j = await api('g.save', { id: editing ? editing.id : undefined, doc: d });
+    tab = me.role === '원장' ? 'wait' : 'mine';
+    await loadList(); openDoc(j.doc.id);
+    $('docMsg').className = 'msg ok'; $('docMsg').textContent = '원장님께 올렸어요.';
+  } catch (err) { msg.className = 'msg err'; msg.textContent = err.message; }
+  finally { $('saveBtn').disabled = false; }
+};
+
+// ── 보기·결재 ──
+function openDoc(id) {
+  const d = docs.find((x) => x.id === id); if (!d) return renderList();
+  show('doc'); $('docMsg').textContent = '';
+  $('docPaper').innerHTML = paperHtml(d);
+  $('docState').textContent = { 결재대기: '결재를 기다려요', 결재: '결재가 끝났어요', 반려: '반려됐어요', 작성중: '저장만 해 둔 글이에요' }[d.status] + (d.stored ? ' · 한글 파일로 저장됨' : '');
+  $('docMemo').hidden = !d.memo; $('docMemo').textContent = d.memo ? '원장님 한마디: ' + d.memo : '';
+  $('decideBox').hidden = !(me.role === '원장' && d.status === '결재대기'); $('dMemo').value = '';
+  $('ownerBox').hidden = !(d.writer === me.name && d.status !== '결재');
+  $('docLog').replaceChildren(...(d.log || []).map((l) => { const li = document.createElement('li'); li.textContent = `${short(l.at)} ${l.who} ${l.what}`; return li; }));
+  $('approveBtn').onclick = () => decide(d, true);
+  $('rejectBtn').onclick = () => decide(d, false);
+  $('editBtn').textContent = d.status === '작성중' ? '이어 쓰기' : '고쳐서 다시 올리기';
+  $('hwpBtn').hidden = !d.fileId;
+  $('hwpBtn').onclick = () => downloadHwp(d);
+  $('pdfBtn').onclick = () => savePdf(d.title);
+  $('editBtn').onclick = () => { editing = d; $('editTitle').textContent = d.status === '작성중' ? '이어 쓰기' : '고쳐서 다시 올리기'; $('saveBtn').textContent = d.status === '작성중' ? '원장님께 올리기' : '다시 올리기'; show('edit'); fillForm(d); $('editMsg').textContent = ''; };
+  $('delBtn').onclick = async () => { if (!confirm('이 기안을 지울까요? 되돌릴 수 없어요.')) return; try { await api('g.del', { id: d.id }); await loadList(); } catch (err) { $('docMsg').className = 'msg err'; $('docMsg').textContent = err.message; } };
+}
+async function decide(d, approve) {
+  const memo = $('dMemo').value.trim();
+  if (!approve && !memo) { $('docMsg').className = 'msg err'; $('docMsg').textContent = '반려할 때는 이유를 한마디 적어 주세요.'; $('dMemo').focus(); return; }
+  try { await api('g.decide', { id: d.id, approve, memo }); await loadList(); openDoc(d.id); $('docMsg').className = 'msg ok'; $('docMsg').textContent = approve ? '결재했어요. 원 컴퓨터가 한글 파일로 저장해요.' : '반려했어요.'; }
+  catch (err) { $('docMsg').className = 'msg err'; $('docMsg').textContent = err.message; }
+}
+$('backList').onclick = () => renderList();
+// 한글 파일 받기 (원 컴퓨터가 저장하며 올려 둔 것) / PDF로 저장
+async function downloadHwp(d) {
+  try {
+    const j = await api('file', { app: 'g', id: d.id });
+    const bin = atob(j.data), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([u8], { type: 'application/octet-stream' }));
+    const a = document.createElement('a'); a.href = url; a.download = j.name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  } catch (err) { $('docMsg').className = 'msg err'; $('docMsg').textContent = err.message; }
+}
+function savePdf(title) {
+  const t = document.title; document.title = title || t;
+  alert('인쇄 창이 열리면 프린터(대상)를 「PDF로 저장」으로 바꾸고 저장을 누르세요.');
+  window.print(); setTimeout(() => { document.title = t; }, 500);
+}
+
+// ── 원장님: 계정 ──
+async function loadUsers() {
+  const j = await api('user.list');
+  $('users').replaceChildren(...j.users.map((u) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${esc(u.name)}${u.role === '원장' ? ' (원장)' : [u.jum && '주임', u.mgr && '관리'].filter(Boolean).map((t) => ' (' + t + ')').join('')}</td><td style="color:var(--soft)">${u.ready ? '사용 중' : '코드 기다림'}</td><td style="text-align:right"></td>`;
+    if (u.role !== '원장') {
+      const c = document.createElement('button'); c.className = 'linkish'; c.type = 'button'; c.textContent = '새 코드';
+      c.onclick = async () => { if (!confirm(u.name + ' 선생님 비밀번호를 지우고 새 처음 코드를 만들까요?')) return; const r = await api('user.code', { name: u.name }); showCode(u.name, r.code); loadUsers(); };
+      const d = document.createElement('button'); d.className = 'linkish'; d.type = 'button'; d.textContent = '빼기'; d.style.marginLeft = '12px';
+      d.onclick = async () => { if (!confirm(u.name + ' 선생님 계정을 뺄까요?')) return; await api('user.del', { name: u.name }); loadUsers(); };
+      const m = document.createElement('label'); m.style.cssText = 'display:inline-flex;white-space:nowrap;gap:4px;align-items:center;margin:0 12px 0 0;font-size:15px';
+      m.innerHTML = `<input type="checkbox" ${u.mgr ? 'checked' : ''}> 관리자`;
+      m.querySelector('input').onchange = async (ev) => { try { await api('user.mgr', { name: u.name, on: ev.target.checked }); } catch (err) { ev.target.checked = !ev.target.checked; alert(err.message); } };
+      const j = document.createElement('label'); j.style.cssText = m.style.cssText;
+      j.innerHTML = `<input type="checkbox" ${u.jum ? 'checked' : ''}> 주임`;
+      j.querySelector('input').onchange = async (ev) => { try { await api('user.jum', { name: u.name, on: ev.target.checked }); loadUsers(); } catch (err) { ev.target.checked = !ev.target.checked; alert(err.message); } };
+      tr.lastChild.append(j, m, c, d);
+    }
+    return tr;
+  }));
+}
+function showCode(name, code) { const m = $('userMsg'); m.className = 'msg ok'; m.innerHTML = `${esc(name)} 선생님 처음 코드: <span class="code">${esc(code)}</span><br><small>지금만 보여요. 선생님께 직접 전해 주세요.</small>`; }
+$('addUser').onsubmit = async (e) => {
+  e.preventDefault(); const name = $('uName').value.trim();
+  try { const r = await api('user.add', { name }); $('uName').value = ''; showCode(name, r.code); loadUsers(); }
+  catch (err) { $('userMsg').className = 'msg err'; $('userMsg').textContent = err.message; }
+};
+$('chpw').onsubmit = async (e) => {
+  e.preventDefault();
+  try { const r = await api('chpw', { old: $('pOld').value, pw: $('pNew').value }); localStorage.setItem(TOKEN, r.token); $('pOld').value = $('pNew').value = ''; $('pwMsg').className = 'msg ok'; $('pwMsg').textContent = '바꿨어요.'; }
+  catch (err) { $('pwMsg').className = 'msg err'; $('pwMsg').textContent = err.message; }
+};
+
+// ── 시작 ──
+(async () => {
+  if (!localStorage.getItem(TOKEN)) return show('login');
+  try { me = (await api('me')).me; await enter(); } catch { show('login'); }
+})();
+</script>
+</body>
+</html>

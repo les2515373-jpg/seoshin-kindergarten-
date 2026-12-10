@@ -12,6 +12,22 @@
     {
       "source": "/eval",
       "destination": "/eval.html"
+    },
+    {
+      "source": "/nori",
+      "destination": "/nori.html"
+    },
+    {
+      "source": "/gyeol",
+      "destination": "/gyeol.html"
+    },
+    {
+      "source": "/sign",
+      "destination": "/sign.html"
+    },
+    {
+      "source": "/staff",
+      "destination": "/staff.html"
     }
   ]
 }
