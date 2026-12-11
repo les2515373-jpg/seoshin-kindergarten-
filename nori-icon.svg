@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 서신 놀이터 홈 화면 아이콘: 노란 바탕에 「서신」 글씨와 미끄럼틀. 가운데 80% 안에 그려서 안드로이드 둥근 아이콘에도 잘리지 않는다.
+       홈 화면용 PNG(nori-icon-180/192/512.png)는 이 그림을 주아체로 크롬에서 찍어 만든다 -->
+  <rect width="512" height="512" fill="#FFD21F"/>
+  <path d="M0 418 Q256 390 512 418 V512 H0 Z" fill="#A6EBC0"/>
+  <text x="256" y="196" text-anchor="middle" font-family="Jua, 'Malgun Gothic', sans-serif" font-size="132" fill="#3D2C2C" letter-spacing="4">서신</text>
+  <g transform="translate(70 150) scale(0.78)">
+    <g stroke="#2F7DE1" stroke-width="22" stroke-linecap="round">
+      <path d="M150 168 V398"/>
+      <path d="M214 168 V398"/>
+      <path d="M150 226 H214 M150 282 H214 M150 338 H214" stroke-width="18"/>
+    </g>
+    <rect x="134" y="146" width="128" height="32" rx="16" fill="#2F7DE1"/>
+    <path d="M244 166 C300 196 318 300 360 352 C376 372 396 382 420 384" fill="none" stroke="#FF5A4E" stroke-width="50" stroke-linecap="round"/>
+    <path d="M250 160 C306 192 324 294 366 346 C380 364 398 372 420 374" fill="none" stroke="#FF8A80" stroke-width="13" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -62,6 +62,11 @@ const PUBLIC = [
   'robots.txt',
   'sitemap.xml',
   'favicon.svg',
+  'nori-icon.svg',
+  'nori-icon-180.png',
+  'nori-icon-192.png',
+  'nori-icon-512.png',
+  'nori.webmanifest',
 
   // 놀이 전문성 페이지 (2026-12-07 원장님 승인)
   'play-philosophy.html',

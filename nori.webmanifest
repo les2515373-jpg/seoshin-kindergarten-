@@ -1,0 +1,15 @@
+{
+  "name": "서신 놀이터",
+  "short_name": "서신 놀이터",
+  "description": "서신어린이집 선생님 서류 도구",
+  "start_url": "/nori",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFD21F",
+  "theme_color": "#FFD21F",
+  "lang": "ko",
+  "icons": [
+    { "src": "/nori-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/nori-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
