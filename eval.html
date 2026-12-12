@@ -204,6 +204,9 @@ table.grid{border-collapse:collapse;font-size:13.5px;min-width:100%}
 .ours h4{margin-top:0!important;color:var(--ink)!important}
 .ours ul{margin:0;padding-left:18px}
 .ours small{font-size:12px;color:var(--sub)}
+.ours .good{background:var(--green-soft);border-left:4px solid var(--green);padding:6px 10px;margin:6px 0 8px;font-size:13.5px}
+.ours .good b{color:var(--green);font-size:13px}
+.ours .todo-h{display:block;font-size:13px;margin:2px 0}
 .qopen{display:inline-block;margin:6px 0 2px 34px;border:1.5px solid var(--blue);background:#fff;color:var(--blue);font-weight:700;font-size:13.5px;padding:5px 12px;border-radius:999px}
 .ours-more{margin:0 0 8px}
 .ours-more summary{font-size:13.5px;font-weight:700;color:var(--blue);padding:6px 0;cursor:pointer}
@@ -687,7 +690,7 @@ function vDocs() {
       var key = cl + '|' + d.id, r = ST.doc[key] || {}, au = ST.auto && ST.auto.items && ST.auto.items[key], st = docSt(key);
       h += '<div class="docrow"><span class="nm">' + esc(cl) + (st.auto ? '<span class="tag" style="margin-left:6px">자동 체크</span>' : '') + '</span>' + stButtons('doc', key, st.s, D_NAME, false).replace('class="st"', 'class="st' + (st.auto ? ' byauto' : '') + '"') +
         (au && au.text ? '<span class="auto ' + (au.ok ? 'ok' : 'no') + '">자동 확인: ' + esc(au.text) + '</span>' : '') +
-        (au && au.sum ? '<div class="ours" style="flex:1 1 100%;margin:4px 0 6px"><h4 style="font-size:13px;margin:0 0 2px">내용 점검 ' + esc((au.cat || '').slice(5).replace('-', '/')) + ' · ' + esc(au.sum) + '</h4>' + ul(au.tips || []) + '</div>' : '') + upBox(key) + '</div>';
+        (au && au.sum ? '<div class="ours" style="flex:1 1 100%;margin:4px 0 6px"><h4 style="font-size:13px;margin:0 0 2px">내용 점검 ' + esc((au.cat || '').slice(5).replace('-', '/')) + ' · ' + esc(au.sum) + '</h4>' + (au.good && au.good.length ? '<div class="good"><b>나아진 점</b>' + ul(au.good) + '</div>' : '') + (au.tips && au.tips.length ? (au.good && au.good.length ? '<b class="todo-h">더 손볼 곳</b>' : '') + ul(au.tips) : '') + '</div>' : '') + upBox(key) + '</div>';
     });
     h += '</div>';
   });
