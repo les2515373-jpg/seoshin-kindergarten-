@@ -61,6 +61,18 @@ header.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1
 .top-in{max-width:760px;margin:0 auto;padding:12px 16px 0}
 .top-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .top h1{font-size:22px}
+.boardb{border:1.5px solid var(--ink);background:#fff;font-size:13px;padding:3px 10px;border-radius:999px;margin-left:auto;margin-right:8px}
+.board{background:var(--bg,#fff);max-width:560px;width:100%;max-height:90vh;overflow:auto;border:2px solid var(--ink);border-radius:14px;padding:16px 16px 12px}
+.board h2{font-family:'Jua',sans-serif;font-size:21px;margin:0 0 2px}.board h3{font-size:14.5px;margin:14px 0 5px}
+.board .sub{font-size:13px;color:#555;margin:0}
+.board ul{margin:0;padding-left:18px;font-size:14px;line-height:1.55}.board li b{font-weight:700}
+.board .bg{background:var(--green-soft);border-left:4px solid var(--green);padding:8px 10px}
+.board table{border-collapse:collapse;width:100%;font-size:13.5px;text-align:center}.board th,.board td{padding:5px 2px;border-bottom:1px solid #ddd}
+.board th:first-child,.board td:first-child{text-align:left;white-space:nowrap}.board tr.me td{background:var(--yellow-soft);font-weight:700}
+.board td button{border:0;background:none;padding:2px 6px}.board .dot{display:inline-block;width:13px;height:13px;border-radius:50%}
+.board .lg{font-size:12.5px;color:#555;margin:6px 0 0}.board .lg .dot{width:10px;height:10px;margin:0 3px 0 8px}
+.board .close{display:block;width:100%;margin-top:14px;padding:10px;border:0;border-radius:10px;background:var(--ink);color:#fff;font-size:15px}
+@media print{#boardShade{display:none}}
 .dday{font-family:'Jua',sans-serif;font-size:18px;color:var(--red);white-space:nowrap}
 .prog{display:flex;align-items:center;gap:10px;margin:8px 0 6px;font-size:13px;color:var(--sub)}
 .meter{flex:1;height:8px;background:#EAE4D6;display:flex;overflow:hidden}
@@ -259,7 +271,7 @@ footer{margin-top:36px;font-size:12.5px;color:var(--gray);border-top:1px solid v
 <div id="app" class="hide">
   <header class="top">
     <div class="top-in">
-      <div class="top-row"><h1>서신 평가제 준비</h1><span class="dday" id="dday"></span></div>
+      <div class="top-row"><h1>서신 평가제 준비</h1><button class="boardb hide" id="boardBtn" type="button">서류 한눈판</button><span class="dday" id="dday"></span></div>
       <div class="prog"><div class="meter" id="meter"></div><span id="progText"></span></div>
       <nav class="tabs" id="tabs"></nav>
     </div>
@@ -361,11 +373,54 @@ function loadData() {
     throw new Error('no data');
   });
 }
+
+// --- 서류 한눈판(팝업): 나아진 것, 반별 꼭 챙길 것, 이번 주 할 일
+var BCOLS = [['weekly', '계획안'], ['journal', '일지'], ['childeval', '관찰·평가'], ['parent', '면담'], ['inter', '상호작용']];
+function boardData() { return ST && ST.auto && ST.auto.items && ST.auto.items._board; }
+function boardLines(arr) {
+  var mine = [], rest = [];
+  (arr || []).forEach(function (x) { (me !== '원장' && x.c && me.indexOf(x.c) >= 0 ? mine : rest).push(x); });
+  return '<ul>' + mine.concat(rest).map(function (x) { return '<li><b>' + esc(x.c || '') + '</b> ' + esc(x.t || '') + '</li>'; }).join('') + '</ul>';
+}
+function showBoard() {
+  var b = boardData(); if (!b) return;
+  var it = ST.auto.items, total = 0, clear = 0;
+  Object.keys(it).forEach(function (k) { if (k.charAt(0) !== '_' && it[k].sum) { var n = (it[k].tips || []).length; total += n; if (!n) clear++; } });
+  var rows = ST.set.classes.map(function (cl) {
+    return '<tr class="' + (cl === me ? 'me' : '') + '"><td>' + esc(cl.replace(/^만\d세 /, '')) + '</td>' + BCOLS.map(function (c) {
+      var a = it[cl + '|' + c[0]];
+      if (!a || !a.sum) return '<td><span class="dot s3" title="아직 안 읽음"></span></td>';
+      var n = (a.tips || []).length;
+      return '<td><button type="button" data-bk="' + esc(cl) + '" title="' + (n ? '꼭 챙길 것 ' + n + '개' : '꼭 챙길 것 없음') + '"><span class="dot ' + (n ? 's1' : 's0') + '"></span></button></td>';
+    }).join('') + '</tr>';
+  }).join('');
+  var diff = b.prev && typeof b.prev.total === 'number' ? b.prev.total - total : null;
+  var h = '<div class="board" role="dialog" aria-label="서류 한눈판"><h2>서류 한눈판</h2><p class="sub">' + esc(b.date || '') + ' 공유폴더 기준' + (me && me !== '원장' ? ' · 노란 줄이 우리 반' : '') + '</p>' +
+    (b.better && b.better.length ? '<h3>지난번보다 나아진 것 ' + b.better.length + '가지</h3><div class="bg">' + boardLines(b.better) + '</div>' : '') +
+    '<h3>꼭 챙길 것이 남은 곳</h3><table><tr><th></th>' + BCOLS.map(function (c) { return '<th>' + c[1] + '</th>'; }).join('') + '</tr>' + rows + '</table>' +
+    '<p class="lg"><span class="dot s0"></span>챙길 것 없음<span class="dot s1"></span>챙길 것 있음<span class="dot s3"></span>아직 안 읽음 · 동그라미를 누르면 그 반 서류로 가요</p>' +
+    '<p class="sub" style="margin-top:6px">꼭 챙길 것이 없는 서류 ' + clear + '개' + (diff !== null && diff > 0 ? ' · 챙길 것이 ' + esc(b.prev.date) + '보다 ' + diff + '개 줄었어요' : '') + '</p>' +
+    (b.week && b.week.length ? '<h3>이번 주에 할 일</h3>' + boardLines(b.week) : '') +
+    '<button class="close" type="button" data-bclose="1">확인했어요</button></div>';
+  var sh = document.getElementById('boardShade');
+  if (!sh) { sh = document.createElement('div'); sh.id = 'boardShade'; sh.className = 'shade'; document.body.appendChild(sh); }
+  sh.innerHTML = h; sh.classList.remove('hide');
+  sh.onclick = function (e) {
+    var k = e.target.closest('button[data-bk]');
+    if (e.target === sh || e.target.closest('[data-bclose]') || k) { sh.classList.add('hide'); LS.set('evalBoardSeen', b.date || ''); }
+    if (k) { tab = 'docs'; LS.set('evalTab', tab); renderTabs(); render(); var cl = k.dataset.bk; setTimeout(function () { var hs = document.querySelectorAll('#main h2, #main h3'); for (var i = 0; i < hs.length; i++) if (hs[i].textContent.indexOf(cl) >= 0) { hs[i].scrollIntoView(); window.scrollBy(0, -130); break; } }, 50); }
+  };
+}
+function boardInit() {
+  var b = boardData(), btn = $('#boardBtn'); if (!btn) return;
+  btn.classList.toggle('hide', !b); btn.onclick = showBoard;
+  if (b && LS.get('evalBoardSeen') !== (b.date || '')) showBoard();
+}
 function enter() {
   view = me === '원장' ? ST.set.classes[0] : me;
   applyAuto();
   $('#gate').classList.add('hide'); $('#app').classList.remove('hide');
-  renderTabs(); render();
+  renderTabs(); render(); boardInit();
   setInterval(function () { if (!document.hidden) pull(); }, 60000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) pull(); });
 }
