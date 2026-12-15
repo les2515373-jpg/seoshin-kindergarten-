@@ -64,6 +64,7 @@ header.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1
 .boardb{border:1.5px solid var(--ink);background:#fff;font-size:13px;padding:3px 10px;border-radius:999px;margin-left:auto;margin-right:8px}
 .board{background:var(--bg,#fff);max-width:640px;width:100%;max-height:90vh;overflow:auto;border:2px solid var(--ink);border-radius:14px;padding:16px 16px 12px}
 .board h2{font-family:'Jua',sans-serif;font-size:25px;margin:0 0 2px}.board h3{font-size:17.5px;margin:16px 0 6px}
+.board .bdate{color:var(--red);font-weight:700}
 .board .sub{font-size:15px;color:#555;margin:0}
 .board ul{margin:0;padding-left:20px;font-size:16.5px;line-height:1.6}.board li b{font-weight:700}
 .board .bg{background:var(--green-soft);border-left:4px solid var(--green);padding:8px 10px}
@@ -271,7 +272,7 @@ footer{margin-top:36px;font-size:12.5px;color:var(--gray);border-top:1px solid v
 <div id="app" class="hide">
   <header class="top">
     <div class="top-in">
-      <div class="top-row"><h1>서신 평가제 준비</h1><button class="boardb hide" id="boardBtn" type="button">서류 한눈판</button><span class="dday" id="dday"></span></div>
+      <div class="top-row"><h1>서신 평가제 준비</h1><button class="boardb hide" id="boardBtn" type="button">실시간 확인 판</button><span class="dday" id="dday"></span></div>
       <div class="prog"><div class="meter" id="meter"></div><span id="progText"></span></div>
       <nav class="tabs" id="tabs"></nav>
     </div>
@@ -395,7 +396,7 @@ function showBoard() {
     }).join('') + '</tr>';
   }).join('');
   var diff = b.prev && typeof b.prev.total === 'number' ? b.prev.total - total : null;
-  var h = '<div class="board" role="dialog" aria-label="서류 한눈판"><h2>서류 한눈판</h2><p class="sub">' + esc(b.date || '') + ' 공유폴더 기준' + (me && me !== '원장' ? ' · 노란 줄이 우리 반' : '') + '</p>' +
+  var h = '<div class="board" role="dialog" aria-label="서신어린이집 평가제 준비 실시간 확인 판"><h2>서신어린이집 평가제 준비 실시간 확인 판</h2><p class="sub"><b class="bdate">' + esc(b.date || '') + ' 공유폴더 기준</b>' + (me && me !== '원장' ? ' · 노란 줄이 우리 반' : '') + '</p>' +
     (b.better && b.better.length ? '<h3>지난번보다 나아진 것 ' + b.better.length + '가지</h3><div class="bg">' + boardLines(b.better) + '</div>' : '') +
     '<h3>꼭 챙길 것이 남은 곳</h3><table><tr><th></th>' + BCOLS.map(function (c) { return '<th>' + c[1] + '</th>'; }).join('') + '</tr>' + rows + '</table>' +
     '<p class="lg"><span class="dot s0"></span>챙길 것 없음<span class="dot s1"></span>챙길 것 있음<span class="dot s3"></span>아직 안 읽음 · 동그라미를 누르면 그 반 서류로 가요</p>' +
