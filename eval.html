@@ -690,7 +690,7 @@ function vDocs() {
       var key = cl + '|' + d.id, r = ST.doc[key] || {}, au = ST.auto && ST.auto.items && ST.auto.items[key], st = docSt(key);
       h += '<div class="docrow"><span class="nm">' + esc(cl) + (st.auto ? '<span class="tag" style="margin-left:6px">자동 체크</span>' : '') + '</span>' + stButtons('doc', key, st.s, D_NAME, false).replace('class="st"', 'class="st' + (st.auto ? ' byauto' : '') + '"') +
         (au && au.text ? '<span class="auto ' + (au.ok ? 'ok' : 'no') + '">자동 확인: ' + esc(au.text) + '</span>' : '') +
-        (au && au.sum ? '<div class="ours" style="flex:1 1 100%;margin:4px 0 6px"><h4 style="font-size:13px;margin:0 0 2px">내용 점검 ' + esc((au.cat || '').slice(5).replace('-', '/')) + ' · ' + esc(au.sum) + '</h4>' + (au.good && au.good.length ? '<div class="good"><b>나아진 점</b>' + ul(au.good) + '</div>' : '') + (au.tips && au.tips.length ? (au.good && au.good.length ? '<b class="todo-h">더 손볼 곳</b>' : '') + ul(au.tips) : '') + '</div>' : '') + upBox(key) + '</div>';
+        (au && au.sum ? '<div class="ours" style="flex:1 1 100%;margin:4px 0 6px"><h4 style="font-size:13px;margin:0 0 2px">내용 점검 ' + esc((au.cat || '').slice(5).replace('-', '/')) + ' · ' + esc(au.sum) + '</h4>' + (au.good && au.good.length ? '<div class="good"><b>잘하고 있어요</b>' + ul(au.good) + '</div>' : '') + (au.tips && au.tips.length ? '<b class="todo-h">꼭 챙길 것</b>' + ul(au.tips) : (au.good && au.good.length ? '<b class="todo-h">꼭 챙길 것은 없어요</b>' : '')) + '</div>' : '') + upBox(key) + '</div>';
     });
     h += '</div>';
   });
