@@ -1,7 +1,7 @@
 // 서신놀이 아카이브 데이터. 한 줄 = 날짜(YYMMDD)|게시물코드|종류(P놀이 L가정통신문 N소식)|제목|주제|재료
 // 7번째 칸 c = images/play/코드.jpg 표지(가로 160px)가 있음. 새 게시물은 맨 아래에 같은 형식으로 추가하고 updated 날짜를 바꾸면 됩니다.
 window.SEOSHIN_ARCHIVE = {
-updated: "2026-12-09",
+updated: "2026-12-17",
 posts: `
 211119|CWcWDEWBUhH|P|우리의 권리를 생각하는 놀이|me,friends||c
 211119|CWcX8H6Bpla|N|서신의 하루|||c
@@ -1220,5 +1220,10 @@ posts: `
 261207|DgoT3L-g1Dx|N|입학 예정 부모님께 보내는 모바일 안내서|||c
 261208|DgrVqdKO_U7|N|12년째 이어 온 서신 가정통신문 이야기|||c
 261209|Dgtr5TpIXF-|P|한글 펀치로 뚫어 만드는 내 단어|lang,hands|paper|c
+261210|DgwKjyaIbSE|P|한글 낚시와 한글 과자로 만드는 단어|lang,friends|food|c
+261211|DgylN6woeoi|P|망가진 책으로 만든 종이죽 키링|eco,hands|paper,recycle|c
+261212|Dg1WKyFIct4|L|2026년 12월 3주 가정통신문|||c
+261215|Dg89FRqIVow|P|어린이집 곳곳 숫자 찾기 탐험대|lang|ball|c
+261216|Dg_pVmNoYFy|P|시계 바늘과 친해지는 시간 놀이|lang,body||c
 `
 };
