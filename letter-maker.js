@@ -34,13 +34,14 @@
   // ── 목록 화면 ─────────────────────────────────────────
   function thumb(d, width = 150) {
     const k = width / d.w;
-    const box = document.createElement('div'); box.className = 'thumb';
+    const box = document.createElement('div'); box.className = 'thumb'; box.setAttribute('aria-hidden', 'true');
     box.style.width = width + 'px'; box.style.height = Math.round(d.h * k) + 'px';
     const n = node(d.html); if (n) { n.style.transform = `scale(${k})`; box.append(n); }
     return box;
   }
   function tcard(d) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'tcard';
+    b.setAttribute('aria-label', d.custom ? `새 틀 ${d.name}` : `${d.no}안 ${d.name}`);
     b.append(thumb(d));
     const nm = document.createElement('span'); nm.className = 'nm';
     nm.innerHTML = d.custom ? `<b>새 틀</b>${esc(d.name)}` : `<b>${d.no}안</b>${esc(d.name)}`;
@@ -225,7 +226,7 @@
   addEventListener('resize', () => { if (S.fitted && !$('stage').closest('[hidden]')) fit(); });
 
   // [ ] 칸 세기, 종이 밖으로 넘친 글 찾기
-  const BR = /\[[^\]\n]{0,200}\]/;
+  const BR = /\[[^\]\n]{0,1500}\]/;
   function check() {
     const r = root(); if (!r) return;
     let left = 0;
@@ -249,7 +250,7 @@
       if (bad) { el.classList.add('lm-over'); over++; }
     });
     $('overInfo').hidden = !over;
-    $('overInfo').textContent = over ? `글이 넘쳐 잘리는 칸이 ${over}곳 있어요 (빨간 테두리). 글을 줄여 주세요.` : '';
+    $('overInfo').textContent = over ? `글이 많아 종이 한 장에 다 들어가지 않아요. 밀리거나 잘린 칸 ${over}곳에 빨간 테두리를 했어요. 방금 늘린 글을 조금 줄여 주세요.` : '';
   }
   $('nextBtn').onclick = () => {
     const r = root(); const tw = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
