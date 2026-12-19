@@ -353,8 +353,8 @@
   $('pdfBtn').onclick = () => print(true);
   addEventListener('afterprint', () => $('printArea').replaceChildren());
 
-  // 시험 주소에서만: ?demo=1 이면 로그인 없이 이 기기 안에서만 저장하며 화면을 살펴본다 (운영 주소에서는 꺼짐)
-  if (/[?&]demo=1\b/.test(location.search) && location.hostname !== 'seoshin-kindergarten.vercel.app' && /\.vercel\.app$/.test(location.hostname)) {
+  // 시험 주소(브랜치 미리보기, main 제외)에서만: ?demo=1 이면 로그인 없이 이 기기 안에서만 저장하며 화면을 살펴본다 (운영 주소에서는 꺼짐)
+  if (/[?&]demo=1\b/.test(location.search) && /-git-(?!main-)[a-z0-9-]+\.vercel\.app$/.test(location.hostname)) {
     const mem = { items: [], docs: {}, tpls: [] };
     Nori.api = async (a, b = {}) => {
       if (a === 'me') return { me: { name: '시험', role: '원장', apps: [] } };
