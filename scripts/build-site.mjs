@@ -48,6 +48,11 @@ const PUBLIC = [
   'nori-kit.css',
   'nori-kit.js',
   'nori-back.js',
+  // 가정통신문 만들기 (2026-12-19): 틀 목록과 화면, 인쇄용 글꼴
+  'letter-maker.html',
+  'letter-maker.js',
+  'letter-designs.js',
+  { dir: 'fonts' },
 
   // 원내용 도구 모음
   { dir: 'tools' },

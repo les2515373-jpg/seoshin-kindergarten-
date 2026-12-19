@@ -213,6 +213,7 @@
   .guide small { color: #7A6A3A; }
   .guide .boss { margin-top: 12px; background: #fff; border-radius: 14px; padding: 10px 14px; }
   .go { background: var(--cobalt); color: #fff; border: 0; box-shadow: 0 4px 0 #1F59A8; }
+  #sh-go2 { background: var(--tomato); box-shadow: 0 4px 0 #C8352B; }
   .close { background: transparent; border: 2px solid #D8CBB8; color: var(--ink); }
 </style>
 </head>
@@ -240,6 +241,7 @@
       <tr><td>회의록, 안내문에 서명해 달래요</td><td>타이어 <a href="/sign">서명 확인서</a><br><small>휴대폰에서 손가락으로 서명해요</small></td></tr>
       <tr><td>연수, 보수교육을 다녀왔어요</td><td>링 사다리 <a href="/staff">채용·연수대장</a><br><small>교육보고서도 여기서 써요</small></td></tr>
       <tr><td>안전교육, 소방훈련, 행사·지역 기록을 써요</td><td>농구대 <a href="/report">활동보고</a><br><small>어디서나 열려요</small></td></tr>
+      <tr><td>가정통신문, 부모교육자료를 만들어 인쇄해요</td><td>미끄럼틀 <a href="/letter-maker">가정통신문 만들기</a><br><small>틀을 골라 글만 고쳐요</small></td></tr>
       <tr><td>보육일지, 관찰일지, 회의록을 써요</td><td>모래놀이터 <b>운영문서</b><br><small>아이 이름이 들어가서 원 와이파이에서만 열려요</small></td></tr>
       <tr><td>평가 지표를 점검해요</td><td>정글짐 <a href="/eval">평가제 준비</a></td></tr>
       <tr><td>쓰다가 불편하거나 있었으면 하는 게 있어요</td><td><a href="#mail">우체통</a>에 적어 주세요<br><small>고치면 알림판에 「고쳤어요」가 붙어요</small></td></tr>
@@ -524,6 +526,7 @@
     <p class="where" id="sh-where"></p>
     <div class="row">
       <button class="close" type="button" id="sh-close">닫기</button>
+      <a class="go" id="sh-go2" href="#" hidden>열기</a>
       <a class="go" id="sh-go" href="#">열기</a>
     </div>
   </div>
@@ -546,8 +549,10 @@ const SPOTS = {
             where: '어디서나 열려요. 놀이터 계정(이름과 비밀번호)으로 들어가요.' },
   eval:   { kind: '정글짐', title: '평가제 준비', url: '/eval', what: '평가 지표를 한 칸씩 오르며 점검해요.',
             list: ['지표별 점검과 반별 서류 확인', '면담 연습과 서신 예시', '자체점검 보고서'], where: '어디서나 열려요. 놀이터 계정으로 들어가요.' },
-  letters:{ kind: '미끄럼틀', title: '가정통신문', url: '/letters.html?from=nori', what: '지금까지 나간 가정통신문을 달마다 찾아봐요.',
-            list: ['월별·주제별 찾기', '크게 보기'], where: '어디서나 열려요.' },
+  letters:{ kind: '미끄럼틀', title: '가정통신문', url: '/letters.html?from=nori', what: '지금까지 나간 가정통신문을 찾아보고, 새 통신문과 부모교육자료를 틀을 골라 만들어요.',
+            list: ['월별·주제별 찾기', '틀 57가지 중에 골라 글 고치기 (부모교육자료 포함)', '저장해 두고 A4 인쇄·PDF'],
+            where: '어디서나 열려요. 만들기는 놀이터 계정으로 들어가요.',
+            url2: '/letter-maker', title2: '가정통신문 만들기' },
   talk:   { kind: '그네', title: '교사 면담', url: '/teacher-talk.html', what: '2027년을 준비하는 면담 글을 미리 적어 보내요.',
             list: ['선생님 휴대폰에서 잠근 채 보내기', '원장님만 열어 보기'], where: '어디서나 열려요.' },
   docs:   { kind: '모래놀이터', title: '운영문서', url: 'http://192.168.219.171:8080', inside: true,
@@ -712,6 +717,8 @@ document.querySelectorAll('.spot').forEach((a) => {
     const go = $('sh-go');
     go.hidden = !s.url;
     if (s.url) { go.href = s.url; go.textContent = s.title + ' 열기'; }
+    const go2 = $('sh-go2'); go2.hidden = !s.url2;
+    if (s.url2) { go2.href = s.url2; go2.textContent = s.title2; }
     sheet.showModal();
   });
 });

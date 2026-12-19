@@ -25,6 +25,20 @@ const RPLAN = 'nori/safety-plan.json';
 const R_KINDS = ['안전', '소방', '행사', '지역'];
 const BOOK = 'nori/staffbook.json';
 const CAL = 'nori/calendar.json';   // 정해진 서류 달력 (2026-12-10)
+const LETTER = 'nori/letter/';            // 가정통신문 만들기: 선생님이 쓴 통신문 한 장씩 (2026-12-19)
+const LINDEX = 'nori/letter-index.json';  // 그 목록 (본문 없이 제목·틀·쓴 사람만)
+const LTPL = 'nori/letter-tpls.json';     // 원장님이 화면에서 올린 새 틀
+const MAX_LETTER = 3000, MAX_TPL = 40, MAX_HTML = 200000;
+// 종이 한 장 HTML만 받는다: 스크립트, 다른 주소로 나가는 것, 입력칸은 막는다
+function safeHtml(v) {
+  const h = String(v == null ? '' : v);
+  if (h.length < 20 || h.length > MAX_HTML) return null;
+  if (!/^\s*<div[\s>]/i.test(h)) return null;
+  if (/<\s*\/?\s*(script|iframe|frame|object|embed|link|meta|base|form|input|textarea|button|select|style|template|audio|video|source)\b/i.test(h)) return null;
+  if (/\son[a-z]+\s*=/i.test(h) || /javascript:|vbscript:|expression\s*\(/i.test(h)) return null;
+  if (/url\(\s*['"]?(?!data:)/i.test(h) || /\s(src|href|srcset|xlink:href)\s*=\s*['"]?(?!data:|#)/i.test(h)) return null;
+  return h;
+}
 
 // ── 정해진 서류 달력: 매월/반기/매년 정해진 날까지 할 서류 ──
 // 원장님이 고치기 전 처음 목록은 원에서 이미 매달 하고 있는 것만 넣는다(법 조항을 지어내지 않는다).
@@ -350,6 +364,62 @@ module.exports = async (req, res) => {
         await writeJson(CAL, c); return view();
       }
       if (a === 'cal.del') { c.items = c.items.filter((x) => x.id !== str(b.id, 20)); await writeJson(CAL, c); return view(); }
+      return no(400, 'unknown');
+    }
+    // 가정통신문 만들기: 교직원 누구나 쓰고 보고, 쓴 사람과 원장님·관리자가 고치고 지운다. 틀 올리기는 원장님·관리자만.
+    if (a.startsWith('l.')) {
+      const boss = me.role === '원장' || !!me.mgr;
+      const idx = async () => (await readJson(LINDEX)) || { list: [] };
+      const tpls = async () => (await readJson(LTPL)) || { list: [] };
+      if (a === 'l.list') {
+        const [i, t] = await Promise.all([idx(), tpls()]);
+        return ok({ items: i.list.slice().sort((x, y) => (x.updated < y.updated ? 1 : -1)), tpls: t.list, boss });
+      }
+      if (a === 'l.get') {
+        const id = str(b.id, 40); const d = RE_ID.test(id) ? await readJson(LETTER + id + '.json') : null;
+        if (!d) return no(404, '통신문을 찾지 못했어요.');
+        return ok({ doc: d, mine: d.writer === me.name || boss });
+      }
+      if (a === 'l.save') {
+        const html = safeHtml(b.html); if (!html) return no(400, '저장할 수 없는 내용이 들어 있어요. 화면을 새로 고친 뒤 다시 해 주세요.');
+        const title = str(b.title, 60) || '제목 없는 통신문';
+        const design = str(b.design, 40); if (!/^[A-Za-z0-9_-]{1,40}$/.test(design)) return no(400, '틀을 다시 골라 주세요.');
+        const i = await idx(); const now = new Date().toISOString();
+        let id = b.copy ? '' : str(b.id, 40), d = null;
+        if (id) {
+          if (!RE_ID.test(id)) return no(400, 'bad id');
+          d = await readJson(LETTER + id + '.json');
+          if (d && d.writer !== me.name && !boss) return no(403, '쓴 선생님과 원장님만 고칠 수 있어요. 「다른 이름으로 저장」을 눌러 주세요.');
+        }
+        if (!d) { if (i.list.length >= MAX_LETTER) return no(507, '저장 칸이 가득 찼어요. 지난 통신문을 지워 주세요.'); id = newId(); d = { id, writer: me.name, created: now }; }
+        Object.assign(d, { title, design, kind: b.kind === 'edu' ? 'edu' : 'letter', w: Math.round(Number(b.w)) || 794, h: Math.round(Number(b.h)) || 1123, html, updated: now, by: me.name });
+        await writeJson(LETTER + id + '.json', d);
+        i.list = i.list.filter((x) => x.id !== id);
+        i.list.push({ id, title, design, kind: d.kind, writer: d.writer, updated: now, by: me.name });
+        await writeJson(LINDEX, i);
+        return ok({ id, updated: now });
+      }
+      if (a === 'l.del') {
+        const id = str(b.id, 40); if (!RE_ID.test(id)) return no(400, 'bad id');
+        const d = await readJson(LETTER + id + '.json');
+        if (d && d.writer !== me.name && !boss) return no(403, '쓴 선생님과 원장님만 지울 수 있어요.');
+        if (d) await delJson(LETTER + id + '.json');
+        const i = await idx(); i.list = i.list.filter((x) => x.id !== id); await writeJson(LINDEX, i);
+        return ok();
+      }
+      if (a === 'l.tpl.add' || a === 'l.tpl.del') {
+        if (!boss) return no(403, '새 틀은 원장님과 관리자 선생님만 올릴 수 있어요.');
+        const t = await tpls();
+        if (a === 'l.tpl.del') { t.list = t.list.filter((x) => x.id !== str(b.id, 40)); await writeJson(LTPL, t); return ok({ tpls: t.list }); }
+        const html = safeHtml(b.html); if (!html) return no(400, '이 파일은 틀로 쓸 수 없어요. 캔버스에서 받은 디자인 파일(.html)인지 확인해 주세요.');
+        const name = str(b.name, 40); if (name.length < 2) return no(400, '틀 이름을 적어 주세요.');
+        if (t.list.length >= MAX_TPL) return no(400, '올린 틀이 너무 많아요. 안 쓰는 틀을 지워 주세요.');
+        const n = (v, lo, hi) => { const x = Math.round(Number(v)); return x >= lo && x <= hi ? x : 0; };
+        const w = n(b.w, 200, 2000), h = n(b.h, 200, 3000); if (!w || !h) return no(400, '종이 크기를 읽지 못했어요.');
+        t.list.push({ id: 'T' + newId().replace('-', ''), name, kind: b.kind === 'edu' ? 'edu' : 'letter', w, h, html, by: me.name, at: new Date().toISOString() });
+        await writeJson(LTPL, t);
+        return ok({ tpls: t.list });
+      }
       return no(400, 'unknown');
     }
     if (a === 'staff') {                    // 협조자 고르기용 이름 목록
