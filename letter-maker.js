@@ -352,6 +352,23 @@
   $('pdfBtn').onclick = () => print(true);
   addEventListener('afterprint', () => $('printArea').replaceChildren());
 
+  // 시험 주소에서만: ?demo=1 이면 로그인 없이 이 기기 안에서만 저장하며 화면을 살펴본다 (운영 주소에서는 꺼짐)
+  if (/[?&]demo=1\b/.test(location.search) && location.hostname !== 'seoshin-kindergarten.vercel.app' && /\.vercel\.app$/.test(location.hostname)) {
+    const mem = { items: [], docs: {}, tpls: [] };
+    Nori.api = async (a, b = {}) => {
+      if (a === 'me') return { me: { name: '시험', role: '원장', apps: [] } };
+      if (a === 'l.list') return { items: mem.items, tpls: mem.tpls, boss: true };
+      if (a === 'l.get') return { doc: mem.docs[b.id], mine: true };
+      if (a === 'l.save') { const id = (!b.copy && b.id) || String(Date.now()); const now = new Date().toISOString();
+        mem.docs[id] = { ...b, id, writer: '시험', updated: now }; mem.items = mem.items.filter((x) => x.id !== id).concat({ id, title: b.title, design: b.design, kind: b.kind, writer: '시험', updated: now }); return { id, updated: now }; }
+      if (a === 'l.del') { mem.items = mem.items.filter((x) => x.id !== b.id); return {}; }
+      if (a === 'l.tpl.add') { mem.tpls.push({ id: 'T' + Date.now(), ...b }); return { tpls: mem.tpls }; }
+      if (a === 'l.tpl.del') { mem.tpls = mem.tpls.filter((x) => x.id !== b.id); return { tpls: mem.tpls }; }
+      return {};
+    };
+    localStorage.setItem('nori.token', 'demo');
+  }
+
   // 시작
   Nori.start({
     app: 'all', name: '가정통신문 만들기', wide: ['home', 'edit'],
