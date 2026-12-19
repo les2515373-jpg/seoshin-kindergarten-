@@ -11,7 +11,7 @@
   // ── 틀 ───────────────────────────────────────────────
   const allTpls = () => BUILT.concat(S.tpls.map((t) => ({ ...t, custom: true, edu: t.kind === 'edu' })));
   const findTpl = (id) => allTpls().find((d) => d.id === id) || null;
-  const tplLabel = (d) => d ? (d.custom ? d.name : `${d.no}안 ${d.name}`) : '지워진 틀';
+  const tplLabel = (d) => d ? (d.custom ? d.name : `${d.label} ${d.name}`) : '지워진 틀';
 
   // 받은 HTML을 한 번 더 걸러 낸다 (서버도 거르지만, 화면에 넣기 전에 한 번 더)
   const BAD = 'script,iframe,frame,object,embed,link,meta,base,form,input,textarea,button,select,style,template,audio,video,source';
@@ -41,10 +41,10 @@
   }
   function tcard(d) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'tcard';
-    b.setAttribute('aria-label', d.custom ? `새 틀 ${d.name}` : `${d.no}안 ${d.name}`);
+    b.setAttribute('aria-label', d.custom ? `새 틀 ${d.name}` : `${d.label} ${d.name}`);
     b.append(thumb(d));
     const nm = document.createElement('span'); nm.className = 'nm';
-    nm.innerHTML = d.custom ? `<b>새 틀</b>${esc(d.name)}` : `<b>${d.no}안</b>${esc(d.name)}`;
+    nm.innerHTML = `<b>${esc(d.custom ? '새 틀' : d.label)}</b>${esc(d.name)}`;
     b.append(nm);
     b.onclick = () => openNew(d);
     if (d.custom && S.boss) {
@@ -71,12 +71,12 @@
     const pane = $('pane'); pane.replaceChildren();
     if (S.tab === 'saved') return savedList(pane);
     const edu = S.tab === 'edu';
-    const mine = BUILT.filter((d) => edu ? d.edu : (!d.edu || d.no === 14));
-    const groups = [...new Set(mine.map((d) => d.group))];
-    for (const g of groups) {
-      const h = document.createElement('h3'); h.className = 'grp'; h.textContent = GROUPS[g] || ''; pane.append(h);
+    const mine = BUILT.filter((d) => d.both || (edu ? d.edu : !d.edu));
+    for (const g of GROUPS) {
+      const list = mine.filter((d) => d.page === g.key); if (!list.length) continue;
+      const h = document.createElement('h3'); h.className = 'grp'; h.textContent = g.title; pane.append(h);
       const gal = document.createElement('div'); gal.className = 'gal';
-      gal.append(...mine.filter((d) => d.group === g).map(tcard)); pane.append(gal);
+      gal.append(...list.map(tcard)); pane.append(gal);
     }
     const custom = S.tpls.filter((t) => (t.kind === 'edu') === edu).map((t) => ({ ...t, custom: true }));
     if (custom.length) {
