@@ -36,7 +36,7 @@ function safeHtml(v) {
   if (!/^\s*<div[\s>]/i.test(h)) return null;
   if (/<\s*\/?\s*(script|iframe|frame|object|embed|link|meta|base|form|input|textarea|button|select|style|template|audio|video|source)\b/i.test(h)) return null;
   if (/\son[a-z]+\s*=/i.test(h) || /javascript:|vbscript:|expression\s*\(/i.test(h)) return null;
-  if (/url\(\s*['"]?(?!data:)/i.test(h) || /\s(src|href|srcset|xlink:href)\s*=\s*['"]?(?!data:|#)/i.test(h)) return null;
+  if (/url\(\s*['"]?(?!data:|#)/i.test(h) || /\s(src|href|srcset|xlink:href)\s*=\s*['"]?(?!data:|#)/i.test(h)) return null;
   return h;
 }
 
