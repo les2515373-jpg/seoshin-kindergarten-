@@ -343,7 +343,7 @@
       await Promise.all(['400', '600', '700'].map((w) => document.fonts.load(`${w} 16px Pretendard`, text))
         .concat([document.fonts.load('16px "Nanum Pen Script"', text), document.fonts.load('italic 600 16px "Playfair Display"', text)])
         // 9차부터 쓰는 글꼴: 종이에 실제로 쓰인 것만 기다린다
-        .concat(['16px "Black Han Sans"', '16px "Do Hyeon"', '700 16px "Nanum Gothic Coding"', '700 16px "Noto Serif KR"', '900 16px "Noto Serif KR"', '700 16px "Gowun Batang"', '16px "Jua"']
+        .concat(['16px "Black Han Sans"', '16px "Do Hyeon"', '700 16px "Nanum Gothic Coding"', '700 16px "Noto Serif KR"', '900 16px "Noto Serif KR"', '700 16px "Gowun Batang"', '700 16px "Gaegu"', '16px "Jua"']
           .filter((f) => c.innerHTML.includes(f.match(/"([^"]+)"/)[1])).map((f) => document.fonts.load(f, text))));
       await document.fonts.ready;
     } catch {}
