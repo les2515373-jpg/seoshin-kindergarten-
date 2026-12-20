@@ -74,6 +74,18 @@ header.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1
 .board .lg{font-size:14.5px;color:#555;margin:8px 0 0}.board .lg .dot{width:12px;height:12px;margin:0 3px 0 8px}
 .board .close{display:block;width:100%;margin-top:14px;padding:10px;border:0;border-radius:10px;background:var(--ink);color:#fff;font-size:17px}
 @media print{#boardShade{display:none}}
+.fl-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px;margin:10px 0 4px}
+.fl-sum button{border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:7px 6px;font-size:14px;text-align:center}
+.fl-sum button.on{border-color:var(--ink);background:var(--yellow-soft);font-weight:700}
+.fl-sum small{display:block;font-size:12.5px;color:#555;font-weight:400}.fl-sum .full small{color:var(--green);font-weight:700}
+.fl-g{border:1.5px solid var(--line);background:#fff;border-radius:8px;margin:10px 0;padding:4px 12px 8px;break-inside:avoid}
+.fl-g h3{font-size:16.5px;margin:9px 0 4px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.fl-g h3 small{font-size:13px;font-weight:500;color:#555;white-space:nowrap}.fl-g h3 small.full{color:var(--green);font-weight:700}
+.fl-i{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid #eee;font-size:15.5px;line-height:1.45;cursor:pointer}
+.fl-i input{width:22px;height:22px;flex:0 0 auto;margin-top:1px;accent-color:var(--green)}
+.fl-i.on span{color:#777}.fl-i em{font-style:normal;font-size:12px;color:#888;margin-left:6px;white-space:nowrap}
+.fl-h{font-family:'Jua',sans-serif;font-size:19px;margin:18px 0 0}
+@media print{.fl-sum{display:none}.fl-i{padding:4px 0;font-size:12.5px}.fl-i input{width:14px;height:14px}.fl-g{margin:6px 0;padding:2px 8px 4px}.fl-i em{display:none}}
 .dday{font-family:'Jua',sans-serif;font-size:18px;color:var(--red);white-space:nowrap}
 .prog{display:flex;align-items:center;gap:10px;margin:8px 0 6px;font-size:13px;color:var(--sub)}
 .meter{flex:1;height:8px;background:#EAE4D6;display:flex;overflow:hidden}
@@ -417,6 +429,118 @@ function boardInit() {
   btn.classList.toggle('hide', !b); btn.onclick = showBoard;
   if (b && LS.get('evalBoardSeen') !== (b.date || '')) showBoard();
 }
+
+// --- 현장 체크: 청결·안전을 교실과 원 전체로 나눠 직접 둘러보며 체크한다(평가 매뉴얼 6영역 기준).
+//     저장은 서류 칸(doc)과 같은 길을 쓴다. 키는 '반|k글자글자', s:0 이면 체크됨.
+var FIELD = [
+  { sc: 'C', t: '교실 청결', ref: '6-1-1', i: [
+    ['kaa', '아침과 낮잠 뒤에 창문을 열어 환기한다'],
+    ['kab', '바닥, 교구장, 놀잇감에 먼지나 얼룩이 없다'],
+    ['kac', '입에 넣은 놀잇감은 따로 바구니에 모아 매일 씻는다', '만[12]세'],
+    ['kad', '아이마다 자기 요, 이불, 베개를 쓰고 누구 것인지 표시가 있다'],
+    ['kae', '침구를 주기적으로 가정에 보내 세탁하도록 안내한다'],
+    ['kaf', '놀이 매트를 침구로 쓰지 않는다'] ] },
+  { sc: 'C', t: '교실 안전', ref: '6-3-1, 6-3-2', i: [
+    ['kba', '책상, 의자, 교구장에 부서진 곳이 없다'],
+    ['kbb', '날카로운 모서리에 보호대가 붙어 있다'],
+    ['kbc', '놀잇감에 깨지거나 날카로운 곳이 없다'],
+    ['kbd', '지름 3.5cm보다 작은 물건이 아이 손 닿는 곳에 없다', '만1세'],
+    ['kbe', '어른 가위, 칼, 송곳, 접착제, 스프레이, 약은 손 닿지 않는 곳이나 잠금장치 안에 있다'],
+    ['kbf', '전기 포트, 밥솥이 아이 손 닿는 곳에 없다'],
+    ['kbg', '교실 화재감지기에 전원 불이 켜져 있다'] ] },
+  { sc: 'C', t: '급식과 간식', ref: '6-2-1, 6-2-3', i: [
+    ['kca', '먹기 전과 먹은 뒤에 깨끗한 행주로 책상을 닦는다'],
+    ['kcb', '배식하는 어른은 먼저 손을 씻는다'],
+    ['kcc', '아이마다 자기 식기를 쓴다'],
+    ['kcd', '음식마다 집게와 가위를 따로 쓴다'],
+    ['kce', '아이가 스스로 마실 수 있는 물과 컵이 교실이나 복도에 있다'],
+    ['kcf', '교실에 둔 먹을거리(선생님 개인 것 포함)에 유통기한 지난 것이 없다'] ] },
+  { sc: 'C', t: '화장실', ref: '6-1-2', i: [
+    ['kda', '변기, 세면대, 휴지통, 수건이 깨끗하다'],
+    ['kdb', '변기는 쓸 때마다 바로 물을 내린다'],
+    ['kdc', '화장실 세제는 잠금장치 안에 있다'],
+    ['kdd', '이동식 변기는 쓸 때마다 비우고 씻는다', '만[12]세'],
+    ['kde', '기저귀는 정해진 자리에서 갈고, 갈기 전후에 갈이대를 닦는다', '만[12]세'],
+    ['kdf', '쓴 기저귀와 물휴지는 뚜껑 있는 쓰레기통에 버리고 자주 비운다', '만[12]세'] ] },
+  { sc: 'C', t: '아이를 안전하게 보호하기', ref: '6-4-1, 6-4-2', i: [
+    ['kea', '장소를 옮길 때마다 아이 수를 센다'],
+    ['keb', '자리를 비울 때는 다른 선생님과 바꾼 뒤에 나간다'],
+    ['kec', '등원과 하원 때 원의 인계 지침대로 확인한다'],
+    ['ked', '약은 보호자 요청을 확인한 뒤 먹이고 알림장으로 알린다'],
+    ['kee', '불이 나면 우리 반 아이를 누가 데리고 나가는지 말할 수 있다'],
+    ['kef', '소화기와 비상구가 어디 있는지, 소화기를 어떻게 쓰는지 말할 수 있다'],
+    ['keg', '아이가 아프거나 다쳤을 때 어떻게 하는지 말할 수 있다'],
+    ['keh', '학대가 의심될 때 어떻게 하는지 말할 수 있다'] ] },
+  { sc: 'A', t: '현관, 복도, 함께 쓰는 곳', ref: '6-1-2, 6-3-1', i: [
+    ['kfa', '대문과 현관문의 여닫는 장치가 잘 작동한다'],
+    ['kfb', '2층 이상의 낮은 창문(바닥에서 120cm 이하)에 보호대가 있다'],
+    ['kfc', '유희실, 강당, 식당과 그곳의 놀잇감, 보관함이 깨끗하다'],
+    ['kfd', '원장실, 교사실, 자료실은 아이가 들어가지 못하게 잠금장치가 있다'],
+    ['kfe', '조리실과 보일러실 문이 닫혀 있다'],
+    ['kff', '실외기, 쌓아 둔 물건, 부서진 가구가 아이 다니는 곳에 없다'] ] },
+  { sc: 'A', t: '바깥놀이터', ref: '6-1-2, 6-3-2', i: [
+    ['kga', '출입구, 놀이터, 화단이 깨끗하다'],
+    ['kgb', '놀이기구에 녹슨 곳이나 부서진 곳이 없다'],
+    ['kgc', '바깥 놀잇감과 보관함이 깨끗하다'] ] },
+  { sc: 'A', t: '비상 시설', ref: '6-3-3', i: [
+    ['kha', '방마다 화재감지기 전원이 켜져 있다'],
+    ['khb', '가스누설경보기 전원이 켜져 있다'],
+    ['khc', '층마다 분말 소화기가 있다'],
+    ['khd', '소화기마다 안전핀이 꽂혀 있고 압력 바늘이 정상 범위에 있다'],
+    ['khe', '피난구 유도등이 모두 켜진다'],
+    ['khf', '비상구가 안에서 쉽게 열린다'],
+    ['khg', '비상구와 비상계단에 쌓아 둔 물건이 없다'] ] },
+  { sc: 'A', t: '조리실', ref: '6-2-1, 6-2-2, 6-2-3', i: [
+    ['kia', '조리실이 깨끗하고 일이 끝나면 바닥이 말라 있다'],
+    ['kib', '창문과 바깥문의 방충망이 찢어진 곳 없이 깨끗하다'],
+    ['kic', '개수대, 조리대, 가스레인지, 수납장, 밥솥에 찌든 때가 없다'],
+    ['kid', '조리 도구, 행주, 컵은 쓴 뒤에 씻고 소독한다'],
+    ['kie', '도마와 칼을 육류, 어패류, 채소용으로 나눠 쓴다'],
+    ['kif', '조리할 때(데울 때도) 앞치마, 머릿수건, 전용 신발을 갖춘다'],
+    ['kig', '조리된 음식을 맨손으로 만지지 않고, 맛볼 때는 따로 숟가락을 쓴다'],
+    ['kih', '냉장고, 냉동고, 김치냉장고 안이 깨끗하다'],
+    ['kii', '원 안의 모든 식품(선생님 개인 것 포함)에 유통기한 지난 것이 없다'],
+    ['kij', '식자재는 밀봉해서 실온, 냉장, 냉동에 맞게 보관한다'] ] }
+];
+var fview = null;
+function fieldItems(g, cl) { return g.i.filter(function (x) { return !x[2] || new RegExp(x[2]).test(cl); }); }
+function fieldCount(sc, cl) {
+  var n = 0, d = 0;
+  FIELD.forEach(function (g) { if (g.sc !== sc) return; fieldItems(g, cl).forEach(function (x) { n++; if ((ST.doc[cl + '|' + x[0]] || {}).s === 0) d++; }); });
+  return [d, n];
+}
+function vField() {
+  if (!fview || ST.set.classes.indexOf(fview) < 0) fview = me !== '원장' && ST.set.classes.indexOf(me) >= 0 ? me : view;
+  var short = function (c) { return c.replace(/^만\d세 /, ''); };
+  var group = function (g, cl) {
+    var its = fieldItems(g, cl), d = its.filter(function (x) { return (ST.doc[cl + '|' + x[0]] || {}).s === 0; }).length;
+    return '<section class="fl-g"><h3>' + esc(g.t) + '<small class="' + (d === its.length ? 'full' : '') + '">' + (d === its.length ? '다 했어요' : d + ' / ' + its.length) + '</small></h3>' +
+      its.map(function (x) {
+        var r = ST.doc[cl + '|' + x[0]] || {}, on = r.s === 0;
+        return '<label class="fl-i' + (on ? ' on' : '') + '"><input type="checkbox" data-fk="' + esc(cl + '|' + x[0]) + '"' + (on ? ' checked' : '') + '><span>' + esc(x[1]) +
+          (on && r.at ? '<em>' + esc(r.at.slice(5, 10).replace('-', '/')) + (r.by ? ' ' + esc(short(r.by)) : '') + '</em>' : '') + '</span></label>';
+      }).join('') + '</section>';
+  };
+  var a = fieldCount('A', ALL);
+  var h = '<p class="note">교실과 원을 직접 둘러보며 체크하는 곳이에요. 평가 매뉴얼 「건강 및 안전」 기준에서 꼭 보는 것만 뽑았습니다. 누르면 바로 저장되고 다른 선생님 화면에도 보여요.</p>' +
+    '<div class="fl-sum">' + ST.set.classes.map(function (cl) { var c = fieldCount('C', cl); return '<button type="button" data-fcls="' + esc(cl) + '" class="' + (cl === fview ? 'on' : '') + (c[0] === c[1] ? ' full' : '') + '">' + esc(short(cl)) + '<small>' + c[0] + ' / ' + c[1] + '</small></button>'; }).join('') +
+    '<button type="button" data-fgo="1" class="' + (a[0] === a[1] ? 'full' : '') + '">원 전체<small>' + a[0] + ' / ' + a[1] + '</small></button></div>' +
+    '<h2 class="fl-h">' + esc(short(fview)) + ' 교실</h2>' + FIELD.filter(function (g) { return g.sc === 'C'; }).map(function (g) { return group(g, fview); }).join('') +
+    '<h2 class="fl-h" id="flAll">원 전체 (누구든 본 사람이 체크)</h2>' + FIELD.filter(function (g) { return g.sc === 'A'; }).map(function (g) { return group(g, ALL); }).join('');
+  return h;
+}
+function fieldBind(m) {
+  if (!m.dataset.flBound) {
+    m.dataset.flBound = '1';
+    m.addEventListener('change', function (e) {
+      var t = e.target; if (!t.dataset || !t.dataset.fk || tab !== 'field') return;
+      var op = { t: 'doc', k: t.dataset.fk, s: t.checked ? 0 : null, by: myName() };
+      applyLocal(op); push(op); render(true);
+    });
+  }
+  [].forEach.call(m.querySelectorAll('[data-fcls]'), function (b) { b.onclick = function () { fview = b.dataset.fcls; render(); window.scrollTo(0, 0); }; });
+  var g = m.querySelector('[data-fgo]'); if (g) g.onclick = function () { var el = document.getElementById('flAll'); if (el) { el.scrollIntoView(); window.scrollBy(0, -130); } };
+}
 function enter() {
   view = me === '원장' ? ST.set.classes[0] : me;
   applyAuto();
@@ -582,7 +706,7 @@ function header() {
   $('#meter').innerHTML = '<i style="width:' + (n.s[0] + n.s[3]) / t * 100 + '%;background:var(--green)"></i><i style="width:' + n.s[1] / t * 100 + '%;background:var(--yellow)"></i><i style="width:' + n.s[2] / t * 100 + '%;background:var(--red)"></i>';
   $('#progText').textContent = '잘 됨 ' + Math.round((n.s[0] + n.s[3]) / t * 100) + '% · 보완 ' + n.s[1] + ' · 아직 ' + n.s[2];
 }
-var TABS = [['check', '지표 점검'], ['all', '함께 보기'], ['docs', '서류'], ['talk', '면담 연습'], ['report', '보고서'], ['set', '설정']];
+var TABS = [['check', '지표 점검'], ['all', '함께 보기'], ['docs', '서류'], ['field', '현장 체크'], ['talk', '면담 연습'], ['report', '보고서'], ['set', '설정']];
 function renderTabs() {
   $('#tabs').innerHTML = TABS.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('');
   $('#tabs').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; tab = b.dataset.t; LS.set('evalTab', tab); renderTabs(); render(); window.scrollTo(0, 0); };
@@ -594,8 +718,9 @@ function render(keepScroll) {
   var td = new Date(), tname = (TABS.filter(function (t) { return t[0] === tab; })[0] || [])[1] || '';
   m.dataset.tab = tab;
   m.innerHTML = (tab === 'set' ? '' : '<div class="printrow"><button class="printb" id="printBtn">이 화면 인쇄</button></div><p class="print-only">' + esc(tname) + (tab === 'check' ? ' · ' + esc(view) : '') + ' · ' + td.getFullYear() + '. ' + (td.getMonth() + 1) + '. ' + td.getDate() + '.</p>') +
-    ({ check: vCheck, docs: vDocs, talk: vTalk, all: vAll, report: vReport, set: vSet })[tab]() +
+    ({ check: vCheck, docs: vDocs, field: vField, talk: vTalk, all: vAll, report: vReport, set: vSet })[tab]() +
     '<footer>' + esc(DATA.source) + '을 바탕으로 정리했습니다. 아이 이름과 개인 정보는 적지 않습니다.</footer>';
+  if (tab === 'field') fieldBind(m);
   var pb = $('#printBtn');
   if (pb) pb.onclick = function () {
     [].forEach.call(m.querySelectorAll('.ours-more'), function (d) { d.open = true; });
