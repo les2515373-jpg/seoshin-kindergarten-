@@ -44,6 +44,7 @@
   .pv iframe.sheet { border: 0; width: 794px; height: 1123px; transform-origin: 0 0; position: absolute; left: 0; top: 0; background: #fff; }
   .fonts { background: #fff; border-radius: 20px; padding: 14px 16px; margin-top: 16px; }
   .fg { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 4px 16px; }
+  .fr { padding-top: 8px; } .fr b { font: 18px 'Jua', sans-serif; } .fr small { display: block; font-size: 13px; color: var(--soft); min-height: 1.5em; }
   .fg label { margin-top: 6px; }
   .fg input[type=range], .rot input { width: 100%; padding: 0; accent-color: var(--tomato); }
   .hand { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
@@ -120,12 +121,7 @@
 
     <div class="fonts" id="fontbox">
       <b style="font:19px Jua,sans-serif">글씨체와 크기</b>
-      <div class="fg">
-        <label>제목 글씨체<select id="hFt"></select></label>
-        <label>내용 글씨체<select id="hFb"></select></label>
-        <label>제목 크기 <span id="hZtv"></span><input type="range" id="hZt" min="70" max="140" step="2"></label>
-        <label>내용 크기 <span id="hZbv"></span><input type="range" id="hZb" min="80" max="140" step="2"></label>
-      </div>
+      <div class="fg" id="hF"></div>
       <p class="tiny" id="hZn" style="margin:6px 0 0"></p>
     </div>
 

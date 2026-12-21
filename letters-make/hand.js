@@ -13,6 +13,11 @@
     ['개구 (아이 글씨)', 'Gaegu', '400;700'], ['하이멜로디 (손글씨)', 'Hi Melody'], ['감자꽃 (손글씨)', 'Gamja Flower'], ['푸어스토리 (손글씨)', 'Poor Story'],
     ['나눔펜 (펜글씨)', 'Nanum Pen Script'], ['싱글데이 (귀여운)', 'Single Day'], ['해바라기 (가는 제목)', 'Sunflower', '300;700'], ['검은고딕 (아주 굵은)', 'Black Han Sans'],
   ];
+  // 글씨 단계: [이름표, 이름, 어디에 쓰이는지(1면), (2면), 크기 막대 가장 작게]
+  const ROLES = [
+    ['d', '대제목', '맨 위 큰 글씨', '핵심 한 문장', 60], ['m', '중간제목', '행사·소식·인사 제목', '「왜 그럴까요?」 같은 묶음 제목', 70],
+    ['s', '소제목', '행사 옆 작은 제목, 「서신 소식」', '주제, 카드 제목, 해 볼 말', 70], ['b', '내용', '설명 글, 공지', '설명 글', 80],
+  ];
   const fam = (n) => `'${n}', 'Gowun Dodum', sans-serif`;
   let A = null, on = false, sel = null;
   const undo = [], pics = new Map();   // pics: id -> 그림 글(data URL)
@@ -20,8 +25,12 @@
   // ── 저장 모양 ──
   const X = () => {
     const S = A.state(), x = S.x = S.x || {};
-    x.f = x.f || { t: '', b: '' }; x.z = x.z || {}; x.pos = x.pos || {}; x.ph = x.ph || { 1: [], 2: [] };
-    for (const s of [1, 2]) x.z[s] = x.z[s] || { t: 1, b: 1 };
+    x.f = x.f || {}; x.z = x.z || {}; x.pos = x.pos || {}; x.ph = x.ph || { 1: [], 2: [] };
+    for (const s of [1, 2]) x.z[s] = x.z[s] || {};
+    // 제목을 하나로 묶어 쓰던 때(t)의 저장은 중간·소제목으로 옮긴다
+    if (x.f.t) { x.f.m = x.f.m || x.f.t; x.f.s = x.f.s || x.f.t; } delete x.f.t;
+    for (const s of [1, 2]) { const z = x.z[s]; if (z.t) { z.m = z.m || z.t; z.s = z.s || z.t; } delete z.t; }
+    for (const [r] of ROLES) { x.f[r] = x.f[r] || ''; for (const s of [1, 2]) x.z[s][r] = x.z[s][r] || 1; }
     return x;
   };
   const side = () => A.state().tab || 1;
@@ -90,7 +99,7 @@
   const sheetOf = (doc) => doc.getElementById('sheet') || doc.body.firstElementChild;
   function applyFonts(doc, sheet, s) {
     const x = X(), z = x.z[s], pos = posOf(s);
-    const names = new Set([x.f.t, x.f.b, ...Object.values(pos).map((p) => p.f)].filter(Boolean));
+    const names = new Set([...ROLES.map(([q]) => x.f[q]), ...Object.values(pos).map((p) => p.f)].filter(Boolean));
     let link = doc.getElementById('lmFonts');
     const href = names.size ? 'https://fonts.googleapis.com/css2?' + FONTS.filter((f) => names.has(f[1])).map((f) => 'family=' + f[1].replace(/ /g, '+') + (f[2] ? ':wght@' + f[2] : '')).join('&') + '&display=swap' : '';
     if (!href) { if (link) link.remove(); }
@@ -100,16 +109,23 @@
       const l = link; l.dataset.wait = '1'; l.onload = l.onerror = () => { delete l.dataset.wait; };
       link.href = href; doc.head.append(link);
     }
-    if (!names.size && z.t === 1 && z.b === 1) return;
-    const win = doc.defaultView, todo = [];
+    doc.lmFit = null;
+    if (!names.size && ROLES.every(([q]) => z[q] === 1)) return;
+    const win = doc.defaultView, todo = [], own1 = (el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.nodeValue).join('');
+    // 1면 대제목: 칸 밖(머리)의 26px 이상 글씨. 없는 디자인은 인사 제목이 대제목
+    const isBig = (el) => s === 1 && !el.closest('svg,[data-lm]') && /[가-힣A-Za-z]/.test(own1(el)) && parseFloat(win.getComputedStyle(el).fontSize) >= 26;
+    const greetBig = s === 1 && ![...sheet.querySelectorAll('*')].some(isBig);
     // 먼저 원래 크기를 모두 재고, 그다음 한꺼번에 바꾼다
     for (const el of sheet.querySelectorAll('*')) {
       if (el.closest('svg') || ![...el.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim())) continue;
       const cs = win.getComputedStyle(el), fs = parseFloat(cs.fontSize), lh = parseFloat(cs.lineHeight);
-      const role = el.closest('[data-lmr]'), r = role ? role.dataset.lmr : (fs >= 19 ? 't' : 'b');
-      const box = el.closest('[data-lm]'); if (!box) continue;   // 맨 위 원 이름과 맨 아래 줄은 자리가 꽉 짜여 있어 디자인 글씨를 지킨다
-      const own = (pos[box.dataset.lm] || {}).f;
-      todo.push({ el, big: z[r] !== 1, fs: fs * z[r], lh: lh ? lh / fs : 0, name: /[가-힣\d]/.test(el.textContent) ? own || x.f[r] : '' });
+      const role = el.closest('[data-lmr]'), box = el.closest('[data-lm]'), big = !box && isBig(el);
+      if (!box && !big) continue;   // 머리의 작은 글과 맨 아래 줄은 디자인 글씨를 지킨다
+      const r = big || (greetBig && el.closest('[data-lmg]')) ? 'd' : role ? role.dataset.lmr : (fs >= 19 ? 'm' : 'b');
+      const own = box && (pos[box.dataset.lm] || {}).f, name = own || x.f[r];
+      const t = { el, big: z[r] !== 1, fs: fs * z[r], lh: lh ? lh / fs : 0, name: big || /[가-힣\d]/.test(el.textContent) ? name : '' };
+      if (big && (t.name || t.big)) Object.assign(t, { fit: fs, z: z.d, bleed: textBox(el).right > sheet.getBoundingClientRect().right, was: el.getBoundingClientRect(), tall: /^vertical/.test(cs.writingMode) });
+      todo.push(t);
     }
     for (const t of todo) {
       if (t.name) {
@@ -121,6 +137,20 @@
         if (t.lh) t.el.style.setProperty('line-height', t.lh.toFixed(3), 'important');
       }
     }
+    const fits = todo.filter((t) => t.fit); if (fits.length) doc.lmFit = () => fitBig(fits, sheet);
+  }
+  // 대제목은 자리가 꽉 짜여 있다: 새 글씨가 원래 자리보다 넓거나 줄이 늘면 같은 크기끼리 함께 줄인다
+  const textBox = (el) => { const g = el.ownerDocument.createRange(); g.selectNodeContents(el); return g.getBoundingClientRect(); };
+  function fitBig(fits, sheet) {
+    const groups = new Map(); for (const t of fits) { if (!groups.has(t.fit)) groups.set(t.fit, []); groups.get(t.fit).push(t); }
+    const pg = sheet.getBoundingClientRect();
+
+    const bad = (t) => {
+      if (t.bleed) return false;   // 처음부터 종이 밖으로 흘러가게 그린 띠 글씨는 그대로
+      const b = t.el.getBoundingClientRect(), x = textBox(t.el), long = t.tall ? 'height' : 'width', side = t.tall ? 'width' : 'height';
+      return x[long] > Math.max(t.was[long], 1) * t.z * 1.02 + 1 || b[side] > t.was[side] * t.z * 1.3 + 2 || x.right > pg.right - 6 || x.bottom > pg.bottom - 6;
+    };
+    for (const g of groups.values()) for (let k = 1, i = 0; i < 16 && g.some(bad); i++) { k *= 0.95; for (const t of g) t.el.style.setProperty('font-size', (t.fs * k).toFixed(2) + 'px', 'important'); }
   }
   function place(el, p, sheet) {
     const dx = p.x || 0, dy = p.y || 0, k = p.s || 1, win = el.ownerDocument.defaultView;
@@ -159,6 +189,7 @@
     for (let i = 0; i < 50 && link && link.dataset.wait; i++) await new Promise((r) => setTimeout(r, 100));
     if (doc.body) void doc.body.offsetHeight;   // 배치를 해야 필요한 글꼴 조각을 부른다
     try { await Promise.race([doc.fonts.ready, new Promise((r) => setTimeout(r, 5000))]); } catch (e) { /* 계속 */ }
+    if (doc.lmFit) { doc.lmFit(); doc.lmFit = null; }
     await Promise.all([...doc.querySelectorAll('img[data-ph]')].map((i) => i.decode().catch(() => {})));
   }
   function check(doc, fn) {   // 사진은 빼고 글만 한 장에 들어가는지 본다
@@ -293,20 +324,25 @@
 
   // ── 글씨체·크기 칸 ──
   function drawFonts() {
-    const x = X(), z = x.z[side()];
-    for (const [id, r] of [['hFt', 't'], ['hFb', 'b']]) $(id).innerHTML = '<option value="">디자인 그대로</option>' + FONTS.map((f) => `<option value="${f[1]}" ${x.f[r] === f[1] ? 'selected' : ''}>${esc(f[0])}</option>`).join('');
-    for (const [id, r] of [['hZt', 't'], ['hZb', 'b']]) { $(id).value = Math.round(z[r] * 100); $(id + 'v').textContent = Math.round(z[r] * 100) + '%'; }
-    $('hZn').textContent = `글씨체는 1면과 2면에 같이 들어가고, 크기는 지금 보는 ${side()}면만 바뀌어요. 맨 위 원 이름과 맨 아래 줄은 디자인 그대로예요.`;
+    const x = X(), sd = side(), z = x.z[sd];
+    $('hF').innerHTML = ROLES.map(([r, name, w1, w2, min]) => `<div class="fr"><b>${name}</b><small>${sd === 1 ? w1 : w2}</small>
+      <select data-f="${r}" aria-label="${name} 글씨체"><option value="">디자인 그대로</option>${FONTS.map((f) => `<option value="${f[1]}" ${x.f[r] === f[1] ? 'selected' : ''}>${esc(f[0])}</option>`).join('')}</select>
+      <label>크기 <span>${Math.round(z[r] * 100)}%</span><input type="range" data-z="${r}" min="${min}" max="140" step="2" value="${Math.round(z[r] * 100)}" aria-label="${name} 크기"></label></div>`).join('');
+    $('hZn').textContent = `글씨체는 1면과 2면에 같이 들어가고, 크기는 지금 보는 ${sd}면만 바뀌어요.` + (sd === 1 ? ' 대제목은 자리를 넘으면 저절로 조금 작아져요. 그림으로 그려진 글씨는 바뀌지 않아요.' : '');
   }
 
   async function init(o) {
     A = o; X(); await loadPics(); drawFonts();
-    for (const [id, r] of [['hFt', 't'], ['hFb', 'b']]) $(id).onchange = () => { remember(); X().f[r] = $(id).value; A.save(); A.redraw(1); A.redraw(2); };
-    for (const [id, r] of [['hZt', 't'], ['hZb', 'b']]) {
-      let first = true;
-      $(id).oninput = () => { if (first) { remember(); first = false; } X().z[side()][r] = +$(id).value / 100; $(id + 'v').textContent = $(id).value + '%'; A.save(); A.later(side()); };
-      $(id).onchange = () => { first = true; };
-    }
+    let first = true;
+    $('hF').addEventListener('change', (e) => {
+      const r = e.target.dataset.f; if (e.target.dataset.z) first = true; if (!r) return;
+      remember(); X().f[r] = e.target.value; A.save(); A.redraw(1); A.redraw(2);
+    });
+    $('hF').addEventListener('input', (e) => {
+      const r = e.target.dataset.z; if (!r) return;
+      if (first) { remember(); first = false; }
+      X().z[side()][r] = +e.target.value / 100; e.target.previousElementSibling.textContent = e.target.value + '%'; A.save(); A.later(side());
+    });
     $('hMove').onclick = () => setOn(!on);
     $('hPic').onclick = () => $('hFile').click();
     $('hFile').onchange = async () => { const f = [...$('hFile').files]; $('hFile').value = ''; await addFiles(f); };

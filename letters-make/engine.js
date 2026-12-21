@@ -284,9 +284,9 @@
     return list;
   }
 
-  // 이름표: data-lm = 옮길 수 있는 칸, data-lmr = 제목(t)·내용(b)
+  // 이름표: data-lm = 옮길 수 있는 칸, data-lmr = 중간제목(m)·소제목(s)·내용(b). 대제목(맨 위 큰 글씨)은 hand.js가 크기로 찾는다
   const tag = (el, name) => { if (name) el.dataset.lm = name; };
-  const role = (s) => { for (const k of ['title', 'kicker', 'date']) if (s[k]) s[k].dataset.lmr = 't'; if (s.body) s.body.dataset.lmr = 'b'; };
+  const role = (s) => { for (const [k, r] of [['title', 'm'], ['date', 'm'], ['kicker', 's']]) if (s[k]) s[k].dataset.lmr = r; if (s.body) s.body.dataset.lmr = 'b'; };
   function render(doc, data) {
     const M = LM_map(doc);
     M.sheet.innerHTML = M.pristine;
@@ -370,7 +370,8 @@
     const gb = L.greetTitle && L.greetBody && lca(L.greetTitle, L.greetBody);
     if (gb && gb !== M.sheet && !gb.closest('[data-lm]') && !gb.querySelector('[data-lm]')) tag(gb, 'greet');
     else for (const [el, n] of [[L.greetTitle, 'greetTitle'], [L.greetBody, 'greetBody']]) if (el && !el.closest('[data-lm]') && !el.querySelector('[data-lm]')) tag(el, n);
-    if (L.greetTitle) L.greetTitle.dataset.lmr = 't';
+    if (nh) nh.dataset.lmr = 's';
+    if (L.greetTitle) { L.greetTitle.dataset.lmr = 'm'; L.greetTitle.dataset.lmg = '1'; }
     if (L.greetBody) L.greetBody.dataset.lmr = 'b';
     M.deco = fillOlds(olds, D, L.news[0] && L.news[0].block);
     return M;
