@@ -694,6 +694,23 @@ module.exports = async (req, res) => {
       return res.status(200).json({ added: out });
     } catch (e) { return res.status(500).json({ error: 'server' }); }
   }
+  // 원 컴퓨터(관리자 열쇠): 비밀번호를 아직 안 정했고 처음 코드 기한도 지난 선생님만 새 코드를 한꺼번에 (2026-12-21 원장님 요청)
+  // 쓰고 있는 계정(using)과 코드가 아직 살아 있는 계정(waiting), 원장 계정은 건드리지 않는다.
+  if (req.method === 'POST' && b && b.action === 'user.recode') {
+    res.setHeader('cache-control', 'no-store');
+    if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
+    try {
+      const u = await users(); const made = [], using = [], waiting = [];
+      for (const x of u.list) {
+        if (x.role === '원장') continue;
+        if (x.hash) using.push(x.name);
+        else if (x.codeHash && x.codeExp > Date.now()) waiting.push(x.name);
+        else { x.fails = 0; delete x.lockUntil; if (!b.dry) made.push({ name: x.name, code: giveCode(x) }); else made.push({ name: x.name }); }
+      }
+      if (made.length && !b.dry) await writeJson(USERS, u);
+      return res.status(200).json({ made, using, waiting });
+    } catch (e) { return res.status(500).json({ error: 'server' }); }
+  }
   if (req.method === 'POST' && b && ['r.pending', 'r.stored', 'r.plan', 'r.import'].includes(b.action)) {
     res.setHeader('cache-control', 'no-store');
     if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
