@@ -330,12 +330,12 @@
   }
   function needLib(win) {
     if (win.htmlToImage) return Promise.resolve();
-    return new Promise((ok, no) => {
+    // 이 도구는 글자 크기를 몰래 줄인다(12.5px -> 11.9px). 그 부분만 빼야 미리보기와 똑같이 나온다
+    return fetch('https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js').then((r) => { if (!r.ok) throw 0; return r.text(); }).then((t) => {
       const s = win.document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js';
-      s.onload = ok; s.onerror = () => no(new Error('그림 저장 도구를 못 불러왔어요. 인터넷을 확인해 주세요.'));
-      win.document.head.append(s);
-    });
+      s.textContent = t.replace(/Math\.floor\((parseFloat\(\w+\.substring\(0,\w+\.length-2\)\))\)-\.1/, '$1');
+      win.document.head.append(s); if (!win.htmlToImage) throw 0;
+    }).catch(() => { throw new Error('그림 저장 도구를 못 불러왔어요. 인터넷을 확인해 주세요.'); });
   }
   $('saveJpg').onclick = async () => {
     const list = pages(); if (!overCheck(list)) return;

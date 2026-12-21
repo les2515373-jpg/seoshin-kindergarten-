@@ -18,6 +18,9 @@
     ['d', '대제목', '맨 위 큰 글씨', '핵심 한 문장', 60], ['m', '중간제목', '행사·소식·인사 제목', '「왜 그럴까요?」 같은 묶음 제목', 70],
     ['s', '소제목', '행사 옆 작은 제목, 「서신 소식」', '주제, 카드 제목, 해 볼 말', 70], ['b', '내용', '설명 글, 공지', '설명 글', 80],
   ];
+  // 막대: [저장 칸, 이름, 가장 작게, 가장 크게, 한 칸, 그대로 값]. ls = 자간(글자 크기의 100분의 몇을 더하는지), lh = 행간(원래의 몇 %)
+  const BARS = [['z', '크기', 0, 140, 2, 100], ['ls', '자간(글자 사이)', -10, 30, 1, 0], ['lh', '행간(줄 사이)', 70, 180, 5, 100]];
+  const barText = (k, v) => (k === 'z' ? v + '%' : k === 'ls' ? (v ? (v > 0 ? '넓게 +' : '좁게 ') + v : '그대로') : v === 100 ? '그대로' : (v > 100 ? '넓게 ' : '좁게 ') + v + '%');
   const fam = (n) => `'${n}', 'Gowun Dodum', sans-serif`;
   let A = null, on = false, sel = null;
   const undo = [], pics = new Map();   // pics: id -> 그림 글(data URL)
@@ -25,12 +28,12 @@
   // ── 저장 모양 ──
   const X = () => {
     const S = A.state(), x = S.x = S.x || {};
-    x.f = x.f || {}; x.z = x.z || {}; x.pos = x.pos || {}; x.ph = x.ph || { 1: [], 2: [] };
-    for (const s of [1, 2]) x.z[s] = x.z[s] || {};
+    x.f = x.f || {}; x.z = x.z || {}; x.ls = x.ls || {}; x.lh = x.lh || {}; x.pos = x.pos || {}; x.ph = x.ph || { 1: [], 2: [] };
+    for (const s of [1, 2]) for (const k of ['z', 'ls', 'lh']) x[k][s] = x[k][s] || {};
     // 제목을 하나로 묶어 쓰던 때(t)의 저장은 중간·소제목으로 옮긴다
     if (x.f.t) { x.f.m = x.f.m || x.f.t; x.f.s = x.f.s || x.f.t; } delete x.f.t;
     for (const s of [1, 2]) { const z = x.z[s]; if (z.t) { z.m = z.m || z.t; z.s = z.s || z.t; } delete z.t; }
-    for (const [r] of ROLES) { x.f[r] = x.f[r] || ''; for (const s of [1, 2]) x.z[s][r] = x.z[s][r] || 1; }
+    for (const [r] of ROLES) { x.f[r] = x.f[r] || ''; for (const s of [1, 2]) { x.z[s][r] = x.z[s][r] || 1; x.ls[s][r] = x.ls[s][r] || 0; x.lh[s][r] = x.lh[s][r] || 1; } }
     return x;
   };
   const side = () => A.state().tab || 1;
@@ -98,7 +101,7 @@
   // ── 문서에 얹기 ──
   const sheetOf = (doc) => doc.getElementById('sheet') || doc.body.firstElementChild;
   function applyFonts(doc, sheet, s) {
-    const x = X(), z = x.z[s], pos = posOf(s);
+    const x = X(), z = x.z[s], ls = x.ls[s], lhs = x.lh[s], pos = posOf(s);
     const names = new Set([...ROLES.map(([q]) => x.f[q]), ...Object.values(pos).map((p) => p.f)].filter(Boolean));
     let link = doc.getElementById('lmFonts');
     const href = names.size ? 'https://fonts.googleapis.com/css2?' + FONTS.filter((f) => names.has(f[1])).map((f) => 'family=' + f[1].replace(/ /g, '+') + (f[2] ? ':wght@' + f[2] : '')).join('&') + '&display=swap' : '';
@@ -110,12 +113,13 @@
       link.href = href; doc.head.append(link);
     }
     doc.lmFit = null;
-    if (!names.size && ROLES.every(([q]) => z[q] === 1)) return;
+    if (!names.size && ROLES.every(([q]) => z[q] === 1 && !ls[q] && lhs[q] === 1)) return;
     const win = doc.defaultView, todo = [], own1 = (el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.nodeValue).join('');
     // 1면 대제목: 칸 밖(머리)의 26px 이상 글씨. 없는 디자인은 인사 제목이 대제목
     const isBig = (el) => s === 1 && !el.closest('svg,[data-lm]') && /[가-힣A-Za-z]/.test(own1(el)) && parseFloat(win.getComputedStyle(el).fontSize) >= 26;
     const greetBig = s === 1 && ![...sheet.querySelectorAll('*')].some(isBig);
     // 먼저 원래 크기를 모두 재고, 그다음 한꺼번에 바꾼다
+    const lines = new Map();   // 줄 간격을 바꿀 상자 -> [글자 크기에 대한 비율]
     for (const el of sheet.querySelectorAll('*')) {
       if (el.closest('svg') || ![...el.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim())) continue;
       const cs = win.getComputedStyle(el), fs = parseFloat(cs.fontSize), lh = parseFloat(cs.lineHeight);
@@ -123,10 +127,19 @@
       if (!box && !big) continue;   // 머리의 작은 글과 맨 아래 줄은 디자인 글씨를 지킨다
       const r = big || (greetBig && el.closest('[data-lmg]')) ? 'd' : role ? role.dataset.lmr : (fs >= 19 ? 'm' : 'b');
       const own = box && (pos[box.dataset.lm] || {}).f, name = own || x.f[r];
-      const t = { el, big: z[r] !== 1, fs: fs * z[r], lh: lh ? lh / fs : 0, name: big || /[가-힣\d]/.test(el.textContent) ? name : '' };
-      if (big && (t.name || t.big)) Object.assign(t, { fit: fs, z: z.d, bleed: textBox(el).right > sheet.getBoundingClientRect().right, was: el.getBoundingClientRect(), tall: /^vertical/.test(cs.writingMode) });
+      const t = { el, big: z[r] !== 1, fs: fs * z[r], lh: (lh || lhs[r] === 1 ? lh / fs || 0 : 1.2) * lhs[r], ls: ls[r] ? (parseFloat(cs.letterSpacing) || 0) / fs + ls[r] / 100 : null, name: big || /[가-힣\d]/.test(el.textContent) ? name : '' };
+      if (lhs[r] !== 1) {
+        t.line = true;
+        // 글이 span 안에만 있으면 줄 높이는 바깥 상자가 정하므로 그 상자도 함께 바꾼다
+        for (let q = el; q !== sheet && win.getComputedStyle(q).display === 'inline' && q.parentElement !== sheet;) {
+          q = q.parentElement; if (lines.has(q)) break;
+          const c = win.getComputedStyle(q), f = parseFloat(c.fontSize); lines.set(q, (parseFloat(c.lineHeight) / f || 1.2) * lhs[r]);
+        }
+      }
+      if (big && (t.name || t.big || t.line || t.ls !== null)) Object.assign(t, { fit: fs, z: z.d, tallBy: Math.max(1, lhs.d), wide: Math.max(0, ls.d / 100) * fs * z.d * own1(el).trim().length, bleed: textBox(el).right > sheet.getBoundingClientRect().right, was: el.getBoundingClientRect(), tall: /^vertical/.test(cs.writingMode) });
       todo.push(t);
     }
+    for (const [q, v] of lines) q.style.setProperty('line-height', v.toFixed(3), 'important');
     for (const t of todo) {
       if (t.name) {
         t.el.style.setProperty('font-family', fam(t.name), 'important');
@@ -134,8 +147,9 @@
       }
       if (t.big) {
         t.el.style.setProperty('font-size', t.fs.toFixed(2) + 'px', 'important');
-        if (t.lh) t.el.style.setProperty('line-height', t.lh.toFixed(3), 'important');
       }
+      if ((t.big || t.line) && t.lh) t.el.style.setProperty('line-height', t.lh.toFixed(3), 'important');
+      if (t.ls !== null) t.el.style.setProperty('letter-spacing', t.ls.toFixed(3) + 'em', 'important');
     }
     const fits = todo.filter((t) => t.fit); if (fits.length) doc.lmFit = () => fitBig(fits, sheet);
   }
@@ -144,11 +158,10 @@
   function fitBig(fits, sheet) {
     const groups = new Map(); for (const t of fits) { if (!groups.has(t.fit)) groups.set(t.fit, []); groups.get(t.fit).push(t); }
     const pg = sheet.getBoundingClientRect();
-
     const bad = (t) => {
       if (t.bleed) return false;   // 처음부터 종이 밖으로 흘러가게 그린 띠 글씨는 그대로
       const b = t.el.getBoundingClientRect(), x = textBox(t.el), long = t.tall ? 'height' : 'width', side = t.tall ? 'width' : 'height';
-      return x[long] > Math.max(t.was[long], 1) * t.z * 1.02 + 1 || b[side] > t.was[side] * t.z * 1.3 + 2 || x.right > pg.right - 6 || x.bottom > pg.bottom - 6;
+      return x[long] > Math.max(t.was[long], 1) * t.z * 1.02 + 1 + t.wide || b[side] > t.was[side] * t.z * t.tallBy * 1.3 + 2 || x.right > pg.right - 6 || x.bottom > pg.bottom - 6;
     };
     for (const g of groups.values()) for (let k = 1, i = 0; i < 16 && g.some(bad); i++) { k *= 0.95; for (const t of g) t.el.style.setProperty('font-size', (t.fs * k).toFixed(2) + 'px', 'important'); }
   }
@@ -172,6 +185,8 @@
   }
   function apply(doc, s) {
     const sheet = sheetOf(doc); if (!sheet) return;
+    // 화면에서도 글자 폭을 반올림하지 않게: 미리보기와 저장한 그림의 줄 바뀌는 자리가 같아진다
+    doc.documentElement.style.textRendering = 'geometricPrecision';
     applyFonts(doc, sheet, s);
     const pos = posOf(s);
     for (const el of sheet.querySelectorAll('[data-lm]')) if (pos[el.dataset.lm]) place(el, pos[el.dataset.lm], sheet);
@@ -324,24 +339,32 @@
 
   // ── 글씨체·크기 칸 ──
   function drawFonts() {
-    const x = X(), sd = side(), z = x.z[sd];
+    const x = X(), sd = side(), val = (k, r) => (k === 'ls' ? x.ls[sd][r] : Math.round(x[k][sd][r] * 100));
     $('hF').innerHTML = ROLES.map(([r, name, w1, w2, min]) => `<div class="fr"><b>${name}</b><small>${sd === 1 ? w1 : w2}</small>
       <select data-f="${r}" aria-label="${name} 글씨체"><option value="">디자인 그대로</option>${FONTS.map((f) => `<option value="${f[1]}" ${x.f[r] === f[1] ? 'selected' : ''}>${esc(f[0])}</option>`).join('')}</select>
-      <label>크기 <span>${Math.round(z[r] * 100)}%</span><input type="range" data-z="${r}" min="${min}" max="140" step="2" value="${Math.round(z[r] * 100)}" aria-label="${name} 크기"></label></div>`).join('');
-    $('hZn').textContent = `글씨체는 1면과 2면에 같이 들어가고, 크기는 지금 보는 ${sd}면만 바뀌어요.` + (sd === 1 ? ' 대제목은 자리를 넘으면 저절로 조금 작아져요. 그림으로 그려진 글씨는 바뀌지 않아요.' : '');
+      ${BARS.map(([k, label, lo, hi, step]) => `<label>${label} <span>${barText(k, val(k, r))}</span><input type="range" data-${k}="${r}" min="${lo || min}" max="${hi}" step="${step}" value="${val(k, r)}" aria-label="${name} ${label}"></label>`).join('')}
+      <button type="button" class="lk" data-reset="${r}">${name} 처음대로</button></div>`).join('');
+    $('hZn').textContent = `글씨체는 1면과 2면에 같이 들어가고, 크기와 자간, 행간은 지금 보는 ${sd}면만 바뀌어요.` + (sd === 1 ? ' 대제목은 자리를 넘으면 저절로 조금 작아져요. 그림으로 그려진 글씨는 바뀌지 않아요.' : '');
   }
 
   async function init(o) {
     A = o; X(); await loadPics(); drawFonts();
     let first = true;
     $('hF').addEventListener('change', (e) => {
-      const r = e.target.dataset.f; if (e.target.dataset.z) first = true; if (!r) return;
+      const r = e.target.dataset.f; if (e.target.type === 'range') first = true; if (!r) return;
       remember(); X().f[r] = e.target.value; A.save(); A.redraw(1); A.redraw(2);
     });
     $('hF').addEventListener('input', (e) => {
-      const r = e.target.dataset.z; if (!r) return;
+      const b = BARS.find(([q]) => e.target.dataset[q]); if (!b) return;
       if (first) { remember(); first = false; }
-      X().z[side()][r] = +e.target.value / 100; e.target.previousElementSibling.textContent = e.target.value + '%'; A.save(); A.later(side());
+      const k = b[0], v = +e.target.value;
+      X()[k][side()][e.target.dataset[k]] = k === 'ls' ? v : v / 100;
+      e.target.previousElementSibling.textContent = barText(k, v); A.save(); A.later(side());
+    });
+    $('hF').addEventListener('click', (e) => {
+      const r = e.target.dataset.reset; if (!r) return;
+      remember(); const x = X(), sd = side(); x.f[r] = ''; x.z[sd][r] = 1; x.ls[sd][r] = 0; x.lh[sd][r] = 1;
+      drawFonts(); $('hF').querySelector(`[data-reset="${r}"]`).focus(); A.save(); A.redraw(1); A.redraw(2);
     });
     $('hMove').onclick = () => setOn(!on);
     $('hPic').onclick = () => $('hFile').click();
