@@ -1,0 +1,129 @@
+// 놀이터 저장소. 문서마다 파일 하나(원본)와, 종류마다 문서를 모아 둔 묶음 하나(사본)를 둔다. (2026-12-21)
+// 왜 묶음인가: 무료 저장소는 한 달에 올리기·목록 보기를 2,000번 넘기면 30일 동안 통째로 막힌다.
+//   화면을 열 때마다 목록을 보고 문서를 하나씩 읽는 대신, 묶음 하나만 읽는다.
+// 묶음은 사본이라 지워도 된다. 없으면 다음에 읽을 때 목록을 한 번 보고 다시 만든다.
+const fs = require('node:fs');
+const path = require('node:path');
+const { createHash } = require('node:crypto');
+
+const same = (d) => d;
+// 서명은 그림이 커서 묶음에는 누가 언제 서명했는지만 넣는다. 그림은 원래 문서에 있다.
+const noImages = (d) => ({ ...d, signs: Object.fromEntries(Object.entries(d.signs || {}).map(([k, v]) => [k, { at: v && v.at }])) });
+const BUNDLES = {
+  'nori/mail/': { name: 'nori/all/mail.json', slim: same },
+  'nori/gyeol/': { name: 'nori/all/gyeol.json', slim: same },
+  'nori/sign/': { name: 'nori/all/sign.json', slim: noImages },
+  'nori/edu/': { name: 'nori/all/edu.json', slim: same },
+  'nori/report/': { name: 'nori/all/report.json', slim: same },
+};
+const TRIES = 8;
+const JSON_TYPE = 'application/json';
+
+// ── 저장소 바로 부르기 (미리보기: NORI_LOCAL_DIR 이 있으면 그 폴더에) ──────────
+const LOCAL = process.env.NORI_LOCAL_DIR;
+const localName = (n) => path.join(LOCAL, n.replace(/\//g, '_'));
+const sdk = () => require('@vercel/blob');
+
+async function readRaw(name) {           // 없으면 null, 못 읽으면 예외
+  if (LOCAL) {
+    const f = localName(name); if (!fs.existsSync(f)) return null;
+    const buf = fs.readFileSync(f); return { buf, tag: createHash('sha1').update(buf).digest('hex') };
+  }
+  const r = await sdk().get(name, { access: 'private', useCache: false });
+  if (r === null || r === undefined) return null;
+  if (r.statusCode !== 200 || !r.stream) throw new Error('storage ' + r.statusCode);
+  return { buf: Buffer.from(await new Response(r.stream).arrayBuffer()), tag: r.blob && r.blob.etag };
+}
+// only: { ifMatch } 읽은 뒤 안 바뀌었을 때만 / { create: true } 아직 없을 때만 / 없으면 그냥 덮어쓰기
+async function writeRaw(name, body, contentType, only = {}) {
+  if (LOCAL) {
+    fs.mkdirSync(LOCAL, { recursive: true });
+    if (only.create && fs.existsSync(localName(name))) throw new Error('already exists');
+    if (only.ifMatch) { const now = await readRaw(name); if (!now || now.tag !== only.ifMatch) throw new Error('changed'); }
+    fs.writeFileSync(localName(name), body); return;
+  }
+  const opt = { access: 'private', addRandomSuffix: false, contentType, allowOverwrite: !only.create };
+  if (only.ifMatch) opt.ifMatch = only.ifMatch;
+  await sdk().put(name, body, opt);
+}
+async function delRaw(name) {
+  if (LOCAL) { const f = localName(name); if (fs.existsSync(f)) fs.unlinkSync(f); return; }
+  await sdk().del(name);
+}
+async function listNames(prefix) {       // 한도를 쓰는 일이라 묶음을 만들 때와 백업에서만 부른다
+  if (LOCAL) {
+    if (!fs.existsSync(LOCAL)) return [];
+    const p = prefix.replace(/\//g, '_');
+    return fs.readdirSync(LOCAL).filter((f) => f.startsWith(p)).map((f) => prefix + f.slice(p.length));
+  }
+  const out = []; let cursor;
+  do { const r = await sdk().list({ prefix, cursor, limit: 1000 }); out.push(...r.blobs.map((x) => x.pathname)); cursor = r.hasMore ? r.cursor : undefined; } while (cursor);
+  return out;
+}
+
+// ── 묶음 ─────────────────────────────────────────────────
+const bundleOf = (name) => { const p = Object.keys(BUNDLES).find((x) => name.startsWith(x)); return p ? { prefix: p, ...BUNDLES[p] } : null; };
+const keyOf = (b, name) => name.slice(b.prefix.length).replace(/\.json$/, '');
+
+async function readBundle(b) {
+  const r = await readRaw(b.name); if (!r) return null;
+  try { const j = JSON.parse(r.buf.toString('utf8')); return j && j.items ? { items: j.items, tag: r.tag } : { items: null, tag: r.tag }; } catch { return { items: null, tag: r.tag }; }
+}
+// 원본을 모두 읽어 만든다. 하나라도 못 읽으면 예외(모자란 묶음을 남기지 않으려고).
+async function scan(b) {
+  const names = (await listNames(b.prefix)).filter((n) => n.endsWith('.json'));
+  const items = {};
+  for (let i = 0; i < names.length; i += 20) {
+    await Promise.all(names.slice(i, i + 20).map(async (n) => {
+      const r = await readRaw(n); if (!r) return;             // 그 사이 지워짐
+      let d; try { d = JSON.parse(r.buf.toString('utf8')); } catch { return; }   // 깨진 파일은 건너뜀
+      if (d) items[keyOf(b, n)] = b.slim(d);
+    }));
+  }
+  return items;
+}
+async function putBundle(b, items, only) {
+  try { await writeRaw(b.name, JSON.stringify({ items }), JSON_TYPE, only); return true; } catch { return false; }
+}
+// 문서 하나가 바뀐 것을 묶음에 옮긴다. 늘 원본을 다시 읽어 넣으므로 순서가 엇갈려도 마지막 것이 남는다.
+async function sync(b, name) {
+  try {
+    for (let i = 0; i < TRIES; i++) {
+      if (i) await new Promise((r) => setTimeout(r, 30 * i + Math.random() * 90 * i));
+      const old = await readBundle(b);
+      if (old && !old.items) break;                            // 깨진 묶음: 지우고 다시 만들게
+      if (!old) { if (await putBundle(b, await scan(b), { create: true })) return; continue; }
+      const r = await readRaw(name);
+      if (r) old.items[keyOf(b, name)] = b.slim(JSON.parse(r.buf.toString('utf8'))); else delete old.items[keyOf(b, name)];
+      if (await putBundle(b, old.items, { ifMatch: old.tag })) return;
+    }
+  } catch { /* 아래에서 묶음을 지워, 다음에 읽을 때 다시 만들게 한다 */ }
+  await delRaw(b.name);
+}
+
+// ── 밖에서 쓰는 것 ─────────────────────────────────────────
+async function readJson(name) { const r = await readRaw(name); return r ? JSON.parse(r.buf.toString('utf8')) : null; }
+async function writeJson(name, obj) {
+  await writeRaw(name, JSON.stringify(obj), JSON_TYPE);
+  const b = bundleOf(name); if (b) await sync(b, name);
+}
+async function delJson(name) {
+  await delRaw(name);
+  const b = bundleOf(name); if (b) await sync(b, name);
+}
+async function readAll(prefix) {
+  const b = { prefix, ...BUNDLES[prefix] };
+  const got = await readBundle(b);
+  let items = got && got.items;
+  if (!items) {
+    if (got) await delRaw(b.name);
+    items = await scan(b);
+    await putBundle(b, items, { create: true });               // 그 사이 다른 쪽이 만들었으면 그것을 둔다
+  }
+  return Object.keys(items).sort().map((k) => items[k]);
+}
+async function resetBundles() { for (const b of Object.values(BUNDLES)) await delRaw(b.name); }
+const readBin = async (name) => { const r = await readRaw(name).catch(() => null); return r ? r.buf : null; };
+const writeBin = (name, buf) => writeRaw(name, buf, 'application/octet-stream');
+
+module.exports = { readJson, writeJson, delJson, listNames, readAll, resetBundles, readBin, writeBin };

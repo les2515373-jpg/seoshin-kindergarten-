@@ -5,8 +5,7 @@
 // 저장소: Vercel Blob (private). nori/users.json, nori/secret.json, nori/gyeol/<id>.json, nori/mail/<id>.json
 // 관리자 열쇠: 평가제와 같은 EVAL_ADMIN_HASH (이 PC의 평가제\점검페이지\admin-key.txt)
 const { createHash, createHmac, timingSafeEqual, randomBytes, scryptSync, randomInt } = require('node:crypto');
-const fs = require('node:fs');
-const path = require('node:path');
+const { readJson, writeJson, delJson, listNames, readAll, resetBundles, readBin, writeBin } = require('./_store.js');
 
 const ADMIN_HASH = process.env.EVAL_ADMIN_HASH || '';
 const USERS = 'nori/users.json';
@@ -67,53 +66,8 @@ async function calendar() {
   return first;
 }
 
-// ── 저장소 (미리보기: NORI_LOCAL_DIR 이 있으면 그 폴더에) ──────────────
-const LOCAL = process.env.NORI_LOCAL_DIR;
-const localName = (n) => path.join(LOCAL, n.replace(/\//g, '_'));
-async function readJson(name) {
-  if (LOCAL) { const f = localName(name); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null; }
-  const { get } = require('@vercel/blob');
-  const r = await get(name, { access: 'private', useCache: false });
-  if (r === null || r === undefined) return null;
-  if (r.statusCode === 200 && r.stream) return JSON.parse(await new Response(r.stream).text());
-  throw new Error('storage ' + r.statusCode);
-}
-async function writeJson(name, obj) {
-  if (LOCAL) { fs.mkdirSync(LOCAL, { recursive: true }); fs.writeFileSync(localName(name), JSON.stringify(obj)); return; }
-  const { put } = require('@vercel/blob');
-  await put(name, JSON.stringify(obj), { access: 'private', allowOverwrite: true, addRandomSuffix: false, contentType: 'application/json' });
-}
-async function delJson(name) {
-  if (LOCAL) { const f = localName(name); if (fs.existsSync(f)) fs.unlinkSync(f); return; }
-  const { del } = require('@vercel/blob');
-  await del(name);
-}
-async function listNames(prefix) {
-  if (LOCAL) {
-    if (!fs.existsSync(LOCAL)) return [];
-    const p = prefix.replace(/\//g, '_');
-    return fs.readdirSync(LOCAL).filter((f) => f.startsWith(p)).map((f) => prefix + f.slice(p.length));
-  }
-  const { list } = require('@vercel/blob');
-  const out = []; let cursor;
-  do { const r = await list({ prefix, cursor, limit: 1000 }); out.push(...r.blobs.map((x) => x.pathname)); cursor = r.hasMore ? r.cursor : undefined; } while (cursor);
-  return out;
-}
-// 한글 파일 (원 컴퓨터가 만든 hwpx를 올려 두고 웹에서 받기)
-const FILES = 'nori/files/';
-async function writeBin(name, buf) {
-  if (LOCAL) { fs.mkdirSync(LOCAL, { recursive: true }); fs.writeFileSync(localName(name), buf); return; }
-  const { put } = require('@vercel/blob');
-  await put(name, buf, { access: 'private', allowOverwrite: true, addRandomSuffix: false, contentType: 'application/octet-stream' });
-}
-async function readBin(name) {
-  if (LOCAL) { const f = localName(name); return fs.existsSync(f) ? fs.readFileSync(f) : null; }
-  const { get } = require('@vercel/blob');
-  const r = await get(name, { access: 'private', useCache: false });
-  if (!r || r.statusCode !== 200 || !r.stream) return null;
-  return Buffer.from(await new Response(r.stream).arrayBuffer());
-}
-const readAll = async (prefix) => (await Promise.all((await listNames(prefix)).map((n) => readJson(n).catch(() => null)))).filter(Boolean);
+// 저장소는 _store.js. 종류별 묶음만 읽으므로 listNames 를 여기서 새로 부르지 말 것(무료 한도).
+const FILES = 'nori/files/';   // 원 컴퓨터가 만든 hwpx를 올려 두고 웹에서 받기
 
 // ── 작은 도구 ─────────────────────────────────────────────
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && timingSafeEqual(x, y); };
@@ -126,10 +80,12 @@ const isAdmin = (key) => !!ADMIN_HASH && !!key && same(sha(key), ADMIN_HASH);
 const RE_NAME = /^[가-힣A-Za-z][가-힣A-Za-z ]{0,9}$/;
 const RE_ID = /^\d{14}-[0-9a-f]{6}$/;
 
+let secretKey = null;   // 한 번 정하면 안 바뀌므로 읽은 것을 기억해 둔다
 async function secret() {
+  if (secretKey) return secretKey;
   let s = await readJson(SECRET);
   if (!s) { s = { k: randomBytes(32).toString('hex') }; await writeJson(SECRET, s); }
-  return s.k;
+  return (secretKey = s.k);
 }
 async function users() { return (await readJson(USERS)) || { list: [] }; }
 const findUser = (u, name) => u.list.find((x) => x.name === name);
@@ -177,6 +133,14 @@ function cleanDoc(d) {
     helpers: Array.isArray(d.helpers) ? [...new Set(d.helpers.map((h) => str(h, 10)).filter(Boolean))].slice(0, 4) : [],
   };
 }
+// 우체통에서 고친 일 (알림판)
+async function fixedMails() {
+  const mails = (await readAll(MAIL)).slice(-60).filter((m) => m.done && m.doneNote);
+  mails.sort((x, y) => (x.doneAt < y.doneAt ? 1 : -1));
+  return mails.slice(0, 3).map((m) => ({ app: m.app, note: m.doneNote, at: m.doneAt }));
+}
+const koToday = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+const calView = (c, boss) => ({ items: c.items.filter((it) => boss || it.who !== '원장').map((it) => ({ ...it, next: calNext(it, koToday()) })), boss });
 const canSee = (me, g) => me.role === '원장' || g.writer === me.name || (g.helpers || []).includes(me.name);
 
 module.exports = async (req, res) => {
@@ -195,7 +159,7 @@ module.exports = async (req, res) => {
       const t = str(b.text, 800);
       if (t.length < 2) return no(400, '내용을 적어 주세요.');
       if (b.hp) return ok();
-      const items = await listNames(MAIL);
+      const items = await readAll(MAIL);
       if (items.length >= MAX_MAIL) return no(507, '우체통이 가득 찼어요. 원장님께 말씀해 주세요.');
       const id = newId();
       await writeJson(MAIL + id + '.json', { id, at: new Date().toISOString(), app: MAIL_APPS.includes(b.app) ? b.app : '그 밖의 것', who: str(b.who, 20), text: t });
@@ -213,10 +177,7 @@ module.exports = async (req, res) => {
       return ok({ mails });
     }
     if (a === 'fixed') {
-      const names = (await listNames(MAIL)).slice(-60);
-      const mails = (await Promise.all(names.map((n) => readJson(n).catch(() => null)))).filter((m) => m && m.done && m.doneNote);
-      mails.sort((x, y) => (x.doneAt < y.doneAt ? 1 : -1));
-      return ok({ fixed: mails.slice(0, 3).map((m) => ({ app: m.app, note: m.doneNote, at: m.doneAt })) });
+      return ok({ fixed: await fixedMails() });
     }
 
     // ── 계정 ──
@@ -314,7 +275,10 @@ module.exports = async (req, res) => {
         const mine = all.filter((r) => r.writer === me.name && r.data && r.data.기안 && !r.ask && !r.stored);
         for (const r of mine) add('활동', `행사 관리대장 채우기: ${r.data.활동내용 || r.data.기안제목}`, '결재된 기안에서 가져왔어요. 참석 원아와 활동평가를 채워 주세요', '/report?id=' + r.id, 1);
       }));
+      let cal = null, fixed = [];
+      jobs.push(fixedMails().then((f) => { fixed = f; }).catch(() => {}));
       jobs.push(calendar().then((c) => {
+        cal = calView(c, boss);
         const today2 = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
         for (const it of c.items) {
           if (it.who === '원장' && !boss) continue;
@@ -325,13 +289,12 @@ module.exports = async (req, res) => {
         }
       }));
       await Promise.all(jobs);
-      return ok({ items });
+      return ok({ items, me: publicUser(me), cal, fixed });   // 첫 화면은 이것 하나만 부른다
     }
     if (a.startsWith('cal.')) {
       const boss = me.role === '원장' || !!me.mgr;
       const c = await calendar();
-      const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
-      const view = () => ok({ items: c.items.filter((it) => boss || it.who !== '원장').map((it) => ({ ...it, next: calNext(it, today) })), boss });
+      const view = () => ok(calView(c, boss));
       if (a === 'cal.list') return view();
       if (a === 'cal.done') {                 // 이번 마감은 끝냈어요 (보는 사람 누구나)
         const it = c.items.find((x) => x.id === str(b.id, 20)); const due = str(b.due, 10);
@@ -485,7 +448,7 @@ module.exports = async (req, res) => {
           Object.assign(g, d, { status: st, updated: now });
           g.log.push({ at: now, who: me.name, what: draft ? '저장' : was === '작성중' ? '올림' : '다시 올림' });
         } else {
-          if ((await listNames(GYEOL)).length >= MAX_GYEOL) return no(507, '저장 공간이 가득 찼어요.');
+          if ((await readAll(GYEOL)).length >= MAX_GYEOL) return no(507, '저장 공간이 가득 찼어요.');
           g = { id: newId(), ...d, writer: me.name, status: st, created: now, updated: now, log: [{ at: now, who: me.name, what }] };
         }
         await writeJson(GYEOL + g.id + '.json', g);
@@ -520,8 +483,8 @@ module.exports = async (req, res) => {
       if (a === 's.list') {
         const all = (await readAll(SIGN)).filter((d) => boss || (!d.draft && (d.targets || []).includes(me.name)));
         all.sort((x, y) => (x.created < y.created ? 1 : -1));
-        // 선생님에게는 다른 사람 서명 그림을 보내지 않는다
-        return ok({ docs: boss ? all : all.map((d) => ({ ...d, signs: Object.fromEntries(Object.entries(d.signs || {}).map(([k, v]) => [k, k === me.name ? v : { at: v.at }])) })) });
+        // 서명 그림은 여기 없다(누가 언제 서명했는지만). 그림은 s.get 으로 한 장씩.
+        return ok({ docs: all });
       }
       if (a === 's.save') {
         if (!boss) return no(403, '원장님과 관리자만 올릴 수 있어요.');
@@ -539,7 +502,7 @@ module.exports = async (req, res) => {
           if (Object.keys(g.signs || {}).length && g.body !== doc.body) return no(400, '서명을 받기 시작한 뒤에는 내용을 고칠 수 없어요. 새로 올려 주세요.');
           Object.assign(g, doc, { updated: now });
         } else {
-          if ((await listNames(SIGN)).length >= 2000) return no(507, '저장 공간이 가득 찼어요.');
+          if ((await readAll(SIGN)).length >= 2000) return no(507, '저장 공간이 가득 찼어요.');
           g = { id: newId(), ...doc, signs: {}, writer: me.name, created: now, updated: now };
         }
         await writeJson(SIGN + g.id + '.json', g); return ok({ doc: g });
@@ -547,6 +510,9 @@ module.exports = async (req, res) => {
       const id = str(b.id, 40); if (!RE_ID.test(id)) return no(400, 'bad id');
       const g = await readJson(SIGN + id + '.json');
       if (!g || !(boss || (!g.draft && (g.targets || []).includes(me.name)))) return no(404, '없는 문서예요.');
+      if (a === 's.get') {                    // 선생님에게는 다른 사람 서명 그림을 보내지 않는다
+        return ok({ doc: boss ? g : { ...g, signs: Object.fromEntries(Object.entries(g.signs || {}).map(([k, v]) => [k, k === me.name ? v : { at: v.at }])) } });
+      }
       if (a === 's.sign') {
         const img = String(b.img || '');
         if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(img) || img.length > 60000) return no(400, '서명을 다시 그려 주세요.');
@@ -601,7 +567,7 @@ module.exports = async (req, res) => {
           if (!boss && g.who !== me.name) return no(403, '자기 기록만 고칠 수 있어요.');
           Object.assign(g, rec, { updated: now });
         } else {
-          if ((await listNames(EDU)).length >= 5000) return no(507, '저장 공간이 가득 찼어요.');
+          if ((await readAll(EDU)).length >= 5000) return no(507, '저장 공간이 가득 찼어요.');
           g = { id: newId(), ...rec, by: me.name, created: now, updated: now };
         }
         await writeJson(EDU + g.id + '.json', g); return ok({ edu: g });
@@ -655,6 +621,12 @@ module.exports = async (req, res) => {
       for (const n of want) out[n] = await readJson(n).catch(() => null);
       return res.status(200).json({ data: out });
     } catch (e) { return res.status(500).json({ error: 'server' }); }
+  }
+  // 묶음(사본)을 지워 다음에 읽을 때 원본에서 다시 만들게 한다
+  if (req.method === 'POST' && b && b.action === 'bundle.reset') {
+    res.setHeader('cache-control', 'no-store');
+    if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
+    try { await resetBundles(); return res.status(200).json({ ok: true }); } catch (e) { return res.status(500).json({ error: 'server' }); }
   }
   // 원 컴퓨터의 운영문서 사이트: 저장한 회의록을 서명 확인서 '저장한 글'(아직 선생님께 안 보임)로 보낸다 (2026-12-10)
   if (req.method === 'POST' && b && b.action === 's.import') {

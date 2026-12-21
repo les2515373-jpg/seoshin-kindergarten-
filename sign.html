@@ -148,8 +148,12 @@ $('editForm').onsubmit = (e) => { e.preventDefault(); send(false); };
 $('draftBtn').onclick = () => send(true);
 
 // ── 문서 보기 / 서명 ──
-function open(id) {
-  cur = docs.find((d) => d.id === id); if (!cur) return;
+let wantDoc = null;   // 목록에는 서명 그림이 없어서, 여는 문서 한 장만 따로 받는다
+async function open(id) {
+  wantDoc = id;
+  let d; try { d = (await api('s.get', { id })).doc; } catch (err) { alert(err.message); return; }
+  if (wantDoc !== id) return;
+  cur = d;
   const mine = (cur.signs || {})[Nori.me.name];
   $('dTitle').textContent = cur.title;
   $('dMeta').textContent = `${cur.kind} · ${Nori.ymd(cur.date || cur.created)} · ${cur.writer} 님이 올림`;
@@ -211,7 +215,7 @@ function padPng() {   // 그린 곳만 잘라 작은 그림으로
 }
 $('signBtn').onclick = async () => {
   if (!drew) return say($('docMsg'), '먼저 서명을 그려 주세요.', 'err');
-  try { await api('s.sign', { id: cur.id, img: padPng() }); await load(); open(cur.id); say($('docMsg'), '서명했어요. 고맙습니다!', 'ok'); }
+  try { await api('s.sign', { id: cur.id, img: padPng() }); await load(); await open(cur.id); say($('docMsg'), '서명했어요. 고맙습니다!', 'ok'); }
   catch (err) { say($('docMsg'), err.message, 'err'); }
 };
 
