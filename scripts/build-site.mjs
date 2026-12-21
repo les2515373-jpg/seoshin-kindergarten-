@@ -31,6 +31,13 @@ const PUBLIC = [
   'letters-data.js',
   'letters.css',
   'letters.js',
+  'letters-make.html',
+  'letters-make/designs.js',
+  'letters-make/engine.js',
+  'letters-make/side2.js',
+  'letters-make/icons.js',
+  'letters-make/app.js',
+  { dir: 'letters-make/d' },
 
   // 암호로 막아 둔 페이지 (주소는 열리지만 내용은 서버가 막는다)
   'eval.html',

@@ -32,6 +32,10 @@
     {
       "source": "/report",
       "destination": "/report.html"
+    },
+    {
+      "source": "/letters-make",
+      "destination": "/letters-make.html"
     }
   ]
 }

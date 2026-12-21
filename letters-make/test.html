@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>엔진 점검</title>
+<style>body{font-family:sans-serif;margin:16px;background:#eee}.g{display:flex;flex-wrap:wrap;gap:10px}.c{background:#fff;padding:6px;font-size:12px;width:250px}.c.bad{outline:3px solid red}.f{width:238px;height:337px;overflow:hidden}iframe{border:0;transform:scale(.3);transform-origin:0 0}</style>
+</head><body>
+<p id="sum">점검 중...</p><div class="g" id="g"></div>
+<script src="designs.js"></script><script>window.ALL = LM_DESIGNS.items.map(x => ({...x, w: 794, h: 1123}));</script>
+<script>
+const T = {
+  range: '2027. 1. 4 ~ 1. 8', label: '1월 1주', headline: 'Happy New Year',
+  events: [
+    { date: '2027-01-05', kicker: '새해 첫 만남', title: '떡국 나누기', body: '새해를 맞아 **반마다 떡국을** 함께 나눠 먹어요.' },
+    { date: '2027-01-06', kicker: '겨울 놀이', title: '눈썰매장 나들이', body: '따뜻하게 입혀 보내 주세요.' },
+    { date: '2027-01-07', kicker: '생일 축하', title: '1월 생일잔치', body: '1월에 태어난 친구들을 축하해요.' },
+    { date: '2027-01-08', kicker: '안전', title: '빙판길 안전교육', body: '미끄러운 길 걷는 법을 배워요.' },
+  ],
+  notices: [{ text: '1월 6일(수) : 소방대피 훈련' }, { text: '1월 8일(금) : 차량 점검' }],
+  news: [{ title: '겨울방학 안내\n1월 25일(월) ~ 1월 29일(금)', body: '방학 동안에도 **통합보육**은 그대로 운영해요.' }],
+  free: [],
+  greetTitle: '안녕, 2027! 반가워.', greetBody: '안녕하세요! 서신어린이집입니다. ‘◡’ 새해 복 많이 받으세요.',
+};
+const bad = []; let done = 0;
+for (const it of window.ALL) {
+  const c = document.createElement('div'); c.className = 'c';
+  c.innerHTML = `<div>${it.n}안 ${it.name}</div><div class="f"><iframe width="${it.w}" height="${it.h}" src="d/${it.id}.html"></iframe></div><div class="r"></div>`;
+  document.getElementById('g').append(c);
+  const fr = c.querySelector('iframe');
+  fr.onload = () => {
+    const doc = fr.contentDocument;
+    const s = doc.createElement('script'); s.src = '../engine.js';
+    s.onload = () => {
+      try {
+        if (/orig/.test(location.search)) fr.contentWindow.LM.map(doc); else fr.contentWindow.LM.render(doc, T);
+        const k = fr.contentWindow.LM.check(doc);
+        if (k.over) c.dataset.over = k.els.map(e => e.tagName + ':' + (e.textContent||'').trim().slice(0,20) + ':' + e.className).join(' | ');
+        c.querySelector('.r').textContent = (k.miss.length ? '못 찾음: ' + k.miss.join(', ') + ' ' : '') + (k.over ? '넘침' : '');
+        if (k.miss.length) { c.classList.add('bad'); bad.push(it.n + ':' + k.miss.join('/')); }
+      } catch (e) { c.classList.add('bad'); c.querySelector('.r').textContent = '오류 ' + e.message; bad.push(it.n + ':오류 ' + e.message); }
+      done++; document.getElementById('sum').textContent = `${done}/${window.ALL.length} · 문제 ${bad.length}`;
+      window.BAD = bad;
+    };
+    doc.head.append(s);
+  };
+}
+</script></body></html>

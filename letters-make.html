@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>가정통신문 만들기 · 서신 놀이터</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/nori-kit.css">
+<style>
+  .lm-tabs { display: flex; gap: 8px; margin-top: 16px; }
+  .lm-tabs button { flex: 1; max-width: 220px; border: 0; border-radius: 16px 16px 0 0; padding: 12px 10px; font: 20px 'Jua', sans-serif; background: #fff8; color: var(--soft); cursor: pointer; }
+  .lm-tabs button[aria-selected="true"] { background: #fff; color: var(--ink); }
+  .lm-tabs small { display: block; font: 13px 'Gowun Dodum', sans-serif; }
+  .pick { background: #fff; border-radius: 0 20px 20px 20px; padding: 14px 16px; }
+  .pick .row select { width: auto; flex: 1; min-width: 200px; }
+  .thumbs { display: flex; gap: 12px; overflow-x: auto; padding: 10px 2px 6px; scroll-snap-type: x proximity; }
+  .thumb { flex: none; width: 131px; border: 3px solid transparent; border-radius: 12px; padding: 0; background: #F4EEE4; cursor: pointer; text-align: center; font: 13px 'Gowun Dodum', sans-serif; color: var(--ink); scroll-snap-align: start; }
+  .thumb[aria-pressed="true"] { border-color: var(--tomato); background: #FFE0DC; }
+  .thumb .f { width: 127px; height: 180px; overflow: hidden; border-radius: 9px 9px 0 0; pointer-events: none; }
+  .thumb iframe { border: 0; width: 794px; height: 1123px; transform: scale(.16); transform-origin: 0 0; }
+  .thumb span { display: block; padding: 3px 4px 5px; }
+  .two { display: grid; gap: 16px; margin-top: 16px; align-items: start; }
+  @media (min-width: 980px) { .two { grid-template-columns: minmax(360px, 1fr) minmax(420px, 1.1fr); } .two .pv { position: sticky; top: 10px; } }
+  .sec { background: #fff; border-radius: 20px; padding: 14px 16px 16px; margin-bottom: 14px; }
+  .sec > header { display: flex; align-items: center; gap: 8px; }
+  .sec > header h2 { margin: 0; flex: 1; }
+  .item { border: 2px solid var(--line); border-radius: 14px; padding: 4px 12px 12px; margin-top: 10px; background: #FFFCF6; }
+  .item .bar { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .item .bar b { font: 17px 'Jua', sans-serif; flex: 1; }
+  .ib { border: 0; background: #F1E8DA; border-radius: 8px; min-width: 34px; height: 32px; font: 15px 'Gowun Dodum', sans-serif; cursor: pointer; color: var(--ink); }
+  .ib.del { background: #FFE0DC; color: #B23B2A; }
+  .ib:disabled { opacity: .35; cursor: default; }
+  .add { width: 100%; margin-top: 10px; border: 2px dashed #CDBDA5; background: none; border-radius: 12px; padding: 9px; font: 17px 'Jua', sans-serif; color: var(--soft); cursor: pointer; }
+  .add:hover { border-color: var(--cobalt); color: var(--cobalt); }
+  .item label, .sec label { margin-top: 8px; }
+  .item textarea { min-height: 76px; }
+  .tip-ic { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .tip-ic button { width: 36px; height: 36px; border: 2px solid transparent; border-radius: 8px; background: #F4EEE4; padding: 3px; cursor: pointer; color: var(--ink); }
+  .tip-ic button[aria-pressed="true"] { border-color: var(--tomato); background: #fff; }
+  .pv { background: #fff; border-radius: 20px; padding: 14px; }
+  .pv .stage { position: relative; overflow: hidden; background: #E9E2D6; border-radius: 8px; margin: 0 auto; }
+  .pv iframe.sheet { border: 0; width: 794px; height: 1123px; transform-origin: 0 0; position: absolute; left: 0; top: 0; background: #fff; }
+  .warn { background: #FFE0DC; color: #8F2A1F; border-radius: 12px; padding: 8px 12px; margin: 10px 0 0; font-size: 15px; }
+  .okay { background: #D5F5E3; color: #13774F; border-radius: 12px; padding: 8px 12px; margin: 10px 0 0; font-size: 15px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .acts .btn { flex: 1 1 140px; }
+  .which { display: flex; gap: 14px; flex-wrap: wrap; font-size: 15px; margin-top: 10px; }
+  .which label { display: flex; gap: 5px; align-items: center; margin: 0; }
+  .canva-off { font-size: 14px; color: var(--soft); }
+  .lay { display: flex; gap: 10px; margin-top: 8px; }
+  .lay button { flex: 1; border: 3px solid var(--line); background: #FFFCF6; border-radius: 14px; padding: 10px; font: 17px 'Jua', sans-serif; cursor: pointer; color: var(--ink); }
+  .lay button[aria-pressed="true"] { border-color: var(--tomato); background: #FFE0DC; }
+  .lay small { display: block; font: 13px 'Gowun Dodum', sans-serif; color: var(--soft); }
+  .tiny { font-size: 13px; color: var(--soft); }
+  @media print {
+    @page { size: A4; margin: 0; }
+    body { background: #fff; }
+    body > *:not(#printArea) { display: none !important; }
+    #printArea { display: block !important; }
+    #printArea iframe { display: block; border: 0; width: 794px; height: 1123px; break-after: page; }
+    #printArea iframe:last-child { break-after: auto; }
+  }
+  #printArea { display: none; }
+  .jump { position: fixed; right: 14px; bottom: 16px; z-index: 5; border: 0; border-radius: 999px; padding: 11px 18px; font: 17px 'Jua', sans-serif; color: #fff; background: var(--ink); box-shadow: 0 4px 12px rgba(0,0,0,.25); cursor: pointer; }
+  @media (min-width: 980px) { .jump { display: none; } }
+</style>
+</head>
+<body>
+<main class="wrap wide" id="wrap">
+  <section data-view="make" hidden>
+    <p class="hint" style="margin-top:14px">디자인을 고르고 글을 고치면 오른쪽에 바로 보여요. 쓰던 글은 이 기기에 저절로 남아요.</p>
+    <div class="lm-tabs" role="tablist">
+      <button type="button" role="tab" id="tab1" aria-selected="true">1면 <small>이번 주 소식</small></button>
+      <button type="button" role="tab" id="tab2" aria-selected="false">2면 <small>부모교육자료</small></button>
+    </div>
+
+    <div class="pick" id="pick1">
+      <div class="row"><b style="font:19px Jua,sans-serif">① 디자인 고르기</b>
+        <select id="grp" aria-label="디자인 묶음"></select>
+        <span class="tiny" id="curName"></span></div>
+      <div class="thumbs" id="thumbs"></div>
+    </div>
+    <div class="pick" id="pick2" hidden>
+      <b style="font:19px Jua,sans-serif">① 2면 모양 고르기</b>
+      <p class="tiny" style="margin:2px 0 0">색과 글씨는 고른 1면 디자인을 따라가요.</p>
+      <div class="lay">
+        <button type="button" data-lay="note" aria-pressed="true">글 + 카드<small>설명 한 단락, 실천 카드는 세로로</small></button>
+        <button type="button" data-lay="cards" aria-pressed="false">카드 여러 장<small>큰 제목 아래 그림 카드 3장씩</small></button>
+      </div>
+    </div>
+
+    <div class="two">
+      <div id="form1"></div>
+      <div id="form2" hidden></div>
+      <div class="pv">
+        <div class="row"><b style="font:19px Jua,sans-serif;flex:1" id="pvTitle">③ 미리보기 · 1면</b>
+          <button class="ib" type="button" id="zoom" aria-label="크게 보기">크게</button></div>
+        <div class="stage" id="stage">
+          <iframe class="sheet" id="fr1" title="1면 미리보기"></iframe>
+          <iframe class="sheet" id="fr2" title="2면 미리보기" hidden></iframe>
+        </div>
+        <div id="fit" role="status"></div>
+        <div class="which" role="radiogroup" aria-label="저장할 쪽">
+          <label><input type="radio" name="which" value="1" checked> 1면만</label>
+          <label><input type="radio" name="which" value="2"> 2면만</label>
+          <label><input type="radio" name="which" value="12"> 두 장 같이</label>
+        </div>
+        <div class="acts">
+          <button class="btn" type="button" id="saveJpg">그림으로 저장</button>
+          <button class="btn green" type="button" id="savePdf">PDF로 저장</button>
+        </div>
+        <div class="acts">
+          <button class="btn ghost" type="button" id="canva">캔바에서 열기</button>
+          <button class="btn ghost" type="button" id="copyAll">글 모두 복사</button>
+        </div>
+        <p class="canva-off" id="canvaNote"></p>
+        <p class="msg" id="msg" role="status"></p>
+        <p class="tiny" style="margin-top:14px"><button class="linkish" type="button" id="reset">처음 예시 글로 되돌리기</button></p>
+      </div>
+    </div>
+  </section>
+</main>
+<button class="jump" type="button" id="jump" hidden>미리보기 ↓</button>
+<div id="printArea"></div>
+<script src="/nori-kit.js"></script>
+<script src="/letters-make/designs.js"></script>
+<script src="/letters-make/icons.js"></script>
+<script src="/letters-make/engine.js"></script>
+<script src="/letters-make/side2.js"></script>
+<script src="/letters-make/app.js"></script>
+</body>
+</html>
