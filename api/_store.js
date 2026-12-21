@@ -29,10 +29,11 @@ async function readRaw(name) {           // 없으면 null, 못 읽으면 예외
     const f = localName(name); if (!fs.existsSync(f)) return null;
     const buf = fs.readFileSync(f); return { buf, tag: createHash('sha1').update(buf).digest('hex') };
   }
-  const r = await sdk().get(name, { access: 'private', useCache: false });
+  // 압축해서 받으면 꼬리표가 W/"…" 로 바뀌어 ifMatch 저장이 늘 거절된다(큰 파일만). 압축하지 말라고 한다. (2026-12-21)
+  const r = await sdk().get(name, { access: 'private', useCache: false, headers: { 'accept-encoding': 'identity' } });
   if (r === null || r === undefined) return null;
   if (r.statusCode !== 200 || !r.stream) throw new Error('storage ' + r.statusCode);
-  return { buf: Buffer.from(await new Response(r.stream).arrayBuffer()), tag: r.blob && r.blob.etag };
+  return { buf: Buffer.from(await new Response(r.stream).arrayBuffer()), tag: r.blob && String(r.blob.etag || '').replace(/^W\//, '') };
 }
 // only: { ifMatch } 읽은 뒤 안 바뀌었을 때만 / { create: true } 아직 없을 때만 / 없으면 그냥 덮어쓰기
 async function writeRaw(name, body, contentType, only = {}) {
@@ -118,6 +119,7 @@ async function updateJson(name, fn) {
     if (!data) return out;
     try { await writeRaw(name, JSON.stringify(data), JSON_TYPE, r ? { ifMatch: r.tag } : { create: true }); return out; } catch (e) { last = e; }
   }
+  console.error('updateJson', name, last && last.name, last && last.message);
   throw last;
 }
 async function delJson(name) {
