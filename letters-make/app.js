@@ -248,14 +248,17 @@
   // ── 디자인 고르기 ─────────────────────────────
   function drawGroups() {
     const g = $('grp');
-    g.innerHTML = DS.groups.map((n, i) => `<option value="${i}">${esc(n)} (${DS.items.filter((x) => x.g === i).length})</option>`).join('');
-    g.value = byId(S.design).g; drawThumbs();
+    const nice = (n) => n.replace(/^\d+차\s*/, '').replace(/\s*\d+안$/, '');
+    g.innerHTML = `<option value="all">전체 보기 (${DS.items.length}안)</option>` + DS.groups.map((n, i) => `<option value="${i}">${esc(nice(n))} (${DS.items.filter((x) => x.g === i).length}안)</option>`).join('');
+    g.value = 'all'; drawThumbs();
     g.onchange = drawThumbs;
   }
   function drawThumbs() {
-    const gi = +$('grp').value;
-    $('thumbs').innerHTML = DS.items.filter((x) => x.g === gi).map((x) => `<button type="button" class="thumb" data-id="${x.id}" aria-pressed="${x.id === S.design}" title="${esc(x.name)}">
+    const gv = $('grp').value, box = $('thumbs');
+    $('thumbs').innerHTML = DS.items.filter((x) => gv === 'all' || x.g === +gv).map((x) => `<button type="button" class="thumb" data-id="${x.id}" aria-pressed="${x.id === S.design}" title="${esc(x.name)}">
       <div class="f"><iframe loading="lazy" tabindex="-1" aria-hidden="true" src="/letters-make/d/${x.id}.html"></iframe></div><span>${x.n}안 ${esc(x.name)}</span></button>`).join('');
+    const on = box.querySelector('[aria-pressed="true"]');
+    box.scrollTop = on ? on.offsetTop - box.offsetTop - 10 : 0;
   }
   $('thumbs').addEventListener('click', (e) => {
     const b = e.target.closest('.thumb'); if (!b) return;
