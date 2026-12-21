@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FFD21F">
+<title>비품 대장 | 서신 놀이터</title>
+<link rel="icon" href="favicon.svg">
+<link rel="apple-touch-icon" href="/nori-icon-180.png">
+<link rel="manifest" href="/nori.webmanifest">
+<meta name="apple-mobile-web-app-title" content="서신 놀이터">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="nori-kit.css">
+<style>
+  .find { margin-top: 16px; }
+  .find input[type=search] { font-size: 18px; padding: 12px 14px; }
+  .find .row { margin-top: 10px; }
+  .find select { width: auto; flex: 1 1 130px; }
+  .count { margin: 14px 4px 0; font-size: 15px; color: var(--soft); }
+  .list { margin-top: 8px; }
+  .list li > button { grid-template-columns: 3em 1fr auto; }
+  .list .no { grid-row: 1 / span 2; align-self: center; font: 17px 'Jua', sans-serif; color: var(--cobalt); }
+  .list .t { overflow-wrap: anywhere; }
+  .list .m { grid-column: 2; overflow-wrap: anywhere; }
+  .list .chip { grid-column: 3; }
+  .chip.gone { background: #EEE9E1; color: var(--soft); }
+  h2 .no { color: var(--cobalt); margin-right: 8px; }
+  .now { font: 20px 'Jua', sans-serif; margin: 0 0 6px; }
+  .kv { display: grid; grid-template-columns: 6.5em 1fr; gap: 8px 10px; margin: 12px 0 0; }
+  .kv dt { color: var(--soft); font-size: 15px; } .kv dd { margin: 0; overflow-wrap: anywhere; }
+  .need { background: #FFE9E5; border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+  .need ul { margin: 4px 0 0; padding-left: 1.2em; font-size: 15px; }
+  .need input { width: 7em; }
+  details { margin-top: 14px; } summary { cursor: pointer; color: var(--soft); font-size: 15px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <section data-view="main" hidden>
+    <div class="find">
+      <label for="q" style="margin-top:0">이름, 번호, 모델명, 있는 곳으로 찾기</label>
+      <input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="예: 공기청정기">
+      <div class="row">
+        <select id="place" aria-label="있는 곳"><option value="">모든 곳</option></select>
+        <select id="show" aria-label="보기"><option value="now">지금 있는 것</option><option value="gone">폐기한 것</option><option value="all">모두</option></select>
+        <button class="btn red" type="button" id="add" hidden>새로 넣기</button>
+      </div>
+    </div>
+    <p class="count" id="count" role="status"></p>
+    <ul class="list" id="list"></ul>
+    <button class="btn ghost" type="button" id="more" style="margin-top:14px" hidden>더 보기</button>
+  </section>
+
+  <section data-view="item" hidden>
+    <div class="row" style="margin-top:16px"><button class="btn ghost small" type="button" data-back>← 목록</button></div>
+    <div class="card" id="card"></div>
+    <form class="card" id="fixForm" hidden>
+      <h2>확인할 것이 있어요</h2>
+      <div class="need" style="margin-top:0"><ul id="fixWhy"></ul></div>
+      <label for="fixNow">실제로 지금 있는 수량</label><input id="fixNow" inputmode="numeric" maxlength="4" required style="width:7em">
+      <label for="fixNote">남길 말 (안 적어도 돼요)</label><input id="fixNote" maxlength="100" placeholder="예: 창고에서 세어 봄">
+      <div class="row" style="margin-top:14px"><button class="btn green" type="submit">확인했어요</button></div>
+      <p class="hint">날짜나 구입수량이 틀렸으면 먼저 「고치기」에서 바로잡고 눌러 주세요.</p>
+    </form>
+    <p class="msg" id="itemMsg" role="status"></p>
+  </section>
+
+  <section data-view="form" hidden>
+    <form class="card" id="form" novalidate>
+      <h2 id="formT">비품 새로 넣기</h2>
+      <p class="hint" id="formHint" style="margin-top:0"></p>
+      <label for="f-name">이름</label><input id="f-name" maxlength="60">
+      <label for="f-model">모델명</label><input id="f-model" maxlength="80">
+      <div class="grid2">
+        <div><label for="f-qty">구입수량</label><input id="f-qty" inputmode="numeric" maxlength="4"></div>
+        <div><label for="f-place">있는 곳</label><input id="f-place" maxlength="40" list="places" placeholder="예: 하늘반"><datalist id="places"></datalist></div>
+        <div><label for="f-bought">구입일</label><input id="f-bought" inputmode="decimal" maxlength="10" placeholder="예: 2026.12.21"></div>
+        <div><label for="f-shop">구입처</label><input id="f-shop" maxlength="40"></div>
+        <div><label for="f-price">가격 (원)</label><input id="f-price" inputmode="numeric" maxlength="14"></div>
+        <div><label for="f-priceNote">가격 메모</label><input id="f-priceNote" maxlength="60" placeholder="예: 교재교구비 지원, 기증"></div>
+      </div>
+      <label for="f-note">비고</label><input id="f-note" maxlength="200">
+      <div class="row" style="margin-top:16px"><button class="btn" type="submit" id="formGo">넣기</button><button class="btn ghost" type="button" id="formBack">그만두기</button></div>
+      <p class="msg" id="formMsg" role="status"></p>
+    </form>
+  </section>
+</div>
+
+<script src="nori-kit.js"></script>
+<script>
+const { $, esc, api, say } = Nori;
+const PAGE = 60;
+// 대장에는 같은 곳이 여러 이름으로 적혀 있어서(주방·조리실) 묶어서 찾는다
+const PLACES = [['시냇물반', ['시냇물', '시내']], ['샘물반', ['샘물']], ['강물반', ['강물']], ['하늘반', ['하늘']], ['바다반', ['바다']], ['교실·보육실', ['교실', '보육실', '영아반']],
+  ['강당', ['강당']], ['도서관', ['도서관']], ['교재교구실·자료실', ['교재', '자료실']], ['사무실·교사실', ['사무실', '교사실', '교사용']], ['조리실', ['조리실', '주방']], ['화장실', ['화장실', '양치', '소독']],
+  ['현관·복도', ['현관', '복도']], ['창고·보일러실', ['창고', '보일러']], ['놀이터', ['놀이터', '실외']], ['차량', ['차량']], ['공용', ['공용', '전체', '아동']]];
+const FIELDS = ['name', 'model', 'qty', 'place', 'bought', 'shop', 'price', 'priceNote', 'note'];
+let items = [], shown = PAGE, cur = null, rid = '', scroll = 0;
+const squash = (s) => String(s == null ? '' : s).toLowerCase().replace(/\s+/g, '');
+const won = (n) => Number(n).toLocaleString('ko-KR') + '원';
+const need = (x) => !x.off && (x.check || []).length > 0;
+const gone = (x) => x.off || (x.now === 0 && !need(x));   // 확인이 안 끝난 것은 0개라도 목록에 남긴다
+const here = (x, words) => words.some((w) => (x.place + ' ' + x.note).includes(w));
+
+function chip(x) {
+  if (x.off) return ['gone', '취소'];
+  if (Nori.boss() && need(x)) return ['back', '확인 필요'];
+  if (need(x) && !x.now) return ['wait', '확인 중'];
+  if (x.now === 0) return ['gone', '폐기'];
+  return x.now == null ? ['wait', '수량 모름'] : ['done', x.now + '개'];
+}
+function draw() {
+  const words = $('q').value.toLowerCase().split(/\s+/).filter(Boolean), whole = squash($('q').value);
+  const p = PLACES[$('place').value], show = $('show').value;
+  const hit = items.filter((x) => {
+    if (show === 'now' && gone(x)) return false;
+    if (show === 'gone' && !gone(x)) return false;
+    if (show === 'need' && !need(x)) return false;
+    if (p && !here(x, p[1])) return false;
+    if (!whole) return true;
+    if (/^\d+$/.test(whole) && x.no === +whole) return true;
+    const t = squash([x.name, x.model, x.place, x.note, x.shop].join(' '));
+    return t.includes(whole) || words.every((w) => t.includes(w));
+  });
+  // 번호를 그대로 적었으면 그 번호를 맨 위로, 나머지는 새것부터
+  hit.sort((a, b) => (String(b.no) === whole) - (String(a.no) === whole) || b.no - a.no);
+  $('count').textContent = hit.length ? `${hit.length}가지` : '';
+  $('list').innerHTML = hit.slice(0, shown).map((x) => { const [k, t] = chip(x);
+    return `<li><button type="button" data-no="${x.no}"><span class="no">${x.no}</span><span class="t">${esc(x.name)}</span><span class="m">${esc([x.place, squash(x.model) === squash(x.name) ? '' : x.model].filter(Boolean).join(' · ') || '있는 곳이 안 적혀 있어요')}</span><span class="chip ${k}">${t}</span></button></li>`; }).join('')
+    || `<li class="empty">${show === 'now' ? '지금 있는 비품에서는 못 찾았어요. 위에서 「모두」로 바꾸면 폐기한 것까지 찾아요.' : '찾는 비품이 없어요.'}</li>`;
+  $('more').hidden = hit.length <= shown;
+}
+function openItem(no) {
+  cur = items.find((x) => x.no === no); if (!cur) return;
+  const x = cur, boss = Nori.boss();
+  const kv = [['모델명', x.model], ['있는 곳', x.place], ['구입일', x.bought], ['구입처', x.shop], ['가격', [x.price == null ? '' : won(x.price), x.priceNote].filter(Boolean).join(' · ')],
+    ['구입수량', x.qty == null ? '' : x.qty + '개'], ['망실·파손일', x.lost], ['폐기 승인일', x.okd], ['비고', x.note]].filter(([, v]) => v);
+  const old = Object.entries(x.old || {});
+  $('card').innerHTML = `<h2><span class="no">${x.no}번</span>${esc(x.name)}</h2>
+    <p class="now">${x.off ? '잘못 넣어 취소한 비품이에요' : x.now == null ? '지금 몇 개인지 몰라요' : x.now === 0 ? (need(x) ? '대장에는 0개인데 확인이 필요해요' : '폐기해서 지금은 없어요') : `지금 ${x.now}개 있어요`}</p>
+    ${need(x) && !boss ? '<p class="hint">수량을 확인하고 있는 비품이에요.</p>' : ''}
+    <dl class="kv">${kv.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+    <details><summary>지금까지 있었던 일</summary><ul class="log">${(x.log || []).map((l) => `<li>${esc(l.at)} ${esc(l.what)}${l.by ? ` (${esc(l.by)})` : ''}</li>`).join('')}</ul>
+      ${old.length ? `<p class="hint">예전 대장에 적혀 있던 그대로: ${old.map(([k, v]) => `${esc(k)} "${esc(v)}"`).join(', ')}</p>` : ''}</details>
+    ${boss ? `<div class="row" style="margin-top:16px">${x.off ? '' : '<button class="btn small" type="button" id="edit">고치기</button>'}<button class="btn ghost small" type="button" id="off">${x.off ? '취소 되돌리기' : '잘못 넣었어요 (취소)'}</button></div>` : ''}`;
+  $('fixForm').hidden = !(boss && need(x));
+  $('fixWhy').innerHTML = (x.check || []).map((c) => `<li>${esc(c)}</li>`).join('');
+  $('fixNow').value = ''; $('fixNote').value = ''; say($('itemMsg'), '');
+  if (boss) {
+    if ($('edit')) $('edit').onclick = () => openForm(x);
+    $('off').onclick = () => { if (x.off || confirm(`${x.no}번 ${x.name}을(를) 취소로 표시할까요? 기록은 남고 되돌릴 수 있어요. 버린 비품이면 누르지 마세요.`)) send($('off'), $('itemMsg'), 'st.cancel', { no: x.no, off: !x.off }, (y) => (y.off ? '취소로 표시했어요.' : '되돌렸어요.')); };
+  }
+  Nori.view('item');
+}
+function took(item) { const i = items.findIndex((x) => x.no === item.no); if (i < 0) items.push(item); else items[i] = item; draw(); openItem(item.no); }
+async function send(btn, msg, action, body, done) {
+  btn.disabled = true; say(msg, '저장하는 중…');
+  try { const j = await api(action, body); took(j.item); say($('itemMsg'), done(j.item) , 'ok'); return true; }
+  catch (err) { say(msg, err.message, 'err'); return false; }
+  finally { btn.disabled = false; }
+}
+function openForm(x) {
+  cur = x; rid = x ? '' : Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  $('formT').textContent = x ? `${x.no}번 고치기` : '비품 새로 넣기';
+  $('formHint').textContent = x ? (x.now !== x.qty ? '지금 있는 수량은 여기서 못 바꿔요.' : '구입수량을 바로잡으면 지금 있는 수량도 같이 바뀌어요.') : '번호는 마지막 번호 다음으로 저절로 붙어요.';
+  $('formGo').textContent = x ? '저장' : '넣기';
+  for (const k of FIELDS) $('f-' + k).value = x ? (x[k] ?? '') : '';
+  if (!x) { $('f-bought').value = Nori.today().replace(/-/g, '.'); $('f-qty').value = '1'; }
+  say($('formMsg'), ''); Nori.view('form');
+}
+function back() { cur = null; Nori.view('main'); window.scrollTo(0, scroll); }
+
+$('list').onclick = (e) => { const b = e.target.closest('button[data-no]'); if (b) { scroll = window.scrollY; openItem(+b.dataset.no); } };
+$('q').oninput = $('place').onchange = $('show').onchange = () => { shown = PAGE; draw(); };
+$('more').onclick = () => { shown += PAGE; draw(); };
+$('add').onclick = () => { scroll = window.scrollY; openForm(null); };
+document.querySelector('[data-back]').onclick = back;
+$('formBack').onclick = () => (cur ? openItem(cur.no) : back());
+$('form').onsubmit = (e) => {
+  e.preventDefault();
+  const item = Object.fromEntries(FIELDS.map((k) => [k, $('f-' + k).value]));
+  const body = cur ? { no: cur.no, v: (cur.log || []).length, item } : { rid, item }, isNew = !cur;
+  send($('formGo'), $('formMsg'), 'st.save', body, (x) => (isNew ? `${x.no}번으로 넣었어요. 비품에 번호를 붙여 주세요.` : '저장했어요.'));
+};
+$('fixForm').onsubmit = (e) => { e.preventDefault(); send(e.submitter, $('itemMsg'), 'st.fix', { no: cur.no, now: $('fixNow').value, why: $('fixNote').value }, () => '확인한 것으로 바꿨어요.'); };
+
+PLACES.forEach(([n], i) => $('place').add(new Option(n, i)));
+Nori.start({ app: 'all', name: '비품 대장', async onEnter() {
+  const boss = Nori.boss();
+  Nori.view('main'); $('count').textContent = '비품을 불러오는 중…';
+  try {
+    const j = await api('st.list'); items = j.items;
+    if (!j.ready) { $('count').textContent = '아직 비품을 옮기지 않았어요.'; return; }
+  } catch (err) { $('count').textContent = err.message; return; }
+  const n = items.filter(need).length;
+  $('add').hidden = !boss;
+  [...$('show').options].filter((o) => o.value === 'need').forEach((o) => o.remove());
+  if (boss && n) $('show').add(new Option(`확인 필요 (${n})`, 'need'));
+  $('places').replaceChildren(...[...new Set(items.filter((x) => !gone(x)).map((x) => x.place).filter(Boolean))].sort().map((p) => new Option(p)));
+  draw();
+} });
+</script>
+</body>
+</html>

@@ -30,6 +30,10 @@
       "destination": "/staff.html"
     },
     {
+      "source": "/stock",
+      "destination": "/stock.html"
+    },
+    {
       "source": "/report",
       "destination": "/report.html"
     },

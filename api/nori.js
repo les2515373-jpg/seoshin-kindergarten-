@@ -5,6 +5,7 @@
 // 저장소: Vercel Blob (private). nori/users.json, nori/secret.json, nori/gyeol/<id>.json, nori/mail/<id>.json
 // 관리자 열쇠: 평가제와 같은 EVAL_ADMIN_HASH (이 PC의 평가제\점검페이지\admin-key.txt)
 const { createHash, createHmac, timingSafeEqual, randomBytes, scryptSync, randomInt } = require('node:crypto');
+const stock = require('./_stock.js');
 const { readJson, writeJson, delJson, listNames, readAll, resetBundles, readBin, writeBin } = require('./_store.js');
 
 const ADMIN_HASH = process.env.EVAL_ADMIN_HASH || '';
@@ -15,7 +16,7 @@ const GYEOL = 'nori/gyeol/';
 const MAX_MAIL = 500;
 const MAX_GYEOL = 3000;
 const TOKEN_DAYS = 30;
-const MAIL_APPS = ['내부결재', '서명 확인서', '활동보고', '채용·연수대장', '평가제 준비', '운영문서', '교사 면담', '가정통신문', '놀이 아카이브', '실무도구', '식단 알레르기', '놀이터', '그 밖의 것'];
+const MAIL_APPS = ['내부결재', '서명 확인서', '활동보고', '채용·연수대장', '비품 대장', '평가제 준비', '운영문서', '교사 면담', '가정통신문', '놀이 아카이브', '실무도구', '식단 알레르기', '놀이터', '그 밖의 것'];
 const APP_KEYS = ['gyeol', 'sign', 'staff'];   // 계정으로 여는 앱
 const SIGN = 'nori/sign/';
 const EDU = 'nori/edu/';
@@ -291,6 +292,7 @@ module.exports = async (req, res) => {
       await Promise.all(jobs);
       return ok({ items, me: publicUser(me), cal, fixed });   // 첫 화면은 이것 하나만 부른다
     }
+    if (a.startsWith('st.')) { const [code, out] = await stock.run(me, b); return res.status(code).json(out); }   // 비품 대장
     if (a.startsWith('cal.')) {
       const boss = me.role === '원장' || !!me.mgr;
       const c = await calendar();
@@ -612,7 +614,7 @@ module.exports = async (req, res) => {
     try {
       const ok = (n) => typeof n === 'string' && n.startsWith('nori/') && n.endsWith('.json') && n !== SECRET;
       if (b.action === 'backup.list') {
-        const names = [USERS, BOOK, CAL, RPLAN];
+        const names = [USERS, BOOK, CAL, RPLAN, stock.FILE];
         for (const p of [MAIL, GYEOL, SIGN, EDU, REPORT]) names.push(...await listNames(p));
         return res.status(200).json({ names: [...new Set(names)].filter(ok) });
       }
@@ -621,6 +623,12 @@ module.exports = async (req, res) => {
       for (const n of want) out[n] = await readJson(n).catch(() => null);
       return res.status(200).json({ data: out });
     } catch (e) { return res.status(500).json({ error: 'server' }); }
+  }
+  // 예전 비품대장을 처음 한 번 옮겨 넣는다 (놀이터\stock_import.py)
+  if (req.method === 'POST' && b && b.action === 'st.import') {
+    res.setHeader('cache-control', 'no-store');
+    if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
+    try { const r = await stock.importAll(b.items); return res.status(r.error ? 400 : 200).json(r); } catch (e) { return res.status(500).json({ error: 'server' }); }
   }
   // 묶음(사본)을 지워 다음에 읽을 때 원본에서 다시 만들게 한다
   if (req.method === 'POST' && b && b.action === 'bundle.reset') {

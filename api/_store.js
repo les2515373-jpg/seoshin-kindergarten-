@@ -107,6 +107,19 @@ async function writeJson(name, obj) {
   await writeRaw(name, JSON.stringify(obj), JSON_TYPE);
   const b = bundleOf(name); if (b) await sync(b, name);
 }
+// 여러 사람이 함께 쓰는 파일 하나를 고친다. 그 사이 다른 사람이 바꿨으면 다시 읽어서 fn 을 한 번 더 부른다.
+// fn(지금 내용 또는 null) 은 { data, out } 을 돌려준다. data 가 없으면 저장하지 않는다. 같은 일을 두 번 해도 괜찮게 만들 것.
+async function updateJson(name, fn) {
+  let last;
+  for (let i = 0; i < TRIES; i++) {
+    if (i) await new Promise((r) => setTimeout(r, 30 * i + Math.random() * 90 * i));
+    const r = await readRaw(name);
+    const { data, out } = fn(r ? JSON.parse(r.buf.toString('utf8')) : null);
+    if (!data) return out;
+    try { await writeRaw(name, JSON.stringify(data), JSON_TYPE, r ? { ifMatch: r.tag } : { create: true }); return out; } catch (e) { last = e; }
+  }
+  throw last;
+}
 async function delJson(name) {
   await delRaw(name);
   const b = bundleOf(name); if (b) await sync(b, name);
@@ -126,4 +139,4 @@ async function resetBundles() { for (const b of Object.values(BUNDLES)) await de
 const readBin = async (name) => { const r = await readRaw(name).catch(() => null); return r ? r.buf : null; };
 const writeBin = (name, buf) => writeRaw(name, buf, 'application/octet-stream');
 
-module.exports = { readJson, writeJson, delJson, listNames, readAll, resetBundles, readBin, writeBin };
+module.exports = { readJson, writeJson, updateJson, delJson, listNames, readAll, resetBundles, readBin, writeBin };
