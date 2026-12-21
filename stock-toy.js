@@ -1,5 +1,5 @@
 // 교구 대장: 찾기, 넣기, 고치기, 폐기 신청, 라벨 뽑기. stock.html, stock-out.js, stock-xlsx.js 와 함께 쓴다. (2026-12-21)
-let toys = null, themes = {}, toyAsks = [], tShown = PAGE, tCur = null, tRid = '', tScroll = 0, picked = null, tHit = [], askNow = null;
+let toys = null, themes = {}, toyAsks = [], tShown = PAGE, tCur = null, tRid = '', tScroll = 0, picked = null, onSheet = [], tHit = [], askNow = null;
 const AREAS = ['언어', '수·조작', '탐색·과학', '역할', '쌓기', '미술', '음률', '신체'];
 const noOf = (x) => x.id.replace(/~\d+$/, '');                 // 겹친 옛 번호는 보일 때 원래 번호로
 const tKey = (x) => x.id.split(/[-~]/).map(Number);
@@ -44,7 +44,7 @@ function drawToys() {
   seen.disconnect(); for (const el of $('toys').querySelectorAll('[data-th]')) seen.observe(el);
   $('tMore').hidden = tHit.length <= tShown;
   $('pickBar').hidden = !picked; $('tPick').hidden = !!picked;
-  if (picked) { $('pickN').textContent = `${picked.size}개 골랐어요`; $('pickGo').disabled = !picked.size; }
+  if (picked) { const e = left(picked.size); $('pickN').textContent = picked.size ? `${picked.size}개 골랐어요. A4 ${Math.ceil(picked.size / 6)}장${e ? `, ${e}개 더 담을 수 있어요` : '이 꽉 찼어요'}` : '라벨을 뽑을 교구를 눌러 주세요. 한 장에 6개씩 들어가요'; $('pickGo').disabled = !picked.size; }
 }
 async function loadToys() {
   if (toys) return true;
@@ -119,8 +119,10 @@ function toyForm(x) {
 }
 
 // ── 라벨: 예전 라벨 파일과 같은 크기(88.8 × 96mm), A4 가로 한 장에 여섯 개 ──
+const left = (n) => (6 - n % 6) % 6;                                // 마지막 장에 남는 자리
 async function labels(list) {
-  const head = `라벨 ${list.length}개, A4 ${Math.ceil(list.length / 6)}장이에요.`; let miss = 0; const cards = [];
+  onSheet = list; const e = left(list.length); $('labelMore').hidden = !e;
+  const head = `라벨 ${list.length}개, A4 ${Math.ceil(list.length / 6)}장이에요.${e ? ` 마지막 장에 ${e}개 더 담을 수 있어요.` : ''}`; let miss = 0; const cards = [];
   Nori.view('labels'); $('labelGo').disabled = true; $('labelN').textContent = head + ' 사진을 불러오는 중…'; $('sheets').innerHTML = '';
   for (const x of list) {
     const [p] = await tPic(x).catch(() => { miss++; return []; });
@@ -147,6 +149,7 @@ $('pickAll').onclick = () => { for (const x of tHit) if (x.n) picked.add(x.id); 
 $('pickEnd').onclick = () => { picked = null; drawToys(); };
 $('pickGo').onclick = () => labels(toys.filter((x) => picked.has(x.id)).sort(tOrder));
 $('labelGo').onclick = () => window.print();
+$('labelMore').onclick = () => { picked = new Set(onSheet.map((x) => x.id)); $('tq').value = ''; $('tShow').value = 'now'; tab('toy'); reT(); window.scrollTo(0, 0); };
 $('labelBack').onclick = () => (picked || !tCur ? tab('toy') : openToy(tCur.id));
 document.querySelector('[data-toyback]').onclick = () => { tCur = null; tab('toy'); window.scrollTo(0, tScroll); };
 $('toyFormBack').onclick = () => (tCur ? openToy(tCur.id) : tab('toy'));
