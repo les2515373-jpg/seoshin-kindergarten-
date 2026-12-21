@@ -278,24 +278,46 @@
   }
 
   // ── 디자인 고르기 ─────────────────────────────
-  function drawGroups() {
-    const g = $('grp');
+  // 마음에 안 드는 디자인은 목록에서 지운다. 이 기기에만 기억하고 다른 선생님 목록은 그대로.
+  const HKEY = 'lm.hide.v1';
+  let hidden = []; try { hidden = JSON.parse(localStorage.getItem(HKEY)) || []; } catch (e) { hidden = []; }
+  hidden = hidden.filter((id) => DS.items.some((x) => x.id === id));
+  const saveHidden = () => { try { localStorage.setItem(HKEY, JSON.stringify(hidden)); } catch (e) { /* 저장 공간 없음 */ } };
+  function drawGroups(stay) {
+    const g = $('grp'), keep = g.value;
     const nice = (n) => n.replace(/^\d+차\s*/, '').replace(/\s*\d+안$/, '');
-    g.innerHTML = `<option value="all">전체 보기 (${DS.items.length}안)</option>` + DS.groups.map((n, i) => `<option value="${i}">${esc(nice(n))} (${DS.items.filter((x) => x.g === i).length}안)</option>`).join('');
-    g.value = 'all'; drawThumbs();
-    g.onchange = drawThumbs;
+    g.innerHTML = `<option value="all">전체 보기 (${DS.items.length - hidden.length}안)</option>` + DS.groups.map((n, i) => `<option value="${i}">${esc(nice(n))} (${DS.items.filter((x) => x.g === i && !hidden.includes(x.id)).length}안)</option>`).join('')
+      + (hidden.length ? `<option value="hidden">지운 디자인 (${hidden.length}안)</option>` : '');
+    const back = [...g.options].some((o) => o.value === keep); g.value = back ? keep : 'all'; drawThumbs(stay && back);
+    g.onchange = () => { note(''); drawThumbs(); };
   }
-  function drawThumbs() {
-    const gv = $('grp').value, box = $('thumbs');
-    $('thumbs').innerHTML = DS.items.filter((x) => gv === 'all' || x.g === +gv).map((x) => `<button type="button" class="thumb" data-id="${x.id}" aria-pressed="${x.id === S.design}" title="${esc(x.name)}">
-      <div class="f"><iframe loading="lazy" tabindex="-1" aria-hidden="true" src="/letters-make/d/${x.id}.html"></iframe></div><span>${x.n}안 ${esc(x.name)}</span></button>`).join('');
+  function drawThumbs(stay) {
+    const gv = $('grp').value, box = $('thumbs'), top = box.scrollTop;
+    const inBin = gv === 'hidden';
+    $('thumbs').innerHTML = DS.items.filter((x) => inBin ? hidden.includes(x.id) : !hidden.includes(x.id) && (gv === 'all' || x.g === +gv)).map((x) => `<div class="tw"><button type="button" class="thumb" data-id="${x.id}" aria-pressed="${x.id === S.design}" title="${esc(x.name)}">
+      <div class="f"><iframe loading="lazy" tabindex="-1" aria-hidden="true" src="/letters-make/d/${x.id}.html"></iframe></div><span>${x.n}안 ${esc(x.name)}</span></button>`
+      + (inBin ? `<button type="button" class="hx back" data-show="${x.id}">목록에 되살리기</button>` : `<button type="button" class="hx" data-hide="${x.id}" title="${x.n}안을 목록에서 지우기" aria-label="${x.n}안을 목록에서 지우기">×</button>`) + '</div>').join('');
     const on = box.querySelector('[aria-pressed="true"]');
-    box.scrollTop = on ? on.offsetTop - box.offsetTop - 10 : 0;
+    box.scrollTop = stay ? top : on ? on.offsetTop - box.offsetTop - 10 : 0;
   }
+  function note(html) { const n = $('hnote'); n.hidden = !html; n.innerHTML = html || ''; }
+  $('hnote').addEventListener('click', (e) => {
+    const id = e.target.closest('[data-undo]') && e.target.closest('[data-undo]').dataset.undo; if (!id) return;
+    hidden = hidden.filter((h) => h !== id); saveHidden(); note(''); drawGroups(true);
+  });
   $('thumbs').addEventListener('click', (e) => {
+    const hx = e.target.closest('[data-hide],[data-show]');
+    if (hx) {
+      const id = hx.dataset.hide || hx.dataset.show, it = DS.items.find((x) => x.id === id);
+      if (hx.dataset.hide) {
+        if (DS.items.length - hidden.length <= 1) return;
+        hidden.push(id); note(`${it.n}안을 목록에서 지웠어요. 이 기기에서만 안 보이고, 다른 선생님 목록에는 그대로 있어요.<button type="button" data-undo="${id}">되돌리기</button>`);
+      } else { hidden = hidden.filter((h) => h !== id); note(`${it.n}안을 목록에 되살렸어요.`); }
+      saveHidden(); drawGroups(true); return;
+    }
     const b = e.target.closest('.thumb'); if (!b) return;
     S.design = b.dataset.id; save();
-    for (const x of $('thumbs').children) x.setAttribute('aria-pressed', x === b);
+    for (const x of $('thumbs').querySelectorAll('.thumb')) x.setAttribute('aria-pressed', x === b);
     loadDesign();
   });
 

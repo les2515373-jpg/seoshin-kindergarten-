@@ -21,6 +21,12 @@
   .thumb .f { width: 127px; height: 180px; overflow: hidden; border-radius: 9px 9px 0 0; pointer-events: none; }
   .thumb iframe { border: 0; width: 794px; height: 1123px; transform: scale(.16); transform-origin: 0 0; }
   .thumb span { display: block; padding: 3px 4px 5px; }
+  .tw { position: relative; }
+  .hx { position: absolute; top: -6px; right: -6px; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; background: rgba(60, 50, 45, .72); color: #fff; font: 700 17px/1 sans-serif; cursor: pointer; padding: 0; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+  .hx:hover, .hx:focus-visible { background: var(--tomato); }
+  .hx.back { width: auto; height: auto; top: 6px; right: 6px; left: 6px; border-radius: 10px; padding: 7px 4px; font: 14px 'Gowun Dodum', sans-serif; background: var(--tomato); }
+  .hnote { margin: 6px 2px 0; font: 14px 'Gowun Dodum', sans-serif; color: var(--ink); }
+  .hnote button { border: 0; background: none; color: var(--tomato); text-decoration: underline; font: inherit; cursor: pointer; padding: 0 4px; }
   .two { display: grid; gap: 16px; margin-top: 16px; align-items: start; }
   @media (min-width: 980px) { .two { grid-template-columns: minmax(360px, 1fr) minmax(420px, 1.1fr); } .two .pv { position: sticky; top: 10px; } }
   .sec { background: #fff; border-radius: 20px; padding: 14px 16px 16px; margin-bottom: 14px; }
@@ -110,6 +116,7 @@
         <select id="grp" aria-label="디자인 묶음"></select>
         <span class="tiny" id="curName"></span></div>
       <div class="thumbs" id="thumbs"></div>
+      <p class="hnote" id="hnote" hidden></p>
     </div>
     <div class="pick" id="pick2" hidden>
       <b style="font:19px Jua,sans-serif">① 2면 모양 고르기</b>
