@@ -34,8 +34,14 @@ function jpgSize(b) {
 }
 
 const COLS = [['물품번호', 8], ['물품명', 24], ['모델명', 22], ['구입년월일', 12], ['구입처', 14], ['가격', 12], ['구입수량', 8], ['사용처', 14], ['망실파손 년월일', 14], ['폐기처분 승인일시', 14], ['현재량', 8], ['비고', 26], ['사진', 17]];
-// rows: 비품들, photo: { 번호: Uint8Array }
-function xlsx(rows, photo, title) {
+const note = (d) => [d.note, d.priceNote && `가격 메모: ${d.priceNote}`, need(d) && '수량 확인 필요'].filter(Boolean).join(' / ');
+// 칸마다 [종류(n 숫자, s 글), 값, 모양(3 가운데, 4 왼쪽, 5 돈)]. 마지막 칸은 늘 사진
+const ITEM_SHEET = { name: '비품대장', cols: COLS, row: (d) => [['n', d.no, 3], ['s', d.name, 4], ['s', d.model, 4], ['s', d.bought, 3], ['s', d.shop, 4], ['n', d.price, 5], ['n', d.qty, 3], ['s', d.place, 4], ['s', d.lost, 4], ['s', d.okd, 4], ['n', d.now, 3], ['s', note(d), 4]] };
+const TOY_SHEET = { name: '교재교구대장', cols: [['분류번호', 10], ['교구명', 34], ['지금 개수', 8], ['영역', 14], ['있는 곳', 28], ['폐기한 날', 13], ['폐기 이유', 20], ['비고', 30], ['사진', 17]],
+  row: (d) => [['s', noOf(d), 3], ['s', d.name, 4], ['n', d.n, 3], ['s', d.area, 3], ['s', placeOf(d), 4], ['s', d.gone && d.gone.at, 3], ['s', d.gone && d.gone.why, 4], ['s', [d.note, ...(d.check || [])].filter(Boolean).join(' / '), 4]] };
+// rows: 물건들, photo: { 번호: Uint8Array }
+function xlsx(rows, photo, title, sheet = ITEM_SHEET) {
+  const COLS = sheet.cols, END = String.fromCharCode(64 + COLS.length), NAME = sheet.name;
   const M = 'http://schemas.openxmlformats.org/', R = M + 'officeDocument/2006/relationships', PK = M + 'package/2006/', A = M + 'drawingml/2006/', S = M + 'spreadsheetml/2006/main';
   const top = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', last = rows.length + 2;
   const x = (s) => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
@@ -45,9 +51,8 @@ function xlsx(rows, photo, title) {
   const rel = (list) => `${top}<Relationships xmlns="${PK}relationships">${list.map(([t, to], i) => `<Relationship Id="rId${i + 1}" Type="${R}/${t}" Target="${to}"/>`).join('')}</Relationships>`;
   let body = `<row r="1" ht="30" customHeight="1">${s(0, 1, title, 1)}</row><row r="2" ht="30" customHeight="1">${COLS.map(([t], i) => s(i, 2, t, 2)).join('')}</row>`; const img = [];
   rows.forEach((d, k) => {
-    const r = k + 3, p = photo[d.no]; if (p) img.push([r, p]);
-    const note = [d.note, d.priceNote && `가격 메모: ${d.priceNote}`, need(d) && '수량 확인 필요'].filter(Boolean).join(' / ');
-    body += `<row r="${r}"${p ? ' ht="78" customHeight="1"' : ''}>${n(0, r, d.no, 3)}${s(1, r, d.name, 4)}${s(2, r, d.model, 4)}${s(3, r, d.bought, 3)}${s(4, r, d.shop, 4)}${n(5, r, d.price, 5)}${n(6, r, d.qty, 3)}${s(7, r, d.place, 4)}${s(8, r, d.lost, 4)}${s(9, r, d.okd, 4)}${n(10, r, d.now, 3)}${s(11, r, note, 4)}<c r="M${r}" s="3"/></row>`;
+    const r = k + 3, p = photo[d.no ?? d.id]; if (p) img.push([r, p]);
+    body += `<row r="${r}"${p ? ' ht="78" customHeight="1"' : ''}>${sheet.row(d).map(([k, v, st], i) => (k === 'n' ? n : s)(i, r, v, st)).join('')}<c r="${END}${r}" s="3"/></row>`;
   });
   const al = (h) => `<alignment horizontal="${h}" vertical="center" wrapText="1"/>`;
   const xf = (f, fill, b, h, num = 0) => `<xf numFmtId="${num}" fontId="${f}" fillId="${fill}" borderId="${b}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${al(h)}</xf>`;
@@ -57,16 +62,16 @@ function xlsx(rows, photo, title) {
   const files = [
     ['[Content_Types].xml', `${top}<Types xmlns="${PK}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/>${type('/xl/workbook.xml', 'spreadsheetml.sheet.main')}${type('/xl/worksheets/sheet1.xml', 'spreadsheetml.worksheet')}${type('/xl/styles.xml', 'spreadsheetml.styles')}${img.length ? type('/xl/drawings/drawing1.xml', 'drawing') : ''}</Types>`],
     ['_rels/.rels', rel([['officeDocument', 'xl/workbook.xml']])],
-    ['xl/workbook.xml', `${top}<workbook xmlns="${S}" xmlns:r="${R}"><sheets><sheet name="비품대장" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">비품대장!$A$2:$M$${last}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">비품대장!$2:$2</definedName></definedNames></workbook>`],
+    ['xl/workbook.xml', `${top}<workbook xmlns="${S}" xmlns:r="${R}"><sheets><sheet name="${NAME}" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">${NAME}!$A$2:$${END}$${last}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">${NAME}!$2:$2</definedName></definedNames></workbook>`],
     ['xl/_rels/workbook.xml.rels', rel([['worksheet', 'worksheets/sheet1.xml'], ['styles', 'styles.xml']])],
     ['xl/styles.xml', `${top}<styleSheet xmlns="${S}"><fonts count="3">${font(10)}${font(16, 1)}${font(10, 1)}</fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDEDED"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${side('left')}${side('right')}${side('top')}${side('bottom')}<diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6">${xf(0, 0, 0, 'left')}${xf(1, 0, 0, 'center')}${xf(2, 2, 1, 'center')}${xf(0, 0, 1, 'center')}${xf(0, 0, 1, 'left')}${xf(0, 0, 1, 'right', 3)}</cellXfs></styleSheet>`],
-    ['xl/worksheets/sheet1.xml', `${top}<worksheet xmlns="${S}" xmlns:r="${R}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="24" customHeight="1"/><cols>${COLS.map(([, w], i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData><autoFilter ref="A2:M${last}"/><mergeCells count="1"><mergeCell ref="A1:M1"/></mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/>${img.length ? '<drawing r:id="rId1"/>' : ''}</worksheet>`],
+    ['xl/worksheets/sheet1.xml', `${top}<worksheet xmlns="${S}" xmlns:r="${R}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="24" customHeight="1"/><cols>${COLS.map(([, w], i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData><autoFilter ref="A2:${END}${last}"/><mergeCells count="1"><mergeCell ref="A1:${END}1"/></mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/>${img.length ? '<drawing r:id="rId1"/>' : ''}</worksheet>`],
   ];
   if (img.length) {
     const E = 9525;   // 화면 점 하나
     const pic = ([r, p], i) => {
       const [w, h] = jpgSize(p), k = Math.min(112 / w, 96 / h), cx = Math.round(w * k * E), cy = Math.round(h * k * E);
-      return `<xdr:oneCellAnchor><xdr:from><xdr:col>12</xdr:col><xdr:colOff>${4 * E}</xdr:colOff><xdr:row>${r - 1}</xdr:row><xdr:rowOff>${4 * E}</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${i + 2}" name="사진 ${i + 1}"/><xdr:cNvPicPr/></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${i + 1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`;
+      return `<xdr:oneCellAnchor><xdr:from><xdr:col>${COLS.length - 1}</xdr:col><xdr:colOff>${4 * E}</xdr:colOff><xdr:row>${r - 1}</xdr:row><xdr:rowOff>${4 * E}</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${i + 2}" name="사진 ${i + 1}"/><xdr:cNvPicPr/></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${i + 1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`;
     };
     files.push(['xl/worksheets/_rels/sheet1.xml.rels', rel([['drawing', '../drawings/drawing1.xml']])],
       ['xl/drawings/_rels/drawing1.xml.rels', rel(img.map((_, i) => ['image', `../media/image${i + 1}.jpeg`]))],
@@ -76,14 +81,15 @@ function xlsx(rows, photo, title) {
   return zip(files);
 }
 
-$('xls').onclick = async () => {
-  const b = $('xls'); b.disabled = true; say($('xlsMsg'), '엑셀을 만드는 중… 사진이 있어 조금 걸려요.');
+async function excel(b, msg, rows, sheet) {
+  b.disabled = true; say(msg, '엑셀을 만드는 중… 사진이 있어 조금 걸려요.');
   try {
-    const rows = items.filter((x) => !x.off).sort((p, q) => p.no - q.no), photo = {}, got = {}; let miss = 0;
+    const photo = {}, got = {}; let miss = 0;
     for (const id of new Set(rows.filter((x) => x.pic).map((x) => x.pic.id))) got[id] = await pics(id).catch(() => { miss++; return {}; });
-    for (const x of rows) { const p = x.pic && (got[x.pic.id][x.no] || [])[0]; if (p) photo[x.no] = bytes(p); }
-    saveAs(xlsx(rows, photo, `서신어린이집 비품대장 (${dot()})`), `비품대장(놀이터)(${dot().slice(2)}).xlsx`);
-    say($('xlsMsg'), miss ? '사진을 다 불러오지 못해 몇 장이 빠졌어요. 다시 받아 보세요.' : `${rows.length}가지를 엑셀로 받았어요.`, miss ? 'err' : 'ok');
-  } catch (e) { say($('xlsMsg'), e.message, 'err'); }
+    for (const x of rows) { const no = x.no ?? x.id, p = x.pic && (got[x.pic.id][x.pic.k || no] || [])[0]; if (p) photo[no] = bytes(p); }
+    saveAs(xlsx(rows, photo, sheet.title, sheet), sheet.file);
+    say(msg, miss ? '사진을 다 불러오지 못해 몇 장이 빠졌어요. 다시 받아 보세요.' : `${rows.length}가지를 엑셀로 받았어요.`, miss ? 'err' : 'ok');
+  } catch (e) { say(msg, e.message, 'err'); }
   b.disabled = false;
-};
+}
+$('xls').onclick = () => excel($('xls'), $('xlsMsg'), items.filter((x) => !x.off).sort((p, q) => p.no - q.no), { ...ITEM_SHEET, title: `서신어린이집 비품대장 (${dot()})`, file: `비품대장(놀이터)(${dot().slice(2)}).xlsx` });

@@ -1,5 +1,5 @@
 // 비품 대장. 물건은 모두 nori/stock/item.json 한 파일에 모아 둔다(무료 저장소 한도). (2026-12-21)
-//   { items: [물건], outs: [폐기 신청] }  폐기와 현재량이 한 번에 바뀌어야 해서 같은 파일에 둔다. (폐기 2026-12-21)
+//   { items: [물건], outs: [폐기 신청], toys: [교구 폐기 신청, _toy.js] }  폐기와 현재량이 한 번에 바뀌어야 해서 같은 파일에 둔다. (폐기 2026-12-21)
 // 사진은 nori/stock/pic/<묶음>.json 에 { "물품번호": [jpg base64, ...] }. 한 번 올린 묶음은 안 바뀐다(화면이 기기에 남겨 둔다).
 // 현재량은 손으로 못 고친다. 폐기하고 버린 날까지 적었거나, 처음 옮길 때 "확인 필요"가 붙은 것을 관리자가 바로잡을 때만 바뀐다.
 const { randomBytes } = require('node:crypto');
@@ -49,7 +49,7 @@ const fullDay = (v, msg) => { const d = day(v); if (!d || d.length !== 10) stop(
 async function savePics(pics, max) {
   const out = {}; let n = 0, size = 0;
   for (const [no, list] of Object.entries(pics && typeof pics === 'object' ? pics : {})) {
-    if (!/^\d{1,5}$/.test(no) || !Array.isArray(list)) continue;
+    if (!/^(\d{1,5}|\d{1,2}-\d{1,4}(~\d)?|p)$/.test(no) || !Array.isArray(list)) continue;
     for (const p of list.slice(0, 3)) {
       if (typeof p !== 'string' || !p.startsWith('/9j/') || !/^[A-Za-z0-9+/]+=*$/.test(p)) stop('사진을 읽지 못했어요. 다른 사진으로 해 주세요.');
       (out[no] = out[no] || []).push(p); n++; size += p.length;
@@ -62,7 +62,7 @@ async function savePics(pics, max) {
 const put = (f, item) => ({ data: f, out: { item } });
 
 const ACTIONS = {
-  'st.list': async () => { const f = await readJson(FILE); return { items: f ? f.items : [], outs: (f && f.outs) || [], ready: !!f }; },
+  'st.list': async () => { const f = await readJson(FILE); return { items: f ? f.items : [], outs: (f && f.outs) || [], toys: (f && f.toys) || [], ready: !!f }; },
   // 넣기(번호 없음)와 고치기. rid 는 화면이 만든 표시로, 같은 것을 두 번 보내도 하나만 들어가게 한다.
   'st.save': (me, b) => {
     const d = clean(b.item || {}), rid = line(b.rid, 40), at = kday();
@@ -255,10 +255,11 @@ async function admin(b, users) {
 }
 // 첫 화면 「내 할 일」
 async function todo(me, add) {
-  const f = await readJson(FILE), outs = (f && f.outs) || []; if (!outs.length) return;
+  const f = await readJson(FILE), outs = [...((f && f.outs) || []), ...((f && f.toys) || [])]; if (!outs.length) return;
+  const kids = (s) => (f.toys || []).filter((o) => o.state === s).length, done = (f.outs || []).filter((o) => o.state === '승인' && o.by === me.name).length;
   const n = (s, mine) => outs.filter((o) => o.state === s && (!mine || o.by === me.name)).length;
-  if (me.role === '원장') add('비품', `폐기 승인 기다리는 것 ${n('기다림')}건`, '비품 대장에서 승인해 주세요', '/stock#out', n('기다림'));
-  add('비품', `버린 날을 적을 폐기 ${n('승인', true)}건`, '승인됐어요. 버린 뒤 날짜와 방법을 적어 주세요', '/stock#out', n('승인', true));
+  if (me.role === '원장') add('비품', `폐기 승인 기다리는 것 ${n('기다림') + kids('승인')}건`, '비품·교구 대장에서 승인해 주세요', '/stock#out', n('기다림') + kids('승인'));
+  add('비품', `버린 날을 적을 폐기 ${done}건`, '승인됐어요. 버린 뒤 날짜와 방법을 적어 주세요', '/stock#out', done);
   add('비품', `돌아온 폐기 신청 ${n('반려', true)}건`, '고쳐서 다시 신청하거나 거둬 주세요', '/stock#out', n('반려', true));
 }
-module.exports = { FILE, run, importAll, admin, todo };
+module.exports = { FILE, run, importAll, admin, todo, line, count, kday, stop, isMgr, savePics };

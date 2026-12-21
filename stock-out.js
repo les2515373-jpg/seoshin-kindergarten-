@@ -53,12 +53,16 @@ const titleOf = (o) => itemOf(o.lines[0].no).name + (o.lines.length > 1 ? ` 외 
 let out = null, ask = null;
 
 function drawOuts() {
-  const order = Object.keys(STATE), live = outs.filter((o) => LIVE.includes(o.state)).length;
+  const order = Object.keys(STATE), live = outs.filter((o) => LIVE.includes(o.state)).length + toyAsks.length;
   $('tabOut').innerHTML = '폐기' + (live ? `<span class="n">${live}</span>` : '');
-  $('outs').innerHTML = [...outs].sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || newer(a, b)).map((o) => {
+  const kids = toyAsks.map((o) => {
+    const [k, t] = o.state === '승인' ? ['back', '마저 처리하기'] : STATE[o.state];
+    return `<li><button type="button" data-ask="${esc(o.toy)}"><span class="no">${esc(o.toy.replace(/~.*/, ''))}</span><span class="t">${esc(o.name)} ${o.n}개</span><span class="m">교구 · ${esc(o.by)} · ${esc(o.at)}</span><span class="chip ${k}">${t}</span></button></li>`;
+  });
+  $('outs').innerHTML = kids.concat([...outs].sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || newer(a, b)).map((o) => {
     const [k, t] = STATE[o.state];
     return `<li><button type="button" data-id="${o.id}"><span class="no">${o.id.slice(2)}</span><span class="t">${esc(titleOf(o))}</span><span class="m">${esc(o.by)} · ${esc(o.at)}</span><span class="chip ${k}">${t}</span></button></li>`;
-  }).join('') || '<li class="empty">아직 폐기 신청이 없어요. 「비품」에서 물건을 찾아 누르면 「폐기 신청」 단추가 있어요.</li>';
+  })).join('') || '<li class="empty">아직 폐기 신청이 없어요. 「비품」이나 「교구」에서 물건을 찾아 누르면 「폐기 신청」 단추가 있어요.</li>';
 }
 function openOut(id, msg) {
   out = outs.find((o) => o.id === id); if (!out) return tab('out');
@@ -149,10 +153,12 @@ $('doneForm').onsubmit = (e) => {
   e.preventDefault();
   outSend($('doneGo'), 'st.out.done', { id: out.id, day: $('d-day').value, how: $('d-how').value, place: $('d-place').value, parts: $('d-parts').value, etc: $('d-etc').value }, '적었어요. 수량이 줄었고, 한글 서류는 원 컴퓨터가 만들어요.');
 };
-$('outs').onclick = (e) => { const b = e.target.closest('button[data-id]'); if (b) openOut(b.dataset.id); };
+$('outs').onclick = async (e) => {
+  const a = e.target.closest('button[data-ask]'); if (a) { if (await loadToys()) openToy(a.dataset.ask); else tab('toy'); return; }
+  const b = e.target.closest('button[data-id]'); if (b) openOut(b.dataset.id); };
 document.querySelector('[data-outback]').onclick = () => tab('out');
 function tab(t) {
-  $('tabList').setAttribute('aria-selected', String(t === 'list')); $('tabOut').setAttribute('aria-selected', String(t === 'out'));
-  $('paneList').hidden = t !== 'list'; $('paneOut').hidden = t !== 'out'; Nori.view('main');
+  for (const [k, n] of [['list', 'List'], ['toy', 'Toy'], ['out', 'Out']]) { $('tab' + n).setAttribute('aria-selected', String(t === k)); $('pane' + n).hidden = t !== k; }
+  Nori.view('main'); if (t === 'toy') loadToys();
 }
-$('tabList').onclick = () => tab('list'); $('tabOut').onclick = () => tab('out');
+$('tabList').onclick = () => tab('list'); $('tabOut').onclick = () => tab('out'); $('tabToy').onclick = () => tab('toy');

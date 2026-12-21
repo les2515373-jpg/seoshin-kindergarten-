@@ -239,7 +239,7 @@
       <tr><td>물품 구입, 행사 같은 일을 결재받고 싶어요</td><td>깃대 <a href="/gyeol">내부결재</a><br><small>다 못 썼으면 「저장하기」로 남겨 둬요</small></td></tr>
       <tr><td>회의록, 안내문에 서명해 달래요</td><td>타이어 <a href="/sign">서명 확인서</a><br><small>휴대폰에서 손가락으로 서명해요</small></td></tr>
       <tr><td>연수, 보수교육을 다녀왔어요</td><td>링 사다리 <a href="/staff">채용·연수대장</a><br><small>교육보고서도 여기서 써요</small></td></tr>
-      <tr><td>비품이 어디 있는지, 몇 번인지 찾아요</td><td>시소 <a href="/stock">비품 대장</a><br><small>이름이나 번호로 찾아요</small></td></tr>
+      <tr><td>비품이나 교구가 어디 있는지, 몇 번인지 찾아요</td><td>시소 <a href="/stock">비품·교구 대장</a><br><small>교구 라벨도 여기서 뽑아요</small></td></tr>
       <tr><td>안전교육, 소방훈련, 행사·지역 기록을 써요</td><td>농구대 <a href="/report">활동보고</a><br><small>어디서나 열려요</small></td></tr>
       <tr><td>이번 주 가정통신문을 만들어요</td><td>미끄럼틀 <a href="/letters-make">가정통신문 만들기</a><br><small>그림·PDF로 저장하고, 캔바에서도 열어요</small></td></tr>
       <tr><td>보육일지, 관찰일지, 회의록을 써요</td><td>모래놀이터 <b>운영문서</b><br><small>아이 이름이 들어가서 원 와이파이에서만 열려요</small></td></tr>
@@ -443,7 +443,7 @@
 <circle cx="79.8" cy="463.5" r="4" fill="#EE4B3E"/></g>
 <g class="tag"><rect x="11" y="482" width="118" height="34" rx="13"/><text x="70" y="500">식단 알레르기</text><text class="in" x="70" y="512">원 안에서만</text></g>
 </g></a>
-<a class="spot" href="#" data-k="stock" aria-label="비품 대장"><g class="pop" style="--i:10">
+<a class="spot" href="#" data-k="stock" aria-label="비품·교구"><g class="pop" style="--i:10">
 <g transform="translate(200 476) scale(0.84) translate(-200 -476)"><ellipse cx="200.0" cy="473.0" rx="46" ry="12" fill="#000" opacity=".07"/>
 <polygon points="189.6,470.0 200.0,476.0 194.8,457.0" fill="#BE3C32" stroke="#3D2C2C" stroke-width="1.4" stroke-linejoin="round"/>
 <polygon points="210.4,470.0 200.0,476.0 194.8,457.0 205.2,451.0" fill="#EE4B3E" stroke="#3D2C2C" stroke-width="1.4" stroke-linejoin="round"/>
@@ -457,7 +457,7 @@
 <polygon points="228.6,452.5 237.2,457.5 228.6,462.5 219.9,457.5" fill="#FFD66D" stroke="#3D2C2C" stroke-width="1.4" stroke-linejoin="round"/>
 <line x1="175.8" y1="446.0" x2="175.8" y2="436.0" stroke="#3D2C2C" stroke-width="2.4" stroke-linecap="round"/>
 <line x1="224.2" y1="459.0" x2="224.2" y2="449.0" stroke="#3D2C2C" stroke-width="2.4" stroke-linecap="round"/></g>
-<g class="tag"><rect x="155" y="482" width="90" height="26" rx="13"/><text x="200" y="500">비품 대장</text></g>
+<g class="tag"><rect x="155" y="482" width="90" height="26" rx="13"/><text x="200" y="500">비품·교구</text></g>
 </g></a>
 <a class="spot" href="#" data-k="tools" aria-label="실무도구"><g class="pop" style="--i:11">
 <g transform="translate(330 476) scale(0.84) translate(-330 -476)"><ellipse cx="330.0" cy="474.0" rx="40" ry="13" fill="#000" opacity=".07"/>
@@ -560,8 +560,8 @@ const SPOTS = {
             what: '안전교육, 소방훈련, 행사·지역사회연계를 마치고 서신 서식 그대로 써요. 원 컴퓨터가 공유폴더에 한글로 저장해요.',
             list: ['안전교육일지·소방대피훈련일지', '행사·지역사회연계 관리대장 (한 해 것을 한 파일로)', '결재된 행사 기안은 관리대장에 미리 들어가 있어요'],
             where: '어디서나 열려요. 놀이터 계정으로 들어가요. 사진은 저장된 한글 파일에 붙여요.' },
-  stock:  { kind: '시소', title: '비품 대장', url: '/stock', what: '원에 있는 비품을 이름이나 번호로 찾아요. 몇 개가 어디 있는지 바로 나와요.',
-            list: ['이름, 번호, 모델명, 있는 곳으로 찾기', '새로 산 비품 넣기 (원장님·관리자)', '예전 비품대장 1번부터 모두 들어 있어요'], where: '어디서나 열려요. 놀이터 계정으로 들어가요.' },
+  stock:  { kind: '시소', title: '비품·교구 대장', url: '/stock', what: '원에 있는 비품과 교구를 이름이나 번호로 찾아요. 몇 개가 어디 있는지 바로 나와요.',
+            list: ['이름, 번호, 있는 곳으로 찾기, 사진 보기', '새 교구 넣고 라벨 뽑기 (누구나)', '폐기 신청하기', '교구는 「13. 가을」부터 옮기고 있어요'], where: '어디서나 열려요. 놀이터 계정으로 들어가요.' },
   gyeol:  { kind: '깃대', title: '내부결재', url: '/gyeol', what: '기안을 올리면 원장님이 결재해요. 결재되면 깃발이 올라가요.',
             list: ['물품 구입, 행사, 그 밖의 일 기안', '예전 한글 기안문과 같은 모양으로 미리 보기', '결재된 문서는 원 컴퓨터에 한글 파일로 저장'],
             where: '어디서나 열려요. 놀이터 계정(이름과 비밀번호)으로 들어가요.' },
@@ -746,7 +746,7 @@ sheet.addEventListener('close', () => lastSpot && lastSpot.focus());
 
 // 우체통
 const appSel = $('app');
-['내부결재', '서명 확인서', '채용·연수대장', '비품 대장', '운영문서', '평가제 준비', '교사 면담', '가정통신문', '놀이 아카이브', '실무도구', '식단 알레르기', '놀이터', '그 밖의 것']
+['내부결재', '서명 확인서', '채용·연수대장', '비품·교구 대장', '운영문서', '평가제 준비', '교사 면담', '가정통신문', '놀이 아카이브', '실무도구', '식단 알레르기', '놀이터', '그 밖의 것']
   .forEach((t) => appSel.add(new Option(t, t)));
 function openMail() {
   $('mailForm').hidden = false; $('openMail').hidden = true; $('openMail').setAttribute('aria-expanded', 'true');

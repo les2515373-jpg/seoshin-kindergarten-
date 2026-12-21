@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFD21F">
-<title>비품 대장 | 서신 놀이터</title>
+<title>비품·교구 대장 | 서신 놀이터</title>
 <link rel="icon" href="favicon.svg">
 <link rel="apple-touch-icon" href="/nori-icon-180.png">
 <link rel="manifest" href="/nori.webmanifest">
@@ -40,6 +40,18 @@
   .line { border-top: 1px solid var(--line); padding: 12px 0; } .line input[type=file] { font-size: 15px; }
   #outCard p .chip { display: inline-block; }
   .tabs { margin-top: 16px; } .xls { margin-top: 22px; }
+  #toys li > button { grid-template-columns: 58px 1fr auto; padding: 10px 14px 10px 10px; } #toys b { font: 17px 'Jua', sans-serif; color: var(--cobalt); margin-right: 4px; }
+  #toys .th { grid-row: 1 / span 2; width: 58px; height: 58px; border-radius: 10px; background: #F4EFE6; overflow: hidden; align-self: center; } .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #toys .t { align-self: end; } #toys [aria-pressed=true] { outline: 3px solid var(--mint); outline-offset: -3px; }
+  .bar { position: sticky; bottom: 10px; z-index: 2; margin-top: 14px; background: #fff; border-radius: 16px; padding: 12px 14px; box-shadow: 0 4px 18px rgba(61,44,44,.22); }
+  .ck { display: flex; align-items: center; gap: 8px; font-size: 16px; } .ck input { width: 20px; height: 20px; }
+  .sheets { margin-top: 16px; overflow-x: auto; } .sheet { display: flex; flex-wrap: wrap; margin-bottom: 14px; }
+  .label { width: 88.8mm; border-collapse: collapse; table-layout: fixed; background: #fff; color: #111; font: 11pt/1.25 'Noto Sans KR', 'Malgun Gothic', sans-serif; border: .7mm solid #3C7DC4; }
+  .label th, .label td { border: 1px solid #333; padding: 0 1.5mm; text-align: center; vertical-align: middle; font-weight: 400; overflow-wrap: anywhere; } .label th { width: 18mm; font-size: 10pt; border-right: .5mm solid #3C7DC4; }
+  .label .l1 { height: 13.4mm; } .label .l1 td { font-size: 15pt; font-weight: 700; } .label .l2 { height: 58.4mm; } .label .l3 { height: 12.6mm; } .label .l4 { height: 11.5mm; }
+  .label .l1 th, .label .l1 td { border-bottom: .5mm solid #3C7DC4; } .label .s { font-size: 9pt; } .label img { display: block; margin: auto; max-width: 66mm; max-height: 55mm; }
+  @page { size: A4 landscape; margin: 6mm 8mm; }
+  @media print { .sheets { margin: 0; overflow: visible; } .sheet { margin: 0; break-after: page; width: 267mm; } .sheet:last-child { break-after: auto; } .label { break-inside: avoid; } }
   details { margin-top: 14px; } summary { cursor: pointer; color: var(--soft); font-size: 15px; }
 </style>
 </head>
@@ -47,8 +59,24 @@
 <div class="wrap" id="wrap">
 
   <section data-view="main" hidden>
-    <div class="tabs" role="tablist"><button type="button" role="tab" id="tabList" aria-selected="true">비품</button><button type="button" role="tab" id="tabOut" aria-selected="false">폐기</button></div>
+    <div class="tabs" role="tablist"><button type="button" role="tab" id="tabList" aria-selected="true">비품</button><button type="button" role="tab" id="tabToy" aria-selected="false">교구</button><button type="button" role="tab" id="tabOut" aria-selected="false">폐기</button></div>
     <div id="paneOut" hidden><ul class="list" id="outs"></ul></div>
+    <div id="paneToy" hidden>
+    <div class="find">
+      <label for="tq" style="margin-top:0">이름, 번호, 영역, 있는 곳으로 찾기</label>
+      <input id="tq" type="search" autocomplete="off" enterkeyhint="search" placeholder="예: 퍼즐, 13-34">
+      <div class="row">
+        <select id="tTheme" aria-label="주제"><option value="">모든 주제</option></select>
+        <select id="tShow" aria-label="보기"><option value="now">지금 있는 것</option><option value="gone">폐기한 것</option><option value="all">모두</option></select>
+        <button class="btn red" type="button" id="tAdd" hidden>새로 넣기</button>
+      </div>
+    </div>
+    <div class="row" style="justify-content:space-between;margin-top:14px"><p class="count" id="tCount" role="status" style="margin:0 4px"></p><button class="btn ghost small" type="button" id="tPick" hidden>라벨 여러 개 뽑기</button></div>
+    <ul class="list" id="toys"></ul>
+    <button class="btn ghost" type="button" id="tMore" style="margin-top:14px" hidden>더 보기</button>
+    <div class="bar" id="pickBar" hidden><b id="pickN" role="status"></b><div class="row" style="margin-top:8px"><button class="btn green small" type="button" id="pickGo">라벨 보기</button><button class="btn ghost small" type="button" id="pickAll">찾은 것 모두</button><button class="btn ghost small" type="button" id="pickEnd">그만두기</button></div></div>
+    <div class="xls"><button class="btn ghost small" type="button" id="tXls" hidden>고른 주제를 엑셀로 받기</button><p class="msg" id="tXlsMsg" role="status"></p></div>
+    </div>
     <div id="paneList">
     <div class="find">
       <label for="q" style="margin-top:0">이름, 번호, 모델명, 있는 곳으로 찾기</label>
@@ -64,6 +92,48 @@
     <button class="btn ghost" type="button" id="more" style="margin-top:14px" hidden>더 보기</button>
     <div class="xls"><button class="btn ghost small" type="button" id="xls">비품대장 전체를 엑셀로 받기</button><p class="msg" id="xlsMsg" role="status"></p></div>
     </div>
+  </section>
+
+  <section data-view="toy" hidden>
+    <div class="row" style="margin-top:16px"><button class="btn ghost small" type="button" data-toyback>← 교구 목록</button></div>
+    <div class="card" id="toyCard"></div>
+    <div class="card" id="toyAsk" hidden></div>
+    <form class="card" id="yOkForm" hidden>
+      <h2>승인할까요?</h2><p class="hint" style="margin-top:0">교구는 따로 서류가 없어서, 승인하면 바로 개수가 줄어요.</p>
+      <label for="yMemo">남길 말 (돌려보낼 때는 꼭 적어 주세요)</label><input id="yMemo" maxlength="200">
+      <div class="row" style="margin-top:14px"><button class="btn green" type="submit" value="ok">승인</button><button class="btn ghost" type="submit" value="no" id="yOkNo">돌려보내기</button></div>
+    </form>
+    <form class="card" id="yAskForm" novalidate hidden>
+      <h2>폐기 신청</h2>
+      <div><label for="y-an">폐기 수량 <span id="yAskMax"></span></label><input id="y-an" inputmode="numeric" maxlength="3" style="width:6em"></div>
+      <label for="y-why">폐기 이유</label><input id="y-why" maxlength="200" placeholder="예: 조각을 잃어버려 쓸 수 없음">
+      <div class="row" style="margin-top:14px"><button class="btn" type="submit" id="yAskGo">신청하기</button></div><p class="msg" id="yAskMsg" role="status"></p>
+    </form>
+    <p class="msg" id="toyMsg" role="status"></p>
+  </section>
+
+  <section data-view="toyForm" hidden>
+    <form class="card" id="toyForm" novalidate>
+      <h2 id="toyFormT">교구 새로 넣기</h2>
+      <div id="yNew"><label for="y-theme">주제</label><select id="y-theme"></select><p class="hint">번호는 그 주제의 마지막 번호 다음으로 저절로 붙어요.</p></div>
+      <label for="y-name">이름</label><input id="y-name" maxlength="60">
+      <div class="grid2">
+        <div><label for="y-n">개수</label><input id="y-n" inputmode="numeric" maxlength="3"></div>
+        <div><label for="y-area">영역</label><input id="y-area" maxlength="30" list="areas" placeholder="예: 수·조작"><datalist id="areas"></datalist></div>
+      </div>
+      <label class="ck"><input type="checkbox" id="y-box"> 그 주제 리빙박스에 있어요</label>
+      <label for="y-place">있는 곳을 더 적으려면 (안 적어도 돼요)</label><input id="y-place" maxlength="40" list="tPlaces" placeholder="예: 강당"><datalist id="tPlaces"></datalist>
+      <label for="y-note">비고</label><input id="y-note" maxlength="200">
+      <div id="yNewPic"><label for="y-pic">사진 (3장까지, 물건만 나오게)</label><input type="file" id="y-pic" accept="image/*" multiple style="font-size:15px"><p class="hint">아이가 나온 사진은 올리지 마세요.</p></div>
+      <div class="row" style="margin-top:16px"><button class="btn" type="submit" id="toyFormGo">넣기</button><button class="btn ghost" type="button" id="toyFormBack">그만두기</button></div>
+      <p class="msg" id="toyFormMsg" role="status"></p>
+    </form>
+  </section>
+
+  <section data-view="labels" hidden>
+    <div class="card noprint"><h2>라벨 뽑기</h2><p id="labelN" role="status" style="margin:0"></p><p class="hint">예전 라벨과 같은 크기예요. 인쇄 창에서 「A4 가로」, 배율 「100%」인지 봐 주세요.</p>
+      <div class="row" style="margin-top:14px"><button class="btn green" type="button" id="labelGo">인쇄하기</button><button class="btn ghost" type="button" id="labelBack">돌아가기</button></div></div>
+    <div class="sheets" id="sheets"></div>
   </section>
 
   <section data-view="ask" hidden>
@@ -247,13 +317,15 @@ $('fixForm').onsubmit = (e) => { e.preventDefault(); send(e.submitter, $('itemMs
 </script>
 <script src="stock-out.js"></script>
 <script src="stock-xlsx.js"></script>
+<script src="stock-toy.js"></script>
 <script>
 PLACES.forEach(([n], i) => $('place').add(new Option(n, i)));
-Nori.start({ app: 'all', name: '비품 대장', async onEnter() {
+Nori.start({ app: 'all', name: '비품·교구', async onEnter() {
+  toys = null; picked = null;
   const boss = Nori.boss();
   Nori.view('main'); $('count').textContent = '비품을 불러오는 중…';
   try {
-    const j = await api('st.list'); items = j.items; outs = j.outs;
+    const j = await api('st.list'); items = j.items; outs = j.outs; toyAsks = j.toys || [];
     if (!j.ready) { $('count').textContent = '아직 비품을 옮기지 않았어요.'; return; }
   } catch (err) { $('count').textContent = err.message; return; }
   const n = items.filter(need).length;
@@ -262,7 +334,7 @@ Nori.start({ app: 'all', name: '비품 대장', async onEnter() {
   if (boss && n) $('show').add(new Option(`확인 필요 (${n})`, 'need'));
   $('places').replaceChildren(...[...new Set(items.filter((x) => !gone(x)).map((x) => x.place).filter(Boolean))].sort().map((p) => new Option(p)));
   draw(); drawOuts();
-  if (location.hash === '#out') tab('out');
+  if (location.hash === '#out') tab('out'); else if (location.hash === '#toy' || !$('paneToy').hidden) tab('toy');
 } });
 </script>
 </body>
