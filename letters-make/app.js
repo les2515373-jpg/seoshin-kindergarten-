@@ -278,42 +278,69 @@
   }
 
   // ── 디자인 고르기 ─────────────────────────────
-  // 마음에 안 드는 디자인은 목록에서 지운다. 이 기기에만 기억하고 다른 선생님 목록은 그대로.
+  // 마음에 안 드는 디자인은 목록에서 지운다.
+  // 원장님이 지우면 서버에 남아 모든 선생님 목록에서 빠지고, 선생님이 지우면 그 기기에서만 빠진다. (12-22)
   const HKEY = 'lm.hide.v1';
-  let hidden = []; try { hidden = JSON.parse(localStorage.getItem(HKEY)) || []; } catch (e) { hidden = []; }
-  hidden = hidden.filter((id) => DS.items.some((x) => x.id === id));
-  const saveHidden = () => { try { localStorage.setItem(HKEY, JSON.stringify(hidden)); } catch (e) { /* 저장 공간 없음 */ } };
+  let mine = []; try { mine = JSON.parse(localStorage.getItem(HKEY)) || []; } catch (e) { mine = []; }
+  mine = mine.filter((id) => DS.items.some((x) => x.id === id));
+  let shared = [], hidden = mine.slice();
+  const isBoss = () => !!Nori.me && Nori.me.role === '원장';
+  const mix = () => { hidden = [...new Set([...shared, ...mine])].filter((id) => DS.items.some((x) => x.id === id)); };
+  const saveHidden = () => { mix(); try { localStorage.setItem(HKEY, JSON.stringify(mine)); } catch (e) { /* 저장 공간 없음 */ } };
+  // 선생님 화면에서는 원장님이 지운 것을 「지운 디자인」에 넣지 않는다(되살릴 수 없으니).
+  const binOf = () => (isBoss() ? hidden : mine.filter((id) => !shared.includes(id)));
+  function loadShared() {
+    Nori.api('lm.hidden').then((j) => { shared = Array.isArray(j.ids) ? j.ids : []; mix(); drawGroups(true); }).catch(() => { /* 못 받으면 내 목록만 */ });
+  }
   function drawGroups(stay) {
     const g = $('grp'), keep = g.value;
     const nice = (n) => n.replace(/^\d+차\s*/, '').replace(/\s*\d+안$/, '');
     g.innerHTML = `<option value="all">전체 보기 (${DS.items.length - hidden.length}안)</option>` + DS.groups.map((n, i) => `<option value="${i}">${esc(nice(n))} (${DS.items.filter((x) => x.g === i && !hidden.includes(x.id)).length}안)</option>`).join('')
-      + (hidden.length ? `<option value="hidden">지운 디자인 (${hidden.length}안)</option>` : '');
+      + (binOf().length ? `<option value="hidden">지운 디자인 (${binOf().length}안)</option>` : '');
     const back = [...g.options].some((o) => o.value === keep); g.value = back ? keep : 'all'; drawThumbs(stay && back);
     g.onchange = () => { note(''); drawThumbs(); };
   }
   function drawThumbs(stay) {
     const gv = $('grp').value, box = $('thumbs'), top = box.scrollTop;
     const inBin = gv === 'hidden';
-    $('thumbs').innerHTML = DS.items.filter((x) => inBin ? hidden.includes(x.id) : !hidden.includes(x.id) && (gv === 'all' || x.g === +gv)).map((x) => `<div class="tw"><button type="button" class="thumb" data-id="${x.id}" aria-pressed="${x.id === S.design}" title="${esc(x.name)}">
+    $('thumbs').innerHTML = DS.items.filter((x) => inBin ? binOf().includes(x.id) : !hidden.includes(x.id) && (gv === 'all' || x.g === +gv)).map((x) => `<div class="tw"><button type="button" class="thumb" data-id="${x.id}" aria-pressed="${x.id === S.design}" title="${esc(x.name)}">
       <div class="f"><iframe loading="lazy" tabindex="-1" aria-hidden="true" src="/letters-make/d/${x.id}.html"></iframe></div><span>${x.n}안 ${esc(x.name)}</span></button>`
-      + (inBin ? `<button type="button" class="hx back" data-show="${x.id}">목록에 되살리기</button>` : `<button type="button" class="hx" data-hide="${x.id}" title="${x.n}안을 목록에서 지우기" aria-label="${x.n}안을 목록에서 지우기">×</button>`) + '</div>').join('');
+      + (inBin ? `<button type="button" class="hx back" data-show="${x.id}">${shared.includes(x.id) ? '모두에게 되살리기' : '목록에 되살리기'}</button>` : `<button type="button" class="hx" data-hide="${x.id}" title="${x.n}안을 목록에서 지우기" aria-label="${x.n}안을 목록에서 지우기">×</button>`) + '</div>').join('');
     const on = box.querySelector('[aria-pressed="true"]');
     box.scrollTop = stay ? top : on ? on.offsetTop - box.offsetTop - 10 : 0;
   }
   function note(html) { const n = $('hnote'); n.hidden = !html; n.innerHTML = html || ''; }
   $('hnote').addEventListener('click', (e) => {
     const id = e.target.closest('[data-undo]') && e.target.closest('[data-undo]').dataset.undo; if (!id) return;
-    hidden = hidden.filter((h) => h !== id); saveHidden(); note(''); drawGroups(true);
+    note(''); unhide(id);
   });
+  async function setShared(id, on) {
+    try { const j = await Nori.api('lm.hide', { id, on }); shared = j.ids; mix(); drawGroups(true); return true; }
+    catch (e) { note(esc(e.message || '잠시 뒤에 다시 해 주세요.')); return false; }
+  }
+  async function unhide(id) {
+    mine = mine.filter((h) => h !== id); saveHidden();
+    if (shared.includes(id) && isBoss()) return setShared(id, false);
+    drawGroups(true); return true;
+  }
   $('thumbs').addEventListener('click', (e) => {
     const hx = e.target.closest('[data-hide],[data-show]');
     if (hx) {
       const id = hx.dataset.hide || hx.dataset.show, it = DS.items.find((x) => x.id === id);
       if (hx.dataset.hide) {
         if (DS.items.length - hidden.length <= 1) return;
-        hidden.push(id); note(`${it.n}안을 목록에서 지웠어요. 이 기기에서만 안 보이고, 다른 선생님 목록에는 그대로 있어요.<button type="button" data-undo="${id}">되돌리기</button>`);
-      } else { hidden = hidden.filter((h) => h !== id); note(`${it.n}안을 목록에 되살렸어요.`); }
-      saveHidden(); drawGroups(true); return;
+        if (isBoss()) {
+          hx.disabled = true;
+          setShared(id, true).then((done) => { if (done) note(`${it.n}안을 모든 선생님 목록에서 지웠어요.<button type="button" data-undo="${id}">되돌리기</button>`); });
+          return;
+        }
+        mine.push(id); saveHidden(); drawGroups(true);
+        note(`${it.n}안을 목록에서 지웠어요. 이 기기에서만 안 보이고, 다른 선생님 목록에는 그대로 있어요.<button type="button" data-undo="${id}">되돌리기</button>`);
+      } else {
+        const all = shared.includes(id);
+        unhide(id).then((done) => { if (done) note(all ? `${it.n}안을 모든 선생님 목록에 되살렸어요.` : `${it.n}안을 목록에 되살렸어요.`); });
+      }
+      return;
     }
     const b = e.target.closest('.thumb'); if (!b) return;
     S.design = b.dataset.id; save();
@@ -434,7 +461,7 @@
     if (started) return; started = true;
     load();
     await HAND.init({ state: () => S, save, redraw: now, later, frame: (s) => (s === 1 ? fr1() : fr2()), say: (t, c) => Nori.say($('msg'), t, c) });
-    drawGroups(); drawForm(1); drawForm(2); onForm(1); onForm(2);
+    drawGroups(); loadShared(); drawForm(1); drawForm(2); onForm(1); onForm(2);
     // 첫 화면에 2면 문서가 있도록
     const d2 = fr2().contentDocument; d2.open(); d2.write('<!doctype html><body></body>'); d2.close();
     setTab(S.tab || 1); scale(); loadDesign();

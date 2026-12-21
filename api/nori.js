@@ -26,6 +26,7 @@ const RPLAN = 'nori/safety-plan.json';
 const R_KINDS = ['안전', '소방', '행사', '지역'];
 const BOOK = 'nori/staffbook.json';
 const CAL = 'nori/calendar.json';   // 정해진 서류 달력 (2026-12-10)
+const LM_HIDE = 'nori/letters-hide.json';   // 통신문 만들기: 원장님이 모두의 목록에서 뺀 디자인 (2026-12-22)
 
 // ── 정해진 서류 달력: 매월/반기/매년 정해진 날까지 할 서류 ──
 // 원장님이 고치기 전 처음 목록은 원에서 이미 매달 하고 있는 것만 넣는다(법 조항을 지어내지 않는다).
@@ -318,6 +319,17 @@ module.exports = async (req, res) => {
         await writeJson(CAL, c); return view();
       }
       if (a === 'cal.del') { c.items = c.items.filter((x) => x.id !== str(b.id, 20)); await writeJson(CAL, c); return view(); }
+      return no(400, 'unknown');
+    }
+    if (a.startsWith('lm.')) {               // 통신문 만들기 디자인 목록
+      const cur = (await readJson(LM_HIDE)) || { ids: [] };
+      if (a === 'lm.hidden') return ok({ ids: cur.ids });
+      if (a === 'lm.hide') {
+        if (me.role !== '원장') return no(403, '원장님만 모두의 목록에서 지울 수 있어요.');
+        const id = str(b.id, 40); if (!/^[A-Za-z0-9_-]+$/.test(id)) return no(400, '디자인을 찾지 못했어요.');
+        const ids = cur.ids.filter((x) => x !== id); if (b.on) ids.push(id);
+        await writeJson(LM_HIDE, { ids: ids.slice(-300) }); return ok({ ids: ids.slice(-300) });
+      }
       return no(400, 'unknown');
     }
     if (a === 'staff') {                    // 협조자 고르기용 이름 목록
