@@ -276,6 +276,7 @@ module.exports = async (req, res) => {
         const mine = all.filter((r) => r.writer === me.name && r.data && r.data.기안 && !r.ask && !r.stored);
         for (const r of mine) add('활동', `행사 관리대장 채우기: ${r.data.활동내용 || r.data.기안제목}`, '결재된 기안에서 가져왔어요. 참석 원아와 활동평가를 채워 주세요', '/report?id=' + r.id, 1);
       }));
+      jobs.push(stock.todo(me, add).catch(() => {}));   // 비품 폐기
       let cal = null, fixed = [];
       jobs.push(fixedMails().then((f) => { fixed = f; }).catch(() => {}));
       jobs.push(calendar().then((c) => {
@@ -629,6 +630,12 @@ module.exports = async (req, res) => {
     res.setHeader('cache-control', 'no-store');
     if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
     try { const r = await stock.importAll(b.items); return res.status(r.error ? 400 : 200).json(r); } catch (e) { return res.status(500).json({ error: 'server' }); }
+  }
+  // 비품 폐기 서류 만들기와 사진 (놀이터\stock_papers.py, stock_photos.py, backup.py)
+  if (req.method === 'POST' && b && ['st.pending', 'st.stored', 'st.pic.get', 'st.pic.import'].includes(b.action)) {
+    res.setHeader('cache-control', 'no-store');
+    if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
+    try { const [code, out] = await stock.admin(b, users); return res.status(code).json(out); } catch (e) { return res.status(500).json({ error: 'server' }); }
   }
   // 묶음(사본)을 지워 다음에 읽을 때 원본에서 다시 만들게 한다
   if (req.method === 'POST' && b && b.action === 'bundle.reset') {

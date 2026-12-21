@@ -54,6 +54,8 @@ const PUBLIC = [
   'staff.html',
   'report.html',
   'stock.html',
+  'stock-out.js',
+  'stock-xlsx.js',
   'nori-kit.css',
   'nori-kit.js',
   'nori-back.js',
