@@ -59,12 +59,19 @@
     { title: '참고', fields: [['ref', '참고 자료 (출처를 확인한 것만, 비우면 숨겨요)']] },
   ];
 
+  let started = false;
   let S = null;   // { design, lay, tab, d1, d2 }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 저장 공간 없음 */ } };
   function load() {
     try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
     if (!S || !S.d1) S = { design: 'NLXmas', lay: 'note', tab: 1, d1: clone(DEF1), d2: clone(DEF2) };
     if (!DS.items.some((x) => x.id === S.design)) S.design = 'NLXmas';
+    named();
+  }
+
+  // 칸마다 바뀌지 않는 이름(k): 순서를 바꾸거나 빼도 손으로 옮긴 자리가 그 칸을 따라간다
+  function named() {
+    for (const l of [S.d1.events, S.d1.notices, S.d1.news, S.d1.free, S.d2.tips, S.d2.says]) for (const it of l || []) if (!it.k) it.k = 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   }
 
   // ── 글 칸 그리기 ─────────────────────────────
@@ -99,6 +106,24 @@
         <button class="add" type="button" data-add="${sec.list}:${si}">+ ${esc(sec.one)} 더하기</button></section>`;
     }).join('') + (side === 1 ? '<p class="tiny">**두 별표** 사이에 쓴 글은 그 디자인의 형광펜 모양으로 나와요. 빈 칸은 저절로 숨어요.</p>' : '<p class="tiny">**두 별표** 사이 글은 형광펜으로 나와요.</p>');
   }
+  // 이 디자인에만 따로 적힌 글(표지 날짜, 꾸밈말). 비우면 숨긴다
+  let decoKey = '';
+  function drawDeco(list) {
+    let box = $('deco'); if (!box) { box = document.createElement('section'); box.id = 'deco'; box.className = 'sec'; }
+    if (box.parentElement !== $('form1')) $('form1').append(box);
+    box.hidden = !list.length;
+    const key = S.design + list.map((x) => x.o).join('|');
+    if (key !== decoKey || !box.children.length) {
+      decoKey = key;
+      box.innerHTML = `<header><h2>이 디자인에만 있는 글</h2><span class="tiny">${list.length}개</span></header><p class="tiny" style="margin:2px 0 0">그림이나 표지에 따로 적힌 글이에요. 날짜는 저절로 바뀌지만 한 번 확인해 주세요. 비우면 숨겨요.</p>
+        <div class="decos">${list.map((x) => `<input data-deco="${esc(x.o)}" aria-label="원래 글: ${esc(x.o)}">`).join('')}</div>`;
+    }
+    for (const i of box.querySelectorAll('[data-deco]')) if (i !== document.activeElement) { const x = list.find((q) => q.o === i.dataset.deco); if (x) i.value = x.v; }
+  }
+  $('form1').addEventListener('input', (e) => {
+    const o = e.target.dataset.deco; if (o == null) return;
+    S.deco = S.deco || {}; (S.deco[S.design] = S.deco[S.design] || {})[o] = e.target.value; save(); later(1);
+  });
   function setPath(D, path, v) {
     const p = path.split('.'); let o = D;
     for (let i = 0; i < p.length - 1; i++) o = o[p[i]];
@@ -127,11 +152,11 @@
           const t = new Date(arr[arr.length - 1].date + 'T00:00:00'); t.setDate(t.getDate() + 1);
           it.date = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
         }
-        arr.push(it); redraw(side, list, arr.length - 1); return;
+        arr.push(it); named(); redraw(side, list, arr.length - 1); return;
       }
       if (b.dataset.rm) {
         const [list, i] = b.dataset.rm.split(':'); const arr = d[list];
-        const it = arr[+i]; const has = Object.values(it).some((v) => String(v || '').trim());
+        const it = arr[+i]; const has = Object.entries(it).some(([k, v]) => k !== 'k' && String(v || '').trim());
         if (has && !confirm('이 칸을 뺄까요? 쓴 글도 같이 지워져요.')) return;
         arr.splice(+i, 1); redraw(side, list); return;
       }
@@ -162,7 +187,7 @@
   function itemText(list, it) {
     if (list === 'events') return [dateLabel(it.date), it.kicker, it.title, plain(it.body)].filter(Boolean).join('\n');
     if (list === 'tips') return [it.title, plain(it.text)].filter(Boolean).join('\n');
-    return Object.entries(it).filter(([k, v]) => k !== 'date' && k !== 'icon' && v).map(([, v]) => plain(v)).join('\n');
+    return Object.entries(it).filter(([k, v]) => k !== 'date' && k !== 'icon' && k !== 'k' && v).map(([, v]) => plain(v)).join('\n');
   }
   function allText(side) {
     const out = [];
@@ -215,17 +240,23 @@
   function mark(doc, els) {
     for (const el of els) { el.style.outline = '3px solid #E0322B'; el.style.outlineOffset = '-2px'; }
   }
-  function now(side, quiet) {
-    if (!ready1) return;
+  const seq = { 1: 0, 2: 0 };
+  function now(side, quiet) {   // 다 그려지면 끝나는 약속을 돌려준다
+    if (!ready1) return Promise.resolve();
+    const my = ++seq[side];
     if (side === 1) {
       const doc = fr1().contentDocument;
-      LM.render(doc, S.d1);
-      requestAnimationFrame(() => { fit1 = LM.check(doc); if (!quiet) mark(doc, fit1.els); showFit(); });
+      const M = LM.render(doc, Object.assign({}, S.d1, { deco: (S.deco || {})[S.design] }));
+      drawDeco(M.deco);
+      HAND.apply(doc, 1);
+      const go = () => { if (my !== seq[1]) return; fit1 = HAND.check(doc, LM.check); if (!quiet) mark(doc, fit1.els); showFit(); if (S.tab === 1) HAND.draw(); };
+      return HAND.ready(doc).then(go, go);
     } else {
       const doc = fr2().contentDocument;
       doc.open(); doc.write(LM2.doc(S.d2, S.lay, pal || {}, head)); doc.close();
-      const go = () => { fit2 = LM2.check(doc); if (!quiet) mark(doc, fit2.els); showFit(); };
-      (doc.fonts ? doc.fonts.ready : Promise.resolve()).then(go, go);
+      HAND.apply(doc, 2);
+      const go = () => { if (my !== seq[2]) return; fit2 = HAND.check(doc, LM2.check); if (!quiet) mark(doc, fit2.els); showFit(); if (S.tab === 2) HAND.draw(); };
+      return HAND.ready(doc).then(go, go);
     }
   }
   function showFit() {
@@ -242,7 +273,8 @@
     const k = zoomed ? 1 : Math.min(1, w / 794);
     st.style.width = Math.min(w, 794 * k) + 'px'; st.style.height = (1123 * k) + 'px';
     st.style.overflow = zoomed ? 'auto' : 'hidden';
-    for (const f of [fr1(), fr2()]) f.style.transform = `scale(${k})`;
+    for (const f of [fr1(), fr2(), $('ov')]) f.style.transform = `scale(${k})`;
+    $('ov').style.setProperty('--k', k);
   }
 
   // ── 디자인 고르기 ─────────────────────────────
@@ -276,7 +308,7 @@
     fr1().hidden = t !== 1; fr2().hidden = t !== 2;
     $('pvTitle').textContent = `③ 미리보기 · ${t}면`;
     for (const b of document.querySelectorAll('[data-lay]')) b.setAttribute('aria-pressed', b.dataset.lay === S.lay);
-    showFit(); drawCanva();
+    showFit(); drawCanva(); HAND.tab();
   }
   $('tab1').onclick = () => setTab(1);
   $('tab2').onclick = () => setTab(2);
@@ -290,8 +322,7 @@
     return `가정통신문${lab ? ' ' + lab : ''} ${side}면.${ext}`;
   }
   function cleanFor(side) {   // 빨간 표시 없이 다시 그린다
-    now(side, true);
-    return new Promise((r) => setTimeout(r, 120));
+    return now(side, true).then(() => new Promise((r) => setTimeout(r, 120)));
   }
   function overCheck(list) {
     const bad = list.filter((s) => (s === 1 ? fit1 : fit2) && (s === 1 ? fit1 : fit2).over);
@@ -311,7 +342,6 @@
     const btn = $('saveJpg'); btn.disabled = true; Nori.say($('msg'), '그림을 만드는 중이에요. 잠깐만 기다려 주세요.');
     try {
       for (const side of list) {
-        if (side === 2 && S.tab !== 2) now(2, true);
         await cleanFor(side);
         const fr = side === 1 ? fr1() : fr2(), win = fr.contentWindow, doc = fr.contentDocument;
         await needLib(win);
@@ -330,22 +360,21 @@
   };
   $('savePdf').onclick = async () => {
     const list = pages(); if (!overCheck(list)) return;
-    const area = $('printArea'); area.innerHTML = '';
+    const area = $('printArea'); area.innerHTML = ''; area.className = 'prep';   // 화면 밖에 펼쳐야 글씨체를 불러온다
     const loads = [];
     for (const side of list) {
-      if (side === 2) now(2, true); else now(1, true);
-      await new Promise((r) => setTimeout(r, 120));
+      await cleanFor(side);
       const doc = (side === 1 ? fr1() : fr2()).contentDocument;
       const html = '<!doctype html>' + doc.documentElement.outerHTML.replace(/<script[\s\S]*?<\/script>/gi, '');
       const f = document.createElement('iframe'); f.title = side + '면';
-      loads.push(new Promise((r) => { f.onload = () => (f.contentDocument.fonts ? f.contentDocument.fonts.ready : Promise.resolve()).then(r, r); }));
+      loads.push(new Promise((r) => { f.onload = () => (f.contentDocument.fonts ? f.contentDocument.fonts.ready : Promise.resolve()).then(() => HAND.ready(f.contentDocument)).then(r, r); }));
       f.srcdoc = html; area.append(f);
     }
     await Promise.all(loads);
     const t = document.title; document.title = fname(list.join(''), 'pdf').replace(/\.pdf$/, '').replace(/ 12면$/, ' 1·2면');
     alert('인쇄 창이 열리면 프린터(대상)를 「PDF로 저장」으로 바꾸고, 여백은 「없음」으로 두고 저장을 누르세요.');
     window.print();
-    setTimeout(() => { document.title = t; area.innerHTML = ''; now(1); now(2); }, 800);
+    setTimeout(() => { document.title = t; area.innerHTML = ''; area.className = ''; now(1); now(2); }, 800);
   };
 
   // ── 캔바 ─────────────────────────────
@@ -362,8 +391,8 @@
   $('copyAll').onclick = () => copy(allText(S.tab), `${S.tab}면 글을 모두 복사했어요.`);
   $('reset').onclick = () => {
     if (!confirm(`${S.tab}면에 쓴 글을 지우고 처음 예시 글로 되돌릴까요?`)) return;
-    if (S.tab === 1) S.d1 = clone(DEF1); else S.d2 = clone(DEF2);
-    save(); drawForm(S.tab); now(S.tab);
+    if (S.tab === 1) { S.d1 = clone(DEF1); S.deco = {}; } else S.d2 = clone(DEF2);
+    named(); save(); drawForm(S.tab); now(S.tab);
   };
   $('zoom').onclick = () => { zoomed = !zoomed; $('zoom').textContent = zoomed ? '맞춤' : '크게'; scale(); };
   window.addEventListener('resize', scale);
@@ -379,10 +408,11 @@
     $('jump').textContent = toPv ? '미리보기 ↓' : '글 쓰기 ↑';
   }, { passive: true });
 
-  let started = false;
-  function init() {
+  async function init() {
     if (started) return; started = true;
-    load(); drawGroups(); drawForm(1); drawForm(2); onForm(1); onForm(2);
+    load();
+    await HAND.init({ state: () => S, save, redraw: now, later, frame: (s) => (s === 1 ? fr1() : fr2()), say: (t, c) => Nori.say($('msg'), t, c) });
+    drawGroups(); drawForm(1); drawForm(2); onForm(1); onForm(2);
     // 첫 화면에 2면 문서가 있도록
     const d2 = fr2().contentDocument; d2.open(); d2.write('<!doctype html><body></body>'); d2.close();
     setTab(S.tab || 1); scale(); loadDesign();

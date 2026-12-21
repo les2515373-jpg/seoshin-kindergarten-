@@ -36,6 +36,7 @@ const PUBLIC = [
   'letters-make/engine.js',
   'letters-make/side2.js',
   'letters-make/icons.js',
+  'letters-make/hand.js',
   'letters-make/app.js',
   { dir: 'letters-make/d' },
 

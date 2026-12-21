@@ -69,14 +69,20 @@
     const titles = ORIG.events.map((e) => e.title);
     ORIG.events.forEach((e, i) => {
       const others = titles.filter((_, j) => j !== i);
-      const title = smallest(sheet, (t) => t.startsWith(e.title) && t.length < e.title.length + 26);
-      const kicker = smallest(sheet, (t) => t === e.kicker) || smallest(title || sheet, (t) => t.endsWith(e.kicker) && t.length < e.kicker.length + 4);
       const body = smallest(sheet, (t) => t.startsWith(e.bodyStart) && t.length > 60);
+      // 제목이 표지 목록이나 사진 이름표에 한 번 더 나오는 디자인: 본문과 가장 가까운 것이 진짜 제목, 나머지는 따라 바꾼다
+      const near = (el) => (body ? lca(el, body).querySelectorAll('*').length : 0);
+      const cand = all(sheet, (t) => t.startsWith(e.title) && t.length < e.title.length + 26).sort((a, b) => near(a) - near(b));
+      const title = cand[0];
+      const kicker = smallest(sheet, (t) => t === e.kicker) || smallest(title || sheet, (t) => t.endsWith(e.kicker) && t.length < e.kicker.length + 4);
       if (!title || !body) { L.miss.push('행사' + (i + 1)); return; }
       let block = lca(lca(title, body), kicker);
       // 날짜까지 품도록 넓힌다(다른 행사를 품지 않는 데까지)
-      block = widen(block, others.concat([ORIG.greetTitle, ORIG.newsTitle]), sheet);
-      L.events.push({ block, title, kicker, body, d: e.d });
+      const stop = others.concat([ORIG.greetTitle, ORIG.newsTitle]), hasDay = (b) => new RegExp(`(^|\\D)${e.d[1]}(\\D|$)`).test(txt(b).replace(txt(body), ''));
+      const tight = widen(block, stop.concat([ORIG.notice, 'SEO SHIN', ORIG.range]), sheet);   // 공지·원 이름은 되도록 품지 않는다
+      block = hasDay(tight) ? tight : widen(block, stop, sheet);
+      const echo = cand.slice(1).map((el) => ({ el, row: widen(el, others.concat([ORIG.greetTitle, ORIG.newsTitle, ORIG.notice, 'SEO SHIN', ORIG.range, e.bodyStart]), sheet) }));
+      L.events.push({ block, title, kicker, body, d: e.d, echo });
     });
     // 공지 띠
     const nt = smallest(sheet, (t) => t.includes(ORIG.notice) && t.length < 40);
@@ -156,6 +162,8 @@
       [new RegExp(`\\b${om}\\.${od}\\b`, 'g'), `${n.m}.${n.d}`],
       [new RegExp(`${om}월\\s*${od}일`, 'g'), `${n.m}월 ${n.d}일`],
       [new RegExp(`\\(${ow}\\)`, 'g'), `(${n.w})`],
+      [new RegExp(`\\[${ow}\\]`, 'g'), `[${n.w}]`],
+      [new RegExp(`(·\\s*)${ow}(\\s*)$`), `$1${n.w}$2`],
       [new RegExp(`${ow}요일`, 'g'), `${n.w}요일`],
       [new RegExp(`^${od}$`), `${n.d}`],
       [new RegExp(`${om}월`, 'g'), `${n.m}월`],
@@ -172,6 +180,11 @@
         if (/^\(?[일월화수목금토]\)?$|^\d{1,2}(\.\d{1,2})?( \([일월화수목금토]\))?$|요일$/.test(txt(el)) && !el.querySelector('*:not(br)')) el.style.visibility = 'hidden';
       }
     } else replaceInText(slot.block, datePairs(slot.d, dateParts(ev.date)), skip);
+    // 작은 제목이 날짜와 한 줄에 붙은 디자인
+    const ok = (ORIG.events.find((e) => e.d === slot.d) || {}).kicker;
+    const oi = ORIG.events.findIndex((e) => e.d === slot.d);
+    if (oi >= 0) replaceInText(slot.block, [[new RegExp('^(' + NAMES[oi][0].source + ')(?=\\.txt$)'), String(ev.title || '새 소식').replace(/[\s‘’◡]+/g, '')]], skip);   // 창 이름(나들이.txt)
+    if (ok) replaceInText(slot.block, [[ev.kicker ? ok : new RegExp('\\s*·?\\s*' + ok), ev.kicker || '']], skip);
     const inner = slot.kicker && slot.title.contains(slot.kicker) && slot.kicker !== slot.title;
     if (ev.title) setPlain(slot.title, ev.title, slot.kicker); else if (!inner) slot.title.style.display = 'none';
     if (slot.kicker) {
@@ -206,11 +219,80 @@
     };
   }
 
+  // ── 디자인에만 따로 적힌 옛 글(표지 날짜, 노선도, "12월 넷째 주" 같은 꾸밈말) ──
+  // 날짜·요일·주는 저절로 바꾸고, D.deco[원래 글]에 적은 것이 있으면 그것을 쓴다. M.deco 로 목록을 돌려주어 화면에서 고치게 한다.
+  const OLD = /12\.\s?2\d|12월|2026|2027|\bDEC|christmas|크리스마스|나들이|아트쇼|쿠킹|훈련|자율등원|겨울|1\.6/i;
+  const NAMES = [[/실내체험관 나들이|나들이/], [/매직&벌룬 아트쇼|아트쇼/], [/달콤쿠킹데이( ‘◡’)?|쿠킹데이/]];
+  const EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const NTH = ['', '첫째', '둘째', '셋째', '넷째', '다섯째'];
+  function oldTexts(sheet) {
+    const tw = sheet.ownerDocument.createTreeWalker(sheet, NodeFilter.SHOW_TEXT), out = [];
+    while (tw.nextNode()) {
+      const n = tw.currentNode, o = norm(n.nodeValue), svg = n.parentElement.closest('svg');
+      if (!o || /^(STYLE|SCRIPT)$/.test(n.parentElement.tagName)) continue;
+      if (o === ORIG.range || o.includes(ORIG.label) || /12월\s*4주|merry christmas/i.test(o)) continue;   // 머리 칸에서 바꾸는 글
+      if (OLD.test(o) || (svg ? /^[1-3]\d$/ : /^[1-9]\d?$/).test(o)) out.push({ n, o, raw: n.nodeValue });
+    }
+    return out;
+  }
+  function autoOld(o, D, nums) {
+    const evs = D.events || [], first = dateParts((evs.find((e) => e.date) || {}).date);
+    const rm = String(D.range || '').match(/(\d{4})\D+(\d{1,2})/), lm = String(D.label || '').match(/(\d{1,2})월\s*(\d)주/);
+    const m = lm ? +lm[1] : rm ? +rm[2] : first && first.m, w = lm && +lm[2], y = rm && rm[1];
+    if (/^\d+$/.test(o)) return nums.includes('12') ? (o === '12' && m ? String(m) : o === '4' && w ? String(w) : o) : o;
+    const half = String(D.range || '').split('~');
+    if (/^2026\. 12\. 21$/.test(o)) return half[0].trim() || o;
+    if (/^~ 2027\. 1\. 2$/.test(o)) return half[1] ? '~ ' + half[1].trim() : '';
+    if (/^12\.21 ~ 1\.2$/.test(o)) return String(D.range || '').replace(/\d{4}\.\s*/g, '').replace(/(\d)\.\s+(\d)/g, '$1.$2');
+    let v = o, gone = false;
+    ORIG.events.forEach((e, i) => {
+      const day = new RegExp(`12\\.${e.d[1]}|12월 ${e.d[1]}일`), name = NAMES[i][0];
+      if (!day.test(v) && !name.test(v)) return;
+      const ev = evs[i], n = ev && dateParts(ev.date); if (!ev) { gone = true; return; }
+      if (n) v = v.replace(new RegExp(`12\\.${e.d[1]}`), `${n.m}.${n.d}`).replace(`12월 ${e.d[1]}일`, `${n.m}월 ${n.d}일`).replace(`(${W[e.d[2]]})`, `(${n.w})`).replace(new RegExp(`^${W[e.d[2]]}(?= · )`), n.w);
+      if (!ev.title.startsWith(e.title)) v = v.replace(name, () => (/\.txt$/.test(o) ? ev.title.replace(/[\s‘’◡]+/g, '') : ev.title));
+      v = v.replace(e.kicker, ev.kicker || '');
+    });
+    if (gone) return '';
+    if (/12\.23|훈련/.test(v)) {   // 공지 날짜
+      const t = ((D.notices || [])[0] || {}).text; if (!t) return '';
+      const q = t.match(/(\d{1,2})월\s*(\d{1,2})일(?:\s*\(([일월화수목금토])\))?/), rest = t.split(':').slice(1).join(':').trim() || t;
+      if (!q && /12\.23/.test(v)) return '';
+      v = v.replace('12.23', q ? `${q[1]}.${q[2]}` : '').replace('(수)', q && q[3] ? `(${q[3]})` : '').replace('훈련', rest).trim();
+    }
+    if (y) v = v.replace('2026', y);
+    if (m) v = v.replace(/12월/g, m + '월').replace(/\bDECEMBER\b/g, EN[m - 1].toUpperCase()).replace(/\bDEC\b/g, EN[m - 1].slice(0, 3).toUpperCase()).replace(/^(\d{4})\.12(?=\D|$)/, `$1.${m}`).replace(/\((\d{4})\.12\.4\)/, `($1.${m}.${w || 1})`);
+    if (w) v = v.replace(/넷째/g, NTH[w] || w + '째').replace(/WEEK 4/g, 'WEEK ' + w).replace(/\bW4\b/g, 'W' + w);
+    if (first && /^\d{4}\.\d+\.21$/.test(v)) v = v.replace(/21$/, first.d);
+    return v;
+  }
+  const hidden = (el) => { for (let q = el; q && q.style; q = q.parentElement) if (q.style.display === 'none') return true; return false; };   // 뺀 칸 안의 글
+  function fillOlds(olds, D, newsBox) {
+    const list = [], live = olds.filter((x) => {
+      const el = x.n.parentElement; if (!x.n.isConnected || x.n.nodeValue !== x.raw || hidden(el) || el.closest('[data-lmr],[data-lme]')) return false;
+      const box = el.closest('[data-lm]'); if (!box || /^(greet|newsHead)/.test(box.dataset.lm)) return true;
+      // 칸 안: 날짜는 이미 바꾸었으니 옛 이름과 소식 달력 숫자만
+      return /나들이|아트쇼|쿠킹|자율등원|크리스마스/.test(x.o) || (/^\d+$/.test(x.o) && box === newsBox);
+    });
+    const nums = live.map((x) => x.o);
+    for (const x of live) {
+      const auto = autoOld(x.o, D, nums), mine = (D.deco || {})[x.o], v = mine != null ? mine : auto, el = x.n.parentElement;
+      x.n.nodeValue = x.raw.replace(x.raw.trim(), () => v);
+      if (!v && !norm(el.textContent)) el.style.visibility = 'hidden';
+      if (!list.some((q) => q.o === x.o)) list.push({ o: x.o, v });
+    }
+    return list;
+  }
+
+  // 이름표: data-lm = 옮길 수 있는 칸, data-lmr = 제목(t)·내용(b)
+  const tag = (el, name) => { if (name) el.dataset.lm = name; };
+  const role = (s) => { for (const k of ['title', 'kicker', 'date']) if (s[k]) s[k].dataset.lmr = 't'; if (s.body) s.body.dataset.lmr = 'b'; };
   function render(doc, data) {
     const M = LM_map(doc);
     M.sheet.innerHTML = M.pristine;
     const L = locate(M.sheet);
     M.miss = L.miss;
+    const olds = oldTexts(M.sheet);
     const D = data || {};
     // 머리: 기간, 주 이름, 영문 제목
     const pairs = [];
@@ -219,6 +301,8 @@
       pairs.push([new RegExp(ORIG.label, 'g'), D.label]);
       const short = (D.label.match(/^\d+월\s*\d+주/) || [''])[0];
       if (short) pairs.push([/12월\s*4주/g, short]);
+      const q = short.match(/(\d+)월\s*(\d)주/);   // 기간 뒤에 붙은 '· 12월 넷째 주'
+      if (q && NTH[+q[2]]) pairs.push([/^(\s*\d{4}\..*·\s*)12월 넷째 주/, `$1${q[1]}월 ${NTH[+q[2]]} 주`]);
     }
     if (D.headline) {
       pairs.push([/Merry Christmas/g, D.headline]);
@@ -231,15 +315,26 @@
     // 행사 + 자유 칸 (자유 칸은 행사 모양을 빌려 쓰고 날짜는 숨김)
     const evs = (D.events || []).map((e) => ({ e, free: false })).concat((D.free || []).map((e) => ({ e, free: true })));
     if (L.events.length) {
-      const S = slots(L.events, evs.length, relocator(['title', 'kicker', 'body']));
-      S.forEach((s, i) => fillEvent(s, evs[i].e, evs[i].free));
+      L.events.forEach((s, i) => (s.echo || []).forEach(({ el, row }) => {   // 표지 목록 같은 곳의 같은 제목
+        const ev = evs[i] && evs[i].e; if (!ev) { row.style.display = 'none'; return; }
+        row.dataset.lme = '1';
+        if (ev.date) replaceInText(row, datePairs(s.d, dateParts(ev.date)), [el]);
+        setPlain(el, ev.title || '');
+      }));
+      const re = relocator(['title', 'kicker', 'body']);
+      const S = slots(L.events, evs.length, (src, clone) => {
+        const r = re(src, clone), n = smallest(clone, (t) => t.includes(ORIG.notice) && t.length < 40);   // 공지까지 복제되면 뺀다
+        if (n && ![r.title, r.kicker, r.body].some((x) => x && x.contains(n))) n.remove();
+        return r;
+      });
+      S.forEach((s, i) => { fillEvent(s, evs[i].e, evs[i].free); tag(s.block, evs[i].e.k); role(s); });
     }
     // 공지
     if (L.notices.length) {
       const src = L.notices[0];
       const prefix = (txt(src.text).match(/^[*※·•]\s*/) || [''])[0];
       const S = slots(L.notices, (D.notices || []).length, relocator(['text']));
-      S.forEach((s, i) => setPlain(s.text, prefix + (D.notices[i].text || '')));
+      S.forEach((s, i) => { setPlain(s.text, prefix + (D.notices[i].text || '')); tag(s.block, D.notices[i].k); s.text.dataset.lmr = 'b'; });
     }
     // 서신 소식
     if (L.news.length) {
@@ -254,6 +349,7 @@
           if (lines.length > 1) setPlain(s.date, lines.slice(1).join(' ')); else s.date.style.display = 'none';
         } else if (n.title) setLines(s.title, n.title); else s.title.style.display = 'none';
         setRich(s.body, (n.body || '') + (i === 0 && L.tailIn && n.tail ? '\n' + n.tail : ''), s.em);
+        tag(s.block, n.k); role(s);
       });
       if (!(D.news || []).length) { // 소식이 없으면 '서신 소식' 머리까지 숨김
         const head = smallest(M.sheet, (t) => t === '서신 소식');
@@ -267,6 +363,16 @@
     }
     if (L.greetTitle) { if (D.greetTitle) setPlain(L.greetTitle, D.greetTitle); else L.greetTitle.style.visibility = 'hidden'; }
     if (L.greetBody) setRich(L.greetBody, D.greetBody || '', emStyleOf(L.greetBody));
+    // 손으로 옮길 수 있는 칸 이름표(hand.js). 인사는 제목과 글이 한 상자면 함께 움직인다
+    let nh = smallest(M.sheet, (t) => t === '서신 소식');
+    while (nh && nh.parentElement !== M.sheet && txt(nh.parentElement) === '서신 소식') nh = nh.parentElement;
+    if (nh && !nh.closest('[data-lm]')) tag(nh, 'newsHead');
+    const gb = L.greetTitle && L.greetBody && lca(L.greetTitle, L.greetBody);
+    if (gb && gb !== M.sheet && !gb.closest('[data-lm]') && !gb.querySelector('[data-lm]')) tag(gb, 'greet');
+    else for (const [el, n] of [[L.greetTitle, 'greetTitle'], [L.greetBody, 'greetBody']]) if (el && !el.closest('[data-lm]') && !el.querySelector('[data-lm]')) tag(el, n);
+    if (L.greetTitle) L.greetTitle.dataset.lmr = 't';
+    if (L.greetBody) L.greetBody.dataset.lmr = 'b';
+    M.deco = fillOlds(olds, D, L.news[0] && L.news[0].block);
     return M;
   }
 

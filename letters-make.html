@@ -42,6 +42,32 @@
   .pv { background: #fff; border-radius: 20px; padding: 14px; }
   .pv .stage { position: relative; overflow: hidden; background: #E9E2D6; border-radius: 8px; margin: 0 auto; }
   .pv iframe.sheet { border: 0; width: 794px; height: 1123px; transform-origin: 0 0; position: absolute; left: 0; top: 0; background: #fff; }
+  .fonts { background: #fff; border-radius: 20px; padding: 14px 16px; margin-top: 16px; }
+  .fg { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 4px 16px; }
+  .fg label { margin-top: 6px; }
+  .fg input[type=range], .rot input { width: 100%; padding: 0; accent-color: var(--tomato); }
+  .hand { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  .hand .btn { flex: 1 1 130px; }
+  .hand .ib { flex: 1 1 110px; height: 36px; }
+  .hand .ib:disabled { opacity: .4; }
+  #hMove[aria-pressed="true"] { background: var(--tomato); color: #fff; border-color: var(--tomato); }
+  .hbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #FFF6D6; border-radius: 12px; padding: 8px 10px; margin-bottom: 10px; min-height: 60px; }
+  .hbar[hidden] { display: none; }
+  .hbar select { width: auto; flex: 1 1 150px; }
+  .hbar .ib { padding: 0 12px; background: #fff; }
+  .hbar .ib.del { background: #FFE0DC; }
+  .rot { display: flex; align-items: center; gap: 6px; flex: 1 1 150px; margin: 0; white-space: nowrap; font-size: 15px; }
+  #ov { position: absolute; left: 0; top: 0; width: 794px; height: 1123px; transform-origin: 0 0; --k: 1; }
+  #ov[hidden] { display: none; }
+  .hb { position: absolute; box-sizing: border-box; border: calc(2px / var(--k)) dashed #1F59A8AA; border-radius: 6px; cursor: move; touch-action: none; outline: none; user-select: none; }
+  .hb:hover { background: #1F59A814; }
+  .hb:focus-visible { box-shadow: 0 0 0 calc(3px / var(--k)) #FFD21F; }
+  .hb.ph { z-index: 2; }
+  .hb.on { border: calc(3px / var(--k)) solid #FF5A4E; z-index: 3; }
+  .hz { position: absolute; right: calc(-6px / var(--k)); bottom: calc(-6px / var(--k)); width: calc(28px / var(--k)); height: calc(28px / var(--k)); border-radius: 50%; background: #FF5A4E; border: calc(3px / var(--k)) solid #fff; box-sizing: border-box; box-shadow: 0 1px 5px #0005; cursor: nwse-resize; touch-action: none; }
+  .g { position: absolute; background: #FF5A4E; pointer-events: none; z-index: 4; }
+  .gx { top: 0; bottom: 0; width: 1px; } .gy { left: 0; right: 0; height: 1px; }
+  .decos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 8px; }
   .warn { background: #FFE0DC; color: #8F2A1F; border-radius: 12px; padding: 8px 12px; margin: 10px 0 0; font-size: 15px; }
   .okay { background: #D5F5E3; color: #13774F; border-radius: 12px; padding: 8px 12px; margin: 10px 0 0; font-size: 15px; }
   .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
@@ -63,6 +89,7 @@
     #printArea iframe:last-child { break-after: auto; }
   }
   #printArea { display: none; }
+  @media screen { #printArea.prep { display: block; position: fixed; left: -10000px; top: 0; width: 794px; visibility: hidden; } }
   .jump { position: fixed; right: 14px; bottom: 16px; z-index: 5; border: 0; border-radius: 999px; padding: 11px 18px; font: 17px 'Jua', sans-serif; color: #fff; background: var(--ink); box-shadow: 0 4px 12px rgba(0,0,0,.25); cursor: pointer; }
   @media (min-width: 980px) { .jump { display: none; } }
 </style>
@@ -91,15 +118,35 @@
       </div>
     </div>
 
+    <div class="fonts" id="fontbox">
+      <b style="font:19px Jua,sans-serif">글씨체와 크기</b>
+      <div class="fg">
+        <label>제목 글씨체<select id="hFt"></select></label>
+        <label>내용 글씨체<select id="hFb"></select></label>
+        <label>제목 크기 <span id="hZtv"></span><input type="range" id="hZt" min="70" max="140" step="2"></label>
+        <label>내용 크기 <span id="hZbv"></span><input type="range" id="hZb" min="80" max="140" step="2"></label>
+      </div>
+      <p class="tiny" id="hZn" style="margin:6px 0 0"></p>
+    </div>
+
     <div class="two">
       <div id="form1"></div>
       <div id="form2" hidden></div>
       <div class="pv">
         <div class="row"><b style="font:19px Jua,sans-serif;flex:1" id="pvTitle">③ 미리보기 · 1면</b>
           <button class="ib" type="button" id="zoom" aria-label="크게 보기">크게</button></div>
+        <div class="hand">
+          <button class="btn ghost" type="button" id="hMove" aria-pressed="false">손으로 옮기기</button>
+          <button class="btn ghost" type="button" id="hPic">사진 넣기</button>
+          <button class="ib" type="button" id="hUndo" disabled>한 번 되돌리기</button>
+          <button class="ib" type="button" id="hHome">모두 제자리로</button>
+          <input type="file" id="hFile" accept="image/*" multiple hidden>
+        </div>
+        <div class="hbar" id="hBar" hidden></div>
         <div class="stage" id="stage">
           <iframe class="sheet" id="fr1" title="1면 미리보기"></iframe>
           <iframe class="sheet" id="fr2" title="2면 미리보기" hidden></iframe>
+          <div id="ov" hidden></div>
         </div>
         <div id="fit" role="status"></div>
         <div class="which" role="radiogroup" aria-label="저장할 쪽">
@@ -129,6 +176,7 @@
 <script src="/letters-make/icons.js"></script>
 <script src="/letters-make/engine.js"></script>
 <script src="/letters-make/side2.js"></script>
+<script src="/letters-make/hand.js"></script>
 <script src="/letters-make/app.js"></script>
 </body>
 </html>

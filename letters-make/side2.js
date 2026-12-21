@@ -18,6 +18,7 @@
     return `rgba(${m[0]},${m[1]},${m[2]},${a})`;
   }
 
+  const lm = (k) => (k ? ` data-lm="${esc(k)}"` : '');   // 손으로 옮기는 칸 이름표
   function doc(D, layout, P, headHTML) {
     D = D || {};
     const bg = P.bg && !/rgba\(0, 0, 0, 0\)|transparent/.test(P.bg) ? P.bg : '#FFFDF7';
@@ -52,16 +53,16 @@
       .note .tips{grid-template-columns:1fr}
     `;
     const tipHTML = tips.map((t, i) => layout === 'cards'
-      ? `<div class="tip"><div class="ic">${icon(t.icon, acc, 44) || `<span class="num">${i + 1}</span>`}</div><b>${esc(t.title)}</b><p>${rich(t.text, hl)}</p></div>`
-      : `<div class="tip">${t.icon ? `<div style="flex:0 0 48px">${icon(t.icon, acc, 44)}</div>` : `<span class="num">${i + 1}</span>`}<div><b>${esc(t.title)}</b><p>${rich(t.text, hl)}</p></div></div>`).join('');
+      ? `<div class="tip"${lm(t.k)}><div class="ic">${icon(t.icon, acc, 44) || `<span class="num">${i + 1}</span>`}</div><b>${esc(t.title)}</b><p>${rich(t.text, hl)}</p></div>`
+      : `<div class="tip"${lm(t.k)}>${t.icon ? `<div style="flex:0 0 48px">${icon(t.icon, acc, 44)}</div>` : `<span class="num">${i + 1}</span>`}<div><b>${esc(t.title)}</b><p>${rich(t.text, hl)}</p></div></div>`).join('');
     const body = `
       <div class="top"><span>${esc(D.top)}</span><span>${icon('반짝', sub, 22)}${icon('하트', acc, 22)}</span></div>
-      ${D.topic ? `<span class="topic">${esc(D.topic)}</span>` : ''}
-      ${D.key ? `<h1>${rich(D.key, hl)}</h1>` : ''}
-      ${D.why ? `<div class="box">${D.whyTitle ? `<div class="h2">${esc(D.whyTitle)}</div>` : ''}${rich(D.why, hl)}</div>` : ''}
-      ${tips.length ? `${D.tipsTitle ? `<div class="h2">${esc(D.tipsTitle)}</div>` : ''}<div class="tips">${tipHTML}</div>` : ''}
-      ${says.length ? `${D.saysTitle ? `<div class="h2">${esc(D.saysTitle)}</div>` : ''}<div class="says">${says.map((s) => `<div class="say">“${esc(s.text)}”</div>`).join('')}</div>` : ''}
-      ${D.ref ? `<div class="ref">${esc(D.ref)}</div>` : ''}
+      ${D.topic ? `<span class="topic" data-lm="topic" data-lmr="t">${esc(D.topic)}</span>` : ''}
+      ${D.key ? `<h1 data-lm="key">${rich(D.key, hl)}</h1>` : ''}
+      ${D.why ? `<div class="box" data-lm="why">${D.whyTitle ? `<div class="h2">${esc(D.whyTitle)}</div>` : ''}${rich(D.why, hl)}</div>` : ''}
+      ${tips.length ? `${D.tipsTitle ? `<div class="h2" data-lm="tipsTitle">${esc(D.tipsTitle)}</div>` : ''}<div class="tips">${tipHTML}</div>` : ''}
+      ${says.length ? `${D.saysTitle ? `<div class="h2" data-lm="saysTitle">${esc(D.saysTitle)}</div>` : ''}<div class="says">${says.map((s) => `<div class="say"${lm(s.k)}>“${esc(s.text)}”</div>`).join('')}</div>` : ''}
+      ${D.ref ? `<div class="ref" data-lm="ref">${esc(D.ref)}</div>` : ''}
       <div class="foot"><span>전주시립 서신어린이집</span><span>부모님은 양육의 동반자예요 · 063-251-5373</span></div>`;
     return `<!doctype html><html lang="ko"><head><meta charset="utf-8">${headHTML || ''}<style>body{margin:0}${css}</style></head><body><div id="sheet" class="${layout === 'cards' ? 'cards' : 'note'}">${body}</div></body></html>`;
   }
