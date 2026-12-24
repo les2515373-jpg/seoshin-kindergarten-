@@ -186,6 +186,7 @@
   }
   .sheet { padding: 22px 22px calc(22px + env(safe-area-inset-bottom)); }
   .sheet .pic { display: block; width: 100%; aspect-ratio: 600 / 384; object-fit: cover; border-radius: 14px; margin: 0 0 14px; }
+  .sheet .pic[hidden] { display: none; }
   .sheet .kind { margin: 0; font-size: 14px; color: var(--ink-soft); }
   .sheet h3 { font-family: 'Jua', sans-serif; font-weight: 400; font-size: 26px; margin: 2px 0 8px; }
   .sheet .what { margin: 0 0 12px; }
@@ -242,7 +243,7 @@
       <tr><td>비품이나 교구가 어디 있는지, 몇 번인지 찾아요</td><td>시소 <a href="/stock">비품·교구 대장</a><br><small>교구 라벨도 여기서 뽑아요</small></td></tr>
       <tr><td>안전교육, 소방훈련, 행사·지역 기록을 써요</td><td>농구대 <a href="/report">활동보고</a><br><small>어디서나 열려요</small></td></tr>
       <tr><td>이번 주 가정통신문을 만들어요</td><td>미끄럼틀 <a href="/letters-make">가정통신문 만들기</a><br><small>그림·PDF로 저장하고, 캔바에서도 열어요</small></td></tr>
-      <tr><td>보육일지, 관찰일지, 회의록을 써요</td><td>모래놀이터 <b>운영문서</b><br><small>아이 이름이 들어가서 원 와이파이에서만 열려요</small></td></tr>
+      <tr><td>보육일지, 놀이·관찰 기록, 회의록을 써요</td><td>모래놀이터 <b>운영문서</b><br><small>아이 이름이 들어가서 원 와이파이에서만 열려요</small></td></tr>
       <tr><td>평가 지표를 점검해요</td><td>정글짐 <a href="/eval">평가제 준비</a></td></tr>
       <tr><td>쓰다가 불편하거나 있었으면 하는 게 있어요</td><td><a href="#mail">우체통</a>에 적어 주세요<br><small>고치면 알림판에 「고쳤어요」가 붙어요</small></td></tr>
     </table>
@@ -573,8 +574,9 @@ const SPOTS = {
   talk:   { kind: '그네', title: '교사 면담', url: '/teacher-talk.html', what: '2027년을 준비하는 면담 글을 미리 적어 보내요.',
             list: ['선생님 휴대폰에서 잠근 채 보내기', '원장님만 열어 보기'], where: '어디서나 열려요.' },
   docs:   { kind: '모래놀이터', title: '운영문서', url: 'http://192.168.219.171:8080', inside: true,
+            url2: 'http://192.168.219.171:8080/#/관찰', go2Text: '놀이·관찰 쓰기',
             what: '아이들 놀이 이야기만 적으면 한글 문서로 저장돼요.',
-            list: ['보육일지·관찰일지', '교사회의록', '운영일지와 주간 인쇄본', '원장님 확인과 보완 요청'],
+            list: ['보육일지', '놀이·관찰 기록', '교사회의록', '운영일지와 주간 인쇄본', '원장님 확인과 보완 요청'],
             where: '아이 이름이 들어가는 문서라 원 와이파이에서만 열려요.' },
   play:   { kind: '나무집', title: '놀이 아카이브', url: '/play?from=nori', what: '인스타그램에 올린 서신의 놀이를 주제별로 모아 봐요.',
             list: ['놀이 주제별 찾기', '매일 저녁 새 게시물이 저절로 더해져요'], where: '어디서나 열려요.' },
