@@ -1020,6 +1020,16 @@
       font-size: 15px;
     }
     .history-row p { font-size: 14px; color: var(--text-dark); line-height: 1.6; }
+    .history-details { flex: 1; min-width: 0; color: var(--text-dark); font-size: 14px; line-height: 1.65; }
+    .history-row .history-group-title { font-weight: 800; margin: 0 0 6px; }
+    .history-achievements { list-style: disc outside; padding-left: 1.15em; margin: 0; }
+    .history-achievements li + li { margin-top: 5px; }
+    .history-achievements li::marker { color: var(--peach-dark); }
+    .history-achievements + .history-group-title { margin-top: 16px; }
+    @media (max-width: 520px) {
+      .history-row--detailed { flex-direction: column; gap: 10px; }
+      .history-row--detailed .hy-year { width: auto; }
+    }
 
     /* ───── GALLERY ───── */
     #gallery { background: var(--bg-main); }
@@ -2045,7 +2055,26 @@
       <div class="history-row"><span class="hy-year">2023</span><p>전북도 부모모니터링 우수운영기관 선정</p></div>
       <div class="history-row"><span class="hy-year">2024</span><p>보육발전 공로포상 — 원장 이은혜(교육부장관상), 보육교사 박혜린(도 교육감상)</p></div>
       <div class="history-row"><span class="hy-year">2025</span><p>전국국공립어린이집연합회 영유아 우수프로그램 공모전 수상, 언어발달지원사업 '톡톡! 말해드림' 선정, 원장 이은혜 전북특별자치도지사상, 「all바른 급식소」 우수 어린이집·우수 조리사 선정</p></div>
-      <div class="history-row"><span class="hy-year">2026</span><p><strong>수상·선정</strong><br>「놀이로 자라는 우리, 놀자!」 60초 영상 공모전 대상(「바닥에 무지개가 떴어요」), 전주시육아종합지원센터 ESG·ESD 보육실천 공모전 입선(「서신 되살림놀이터 RE:PLAY」), 교육청 드림아이 유아 발달 지원 공모사업 선정(교육비 550만 원), 「all바른 급식소」 2년 연속 수상<br><strong>보육·운영 혁신</strong><br>영아 AI 스마트 알림장 도입, 2주 단위 놀이예상안 운영, 바깥놀이터 환경 개선, 서신 놀이 아카이브 구축 및 되살림놀이터 전 연령 확대</p></div>
+      <div class="history-row history-row--detailed">
+        <span class="hy-year">2026</span>
+        <div class="history-details">
+          <p class="history-group-title">수상·선정</p>
+          <ul class="history-achievements">
+            <li>「놀이로 자라는 우리, 놀자!」 60초 영상 공모전 대상(「바닥에 무지개가 떴어요」)</li>
+            <li>전주시육아종합지원센터 ESG·ESD 보육실천 공모전 입선(「서신 되살림놀이터 RE:PLAY」)</li>
+            <li>교육청 드림아이 유아 발달 지원 공모사업 선정(교육비 550만 원)</li>
+            <li>「all바른 급식소」 2년 연속 수상</li>
+          </ul>
+          <p class="history-group-title">보육·운영 혁신</p>
+          <ul class="history-achievements">
+            <li>영아 AI 스마트 알림장 도입</li>
+            <li>2주 단위 놀이예상안 운영</li>
+            <li>바깥놀이터 환경 개선</li>
+            <li>서신 놀이 아카이브 구축</li>
+            <li>되살림놀이터 전 연령 확대</li>
+          </ul>
+        </div>
+      </div>
     </div>
   </div>
 </section>
