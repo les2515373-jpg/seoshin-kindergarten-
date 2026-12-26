@@ -117,7 +117,9 @@ async function updateJson(name, fn) {
     const r = await readRaw(name);
     const { data, out } = fn(r ? JSON.parse(r.buf.toString('utf8')) : null);
     if (!data) return out;
-    try { await writeRaw(name, JSON.stringify(data), JSON_TYPE, r ? { ifMatch: r.tag } : { create: true }); return out; } catch (e) { last = e; }
+    try { await writeRaw(name, JSON.stringify(data), JSON_TYPE, r ? { ifMatch: r.tag } : { create: true }); } catch (e) { last = e; continue; }
+    const b = bundleOf(name); if (b) await sync(b, name);
+    return out;
   }
   console.error('updateJson', name, last && last.name, last && last.message);
   throw last;

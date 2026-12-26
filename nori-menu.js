@@ -52,7 +52,7 @@
       { t: '놀이·관찰', i: 'observe', to: DOCS + '관찰' },
       { t: '회의록', i: 'meeting', to: DOCS + '회의' },
       { t: '운영일지', i: 'ops', to: DOCS + '운영' },
-      { t: '확인·연차', i: 'stamp', to: DOCS + '관리', who: '원장' },
+      { t: '일지 확인', i: 'stamp', to: DOCS + '관리', who: '원장' },
     ] },
     { name: '결재·서명·마감', items: [
       { t: '기안 쓰기', i: 'write', to: '/gyeol#new' },
@@ -74,6 +74,7 @@
     ] },
     { name: '교직원', items: [
       { t: '연수 기록', i: 'cap', to: '/staff', badge: '/staff' },
+      { t: '연차 대장', i: 'cal', to: DOCS + '관리?to=연차', who: '원장' },
       { t: '신입 서류', i: 'hire', to: '/staff#newdocs' },
       { t: '선생님 현황', i: 'team', to: '/staff#people', who: '관리' },
       { t: '교사 면담', i: 'cup', to: '/teacher-talk.html' },

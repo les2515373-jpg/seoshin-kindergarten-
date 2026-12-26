@@ -21,6 +21,9 @@ const MAIL_APPS = ['내부결재', '서명 확인서', '활동보고', '채용·
 const APP_KEYS = ['gyeol', 'sign', 'staff'];   // 계정으로 여는 앱
 const SIGN = 'nori/sign/';
 const EDU = 'nori/edu/';
+// 공유폴더 교육 관리대장에서 옮긴 지난 기록은 한 파일(old.json 의 many)에 모아 둔다. 하나씩 올리면 저장소 한도를 많이 써서 (2026-12-26). 번호는 old- 로 시작.
+const EDU_OLD = EDU + 'old.json';
+const eduAll = async () => (await readAll(EDU)).flatMap((d) => (Array.isArray(d.many) ? d.many : [d]));
 const REPORT = 'nori/report/';   // 활동보고(안전교육·소방훈련·행사·지역), 2026-12-10 다시 놀이터로
 const RPLAN = 'nori/safety-plan.json';
 const R_KINDS = ['안전', '소방', '행사', '지역'];
@@ -81,7 +84,7 @@ const hashPw = (pw, salt) => scryptSync(String(pw), Buffer.from(salt, 'hex'), 32
 const newId = () => new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14) + '-' + randomBytes(3).toString('hex');
 const isAdmin = (key) => !!ADMIN_HASH && !!key && same(sha(key), ADMIN_HASH);
 const RE_NAME = /^[가-힣A-Za-z][가-힣A-Za-z ]{0,9}$/;
-const RE_ID = /^\d{14}-[0-9a-f]{6}$/;
+const RE_ID = /^(?:old-)?\d{14}-[0-9a-f]{6}$/;
 
 let secretKey = null;   // 한 번 정하면 안 바뀌므로 읽은 것을 기억해 둔다
 async function secret() {
@@ -254,7 +257,7 @@ module.exports = async (req, res) => {
           add('서명', `서명을 다 못 받은 문서 ${open.length}건`, '서명 확인서에서 누가 남았는지 보기', '/sign', open.length);
         }
       }));
-      if (apps.includes('staff')) jobs.push(readAll(EDU).then((edu) => {
+      if (apps.includes('staff')) jobs.push(eduAll().then((edu) => {
         const dueOf = (name) => {
           const last = edu.filter((e) => e.who === name && String(e.kind).startsWith('보수교육')).sort((x, y) => (x.date < y.date ? 1 : -1))[0];
           if (!last || !/^\d{4}-\d{2}-\d{2}$/.test(last.date)) return null;
@@ -551,7 +554,7 @@ module.exports = async (req, res) => {
       const boss = me.role === '원장' || !!me.mgr;   // 원장님과 원장님이 정한 관리자
       if (a === 't.list') {
         const book = (await readJson(BOOK)) || { people: {} };
-        let edu = await readAll(EDU);
+        let edu = await eduAll();
         if (!boss) { edu = edu.filter((e) => e.who === me.name); book.people = book.people[me.name] ? { [me.name]: book.people[me.name] } : {}; }
         edu.sort((x, y) => (x.date < y.date ? 1 : -1));
         return ok({ book, edu });
@@ -580,17 +583,35 @@ module.exports = async (req, res) => {
         let g;
         if (b.id) {
           const id = str(b.id, 40); if (!RE_ID.test(id)) return no(400, 'bad id');
+          if (id.startsWith('old-')) {
+            const r = await updateJson(EDU_OLD, (d) => {
+              const x = d && d.many.find((e) => e.id === id);
+              if (!x) return { out: [404, '없는 기록이에요.'] };
+              if (!boss && x.who !== me.name) return { out: [403, '자기 기록만 고칠 수 있어요.'] };
+              Object.assign(x, rec, { updated: now }); return { data: d, out: x };
+            });
+            return Array.isArray(r) ? no(...r) : ok({ edu: r });
+          }
           g = await readJson(EDU + id + '.json'); if (!g) return no(404, '없는 기록이에요.');
           if (!boss && g.who !== me.name) return no(403, '자기 기록만 고칠 수 있어요.');
           Object.assign(g, rec, { updated: now });
         } else {
-          if ((await readAll(EDU)).length >= 5000) return no(507, '저장 공간이 가득 찼어요.');
+          if ((await eduAll()).length >= 5000) return no(507, '저장 공간이 가득 찼어요.');
           g = { id: newId(), ...rec, by: me.name, created: now, updated: now };
         }
         await writeJson(EDU + g.id + '.json', g); return ok({ edu: g });
       }
       if (a === 't.edudel') {
         const id = str(b.id, 40); if (!RE_ID.test(id)) return no(400, 'bad id');
+        if (id.startsWith('old-')) {
+          const r = await updateJson(EDU_OLD, (d) => {
+            const x = d && d.many.find((e) => e.id === id);
+            if (!x) return { out: [404, '없는 기록이에요.'] };
+            if (!boss && x.who !== me.name) return { out: [403, '자기 기록만 지울 수 있어요.'] };
+            return { data: { ...d, many: d.many.filter((e) => e !== x) }, out: null };
+          });
+          return r ? no(...r) : ok();
+        }
         const g = await readJson(EDU + id + '.json'); if (!g) return no(404, '없는 기록이에요.');
         if (!boss && g.who !== me.name) return no(403, '자기 기록만 지울 수 있어요.');
         await delJson(EDU + id + '.json'); return ok();
@@ -709,6 +730,30 @@ module.exports = async (req, res) => {
         }
         const n = Object.values(added).reduce((x, y) => x + y, 0);
         return { data: n && !b.dry ? book : null, out: { added, skipped, dry: !!b.dry } };
+      });
+      return res.status(200).json(out);
+    } catch (e) { return res.status(500).json({ error: 'server' }); }
+  }
+  // 원 컴퓨터(관리자 열쇠): 공유폴더 교육 관리대장의 지난 연수 기록 넣기 (놀이터\edu_import.py, 2026-12-26 원장님 요청). 계정 있는 사람만, 이미 있는 것은 건너뜀
+  if (req.method === 'POST' && b && b.action === 't.eduadd') {
+    res.setHeader('cache-control', 'no-store');
+    if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
+    try {
+      const names = new Set((await users()).list.map((x) => x.name)), day = /^\d{4}-\d{2}-\d{2}$/, now = new Date().toISOString();
+      const tag = (e) => [e.who, e.date, e.title].join('|');
+      const have = new Set((await eduAll()).map(tag));
+      const out = await updateJson(EDU_OLD, (old) => {
+        const d = old || { id: 'old', many: [] }, seen = new Set([...have, ...d.many.map(tag)]);
+        let added = 0, same = 0, skipped = 0;
+        for (const e of (Array.isArray(b.list) ? b.list : []).slice(0, 1000)) {
+          const rec = { who: str(e.who, 10), date: str(e.date, 10), date2: str(e.date2, 10), kind: str(e.kind, 20), title: str(e.title, 100), place: str(e.place, 60), hours: str(e.hours, 10),
+            teacher: str(e.teacher, 40), content: text(e.content, 2000).trim(), apply: text(e.apply, 1000).trim() };
+          if (!names.has(rec.who) || !day.test(rec.date) || (rec.date2 && !day.test(rec.date2)) || rec.title.length < 2) { skipped++; continue; }
+          if (seen.has(tag(rec))) { same++; continue; }
+          seen.add(tag(rec)); added++;
+          d.many.push({ id: 'old-' + newId(), ...rec, by: '교육 관리대장', created: now, updated: now });
+        }
+        return { data: added && !b.dry ? d : null, out: { added, same, skipped, dry: !!b.dry } };
       });
       return res.status(200).json(out);
     } catch (e) { return res.status(500).json({ error: 'server' }); }
