@@ -685,13 +685,14 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true, id: g.id, targets: g.targets.length });
     } catch (e) { return res.status(500).json({ error: 'server' }); }
   }
-  // 원 컴퓨터(관리자 열쇠): 공유폴더에 이미 있는 입사 서류를 '받음'으로 적는다. 파일은 받지 않고 날짜만, 빈칸만 채운다 (놀이터\staff_docs.py, 2026-12-26 원장님 요청)
+  // 원 컴퓨터(관리자 열쇠): 공유폴더에 이미 있는 입사 서류를 '받음'으로 적는다. 파일은 받지 않고 날짜만, 빈칸만 채운다. 입사일(joined)도 같은 방법으로 (놀이터\staff_docs.py, 2026-12-26 원장님 요청)
   if (req.method === 'POST' && b && b.action === 't.docs') {
     res.setHeader('cache-control', 'no-store');
     if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
     try {
       const names = new Set((await users()).list.map((x) => x.name));
-      const want = Object.entries(b.people || {}).slice(0, 40);
+      const joined = b.joined || {}, day = /^\d{4}-\d{2}-\d{2}$/;
+      const want = [...new Set([...Object.keys(b.people || {}), ...Object.keys(joined)])].slice(0, 40).map((n) => [n, (b.people || {})[n]]);
       const out = await updateJson(BOOK, (old) => {
         const book = old || { people: {} }, added = {}, skipped = [];
         for (const [name, docs] of want) {
@@ -701,8 +702,9 @@ module.exports = async (req, res) => {
           added[name] = 0;
           for (const [k, v] of Object.entries(docs || {}).slice(0, 40)) {
             const kk = str(k, 30);
-            if (kk && !p.docs[kk] && /^\d{4}-\d{2}-\d{2}$/.test(v)) { p.docs[kk] = v; added[name]++; }
+            if (kk && !p.docs[kk] && day.test(v)) { p.docs[kk] = v; added[name]++; }
           }
+          if (!p.joined && day.test(joined[name])) { p.joined = joined[name]; added[name]++; }
           if (added[name]) book.people[name] = p;
         }
         const n = Object.values(added).reduce((x, y) => x + y, 0);
