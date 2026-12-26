@@ -1,0 +1,32 @@
+/* 서신 놀이터 스킨과 글씨체 (2026-12-26 원장님: 색이 너무 강해 촌스럽다 → 한 계열의 차분한 색으로)
+   스킨을 더할 때는 여기 색 한 묶음과 nori-skin.js의 SKINS 한 줄을 더한다.
+   bg 바탕 / band 묶음 띠 / tile 그림 바탕 / line 선 / ac 단추 / i1~i4 그림 색 (i3만 도드라지는 색) */
+:root, [data-skin="forest"] { --bg:#F2F5F0; --band:#E3EBE2; --tile:#EFF4EE; --line2:#D5DED4; --ink:#26332C; --ink-soft:#5D6B63; --ac:#3C6E56; --i1:#C9DED0; --i2:#F0DFB4; --i3:#DE9A7F; --i4:#86B099; }
+[data-skin="sea"]    { --bg:#F0F4F7; --band:#DFE8EF; --tile:#EDF3F7; --line2:#D0DBE4; --ink:#22303C; --ink-soft:#576775; --ac:#33617F; --i1:#C8DBE8; --i2:#F1E3C0; --i3:#DD9C8A; --i4:#82A9C4; }
+[data-skin="blossom"]{ --bg:#F9F3F4; --band:#F0E1E4; --tile:#F9F0F2; --line2:#E6D5D9; --ink:#3A2A2F; --ink-soft:#735F65; --ac:#97495F; --i1:#EFD3D9; --i2:#F3E5C6; --i3:#CF8092; --i4:#CBA5B3; }
+[data-skin="violet"] { --bg:#F5F3FB; --band:#E6E0F7; --tile:#F1EDFB; --line2:#DAD2F0; --ink:#2A2342; --ink-soft:#665E80; --ac:#5B2BD9; --i1:#DCD2F7; --i2:#E4F29F; --i3:#A183EA; --i4:#B9A6EE; }
+[data-skin="plain"]  { --bg:#F6F6F5; --band:#E9E9E7; --tile:#F3F3F1; --line2:#DCDCD9; --ink:#2B2B2A; --ink-soft:#646462; --ac:#3A3A38; --i1:#E0E0DD; --i2:#F1DB94; --i3:#DDB63E; --i4:#B3B5B4; }
+
+:root, [data-font="square"] { --fh:'Do Hyeon','Jua',sans-serif; --fb:'Gowun Dodum','Noto Sans KR',sans-serif; }
+[data-font="chubby"] { --fh:'Bagel Fat One','Jua',sans-serif; }
+[data-font="hand"]   { --fh:'Poor Story','Jua',sans-serif; }
+[data-font="myeongjo"] { --fh:'Hahmlet','Noto Serif KR',serif; }
+[data-font="round"]  { --fh:'Jua',sans-serif; }
+
+/* 결재·서명·연수·활동보고·비품 화면 (종이 모양 .paper는 그대로) */
+.kit { --soft: var(--ink-soft); --line: var(--line2); --sun: var(--i2); --cobalt: var(--ac); --sky: var(--ac); --mint: var(--ac); --grass: var(--band); --tomato:#B5493D; --peach:#B5493D; }
+.kit body { background: var(--bg); }
+.kit .top { background: var(--band); }
+.kit .card { border-radius: 18px; box-shadow: none; border: 1px solid var(--line2); }
+.kit .list li > button { box-shadow: none; border: 1px solid var(--line2); }
+.kit .btn, .kit .btn.red, .kit .btn.green, .kit .btn.peach { background: var(--ac); box-shadow: none; }
+.kit .btn.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--line2); }
+.kit .tabs button { border: 1px solid var(--line2); }
+.kit .tabs button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); }
+.kit input, .kit select, .kit textarea { border: 1.5px solid #B9BDB8; }
+.kit .doc-row { background: var(--tile); }
+.kit .top h1 { font-size: clamp(21px, 5.9vw, 32px); word-break: keep-all; }
+/* 반듯한 글씨는 작은 이름표에도 잘 읽혀서 첫 화면 타일·안내·단추까지 같은 글씨로 */
+[data-font="square"] :is(.nm, .views button, .hero button, .guide summary) { font-family: var(--fh); }
+[data-font="square"] .nm { font-size: 14px; letter-spacing: 0; }
+@media (min-width: 560px) { [data-font="square"] .nm { font-size: 16px; } }

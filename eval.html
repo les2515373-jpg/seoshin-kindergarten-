@@ -304,7 +304,7 @@ var pw = LS.get('evalPw') || '';
 var me = LS.get('evalMe') || '';        // 내 반 이름, 또는 '원장'
 var view = '';                          // 지금 보고 있는 반
 var DATA = null, ST = null;
-var tab = LS.get('evalTab') || 'check';
+var tab = (location.hash.match(/^#(check|docs|field|talk|report)$/) || [])[1] || LS.get('evalTab') || 'check';
 var filter = 'all', qWho = '전체';
 var openAreas = {}; var openDetail = {};
 var pending = [], timer = null, sending = false;

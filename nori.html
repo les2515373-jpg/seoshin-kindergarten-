@@ -14,55 +14,79 @@
 <meta name="mobile-web-app-capable" content="yes">
 <script>document.documentElement.classList.add("js")</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --grass: #A6EBC0;
-    --grass-deep: #1FA971;
-    --sand: #FFF0C2;
-    --sand-edge: #F2C94C;
-    --sun: #FFD21F;
-    --tomato: #FF5A4E;
-    --cobalt: #2F7DE1;
-    --ink: #3D2C2C;
-    --ink-soft: #7A6A6A;
-    --peach: #E8856A;
-    --sky: #5BA8E5;
-    --lav: #8B7BD8;
-    --paper: #FFFDF6;
-  }
+  /* 색은 nori-skin.css에서 온다. 아래는 지도에서 쓰는 이름 */
+  :root { --grass: var(--bg); --grass-deep: var(--ac); --sand: var(--i2); --sand-edge: var(--i3); --sun: var(--band); --tomato:#B5493D; --cobalt: var(--ac); --peach: var(--i3); --sky: var(--ac); --lav: var(--i4); --paper:#fff; }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
   body {
     margin: 0; color: var(--ink);
-    background: #DCEEFF; overflow-x: hidden;
-    font: 15.5px/1.6 'Gowun Dodum', 'Noto Sans KR', sans-serif;
+    background: var(--bg); overflow-x: hidden;
+    font: 15.5px/1.6 var(--fb);
   }
   a { color: inherit; }
   :focus-visible { outline: 3px solid var(--sky); outline-offset: 3px; border-radius: 6px; }
 
   .wrap { max-width: 640px; margin: 0 auto; padding: 0 18px 60px; }
-  .page { max-width: 640px; margin: 0 auto; background: #fff; min-height: 100vh; box-shadow: 0 0 40px rgba(47,125,225,.12); }
+  .page { max-width: 640px; margin: 0 auto; min-height: 100vh; }
 
-  /* ── 첫 화면: 파란 띠에 제목만 (2026-12-10 원장님: 건물 사진은 빼기) ── */
-  .hero { position: relative; background: #4C9BE8; }
-  .hero-txt { padding: 18px 22px 14px; color: #fff; }
-  .today { font-size: 14px; margin: 0; text-shadow: 0 1px 3px rgba(20,60,120,.45); }
+  /* ── 첫 화면: 제목과 꾸미기 단추만 (2026-12-10 원장님: 건물 사진은 빼기) ── */
+  .hero { position: relative; display: flex; align-items: flex-end; justify-content: space-between; padding: 22px 22px 12px; }
+  .hero button, .views button { font: 15px var(--fb); color: var(--ink); background: #fff; border: 1.5px solid var(--line2); border-radius: 999px; padding: 8px 15px; min-height: 42px; cursor: pointer; white-space: nowrap; }
+  .hero button { display: flex; gap: 8px; align-items: center; }
+  .hero button i { width: 9px; height: 18px; border-radius: 3px; background: var(--i4); box-shadow: 7px 0 0 var(--i2), 14px 0 0 var(--i3); margin-right: 14px; }
+  .hero button:hover, .views button:hover { border-color: var(--ink); }
+  .hero-txt { min-width: 0; }
+  .today { font-size: 14px; margin: 0; color: var(--ink-soft); }
   h1 {
-    font-family: 'Jua', sans-serif; font-weight: 400;
-    font-size: clamp(34px, 9.4vw, 50px); line-height: 1.05; margin: 2px 0 4px;
-    letter-spacing: -0.5px; text-shadow: 0 3px 0 rgba(20,60,120,.28);
+    font-family: var(--fh); font-weight: 400;
+    font-size: clamp(32px, 8.6vw, 46px); line-height: 1.05; margin: 2px 0 4px;
+    letter-spacing: -0.5px;
+  }
+
+  /* ── 메뉴 타일 (2026-12-26): 묶음 띠 아래 그림 단추. 내용은 nori-menu.js ── */
+  .views { display: flex; align-items: center; gap: 10px; margin: 16px 0 12px; }
+  .views h2 { font: 22px var(--fh); margin: 0 auto 0 4px; }
+  .menu { display: grid; gap: 14px; padding-bottom: 22px; align-items: start; }
+  .menu[hidden], .map[hidden] { display: none; }
+  .mg { background: var(--paper); border-radius: 18px; padding: 8px 8px 12px; border: 1px solid var(--line2); }
+  .mg h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; padding: 6px 14px; border-radius: 11px; background: var(--band); font: 16px/22px var(--fh); }
+  .mg h3 small { font: 13px var(--fb); color: var(--ink-soft); }
+  .mg h3 span { margin-left: auto; font: 13px var(--fb); color: var(--ink-soft); white-space: nowrap; }
+  .mg ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px 0; }
+  .mg a { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 7px 2px 6px; border-radius: 14px; text-decoration: none; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+  .mg a:focus-visible { outline-offset: -2px; border-radius: 14px; }
+  .ic { position: relative; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; background: var(--tile); }
+  .ic svg { width: 37px; height: 37px; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .nm { font-size: 13px; line-height: 1.25; text-align: center; word-break: keep-all; letter-spacing: -.3px; }
+  .cnt { position: absolute; right: -6px; top: -6px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: #B5493D; color: #fff; font: 14px/24px var(--fh); text-align: center; }
+  .cnt i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mg a:hover .nm { text-decoration: underline; text-underline-offset: 3px; }
+  @media (prefers-reduced-motion: no-preference) { .ic { transition: transform .12s ease-out; } .mg a:active .ic { transform: scale(.92); } }
+  @media (min-width: 560px) { .mg ul { grid-template-columns: repeat(6, minmax(0, 1fr)); } .ic { width: 66px; height: 66px; } .ic svg { width: 44px; height: 44px; } .nm { font-size: 14.5px; } }
+  @media (min-width: 1000px) {
+    .page { max-width: 1060px; }
+    .field .wrap { max-width: 1060px; padding: 0 26px; }
+    .hero { padding: 30px 28px 14px; }
+    .guide { margin: 4px 26px 0; }
+    .menu { grid-template-columns: 1fr 1fr; gap: 16px; }
+    .map { max-width: 604px; margin-left: auto; margin-right: auto; }
+    .guide ol, .guide table { max-width: 760px; }
+    .mg:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .mg:last-child:nth-child(odd) ul { grid-template-columns: repeat(12, minmax(0, 1fr)); }
   }
 
   /* ── 지도 ───────────────────────────── */
-  .field { background: var(--grass); padding: 10px 0 4px; }
-  .field-h { font: 22px 'Jua', sans-serif; margin: 14px 4px 0; }
-  .field-h small { display: block; font: 14px 'Gowun Dodum', sans-serif; color: #2B5D45; }
+  .field { padding: 4px 0; }
+  .map-svg { filter: saturate(.55); }
+  .field-h { font: 22px var(--fh); margin: 14px 4px 0; }
+  .field-h small { display: block; font: 14px var(--fb); color: var(--ink-soft); }
   .map { position: relative; margin: 6px -6px 0; }
   .map svg { display: block; width: 100%; height: auto; overflow: visible; }
   .spot { cursor: pointer; }
   .spot .tag rect { fill: #fff; stroke: var(--ink); stroke-width: 2; }
-  .spot .tag text { font-family: 'Jua', sans-serif; font-size: 14px; fill: var(--ink); text-anchor: middle; }
+  .spot .tag text { font-family: var(--fh); font-size: 14px; fill: var(--ink); text-anchor: middle; }
   .spot .tag .in { fill: var(--tomato); font-size: 11px; }
   .spot:hover .tag rect, .spot:focus-visible .tag rect { fill: var(--sun); }
   .spot:focus { outline: none; }
@@ -87,7 +111,7 @@
   /* ── 손으로 그린 선: 보이면 한 번 그려진다 ───── */
   .doodle path, .doodle ellipse { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .doodle .d { stroke-dasharray: 1; stroke-dashoffset: 0; }
-  .doodle text { font-family: 'Jua', sans-serif; paint-order: stroke; stroke: #fff; stroke-width: 7px; stroke-linejoin: round; }
+  .doodle text { font-family: var(--fh); paint-order: stroke; stroke: #fff; stroke-width: 7px; stroke-linejoin: round; }
   @media (prefers-reduced-motion: no-preference) {
     .js .doodle .d { stroke-dashoffset: 1; }
     .js .doodle.on .d { animation: ink .9s ease-out forwards; animation-delay: calc(var(--w, 0) * .35s); }
@@ -108,46 +132,41 @@
 
   /* ── 알림판 ───────────────────────────── */
   .board {
-    margin: 26px 0 0; padding: 20px 20px 18px; background: var(--tomato); border-radius: 26px;
-    box-shadow: 0 8px 0 #D7392E;
+    margin: 26px 0 0; padding: 20px 20px 18px; background: #fff; border: 1px solid var(--line2); border-radius: 18px;
   }
-  .board h2, .mail h2 { font-family: 'Jua', sans-serif; font-weight: 400; font-size: 21px; margin: 0 0 10px; }
-  .board h2 { color: #fff; }
+  .board h2, .mail h2 { font-family: var(--fh); font-weight: 400; font-size: 21px; margin: 0 0 10px; }
   .notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
   .notes li {
-    background: var(--paper); padding: 10px 14px; border-radius: 3px;
+    background: var(--tile); padding: 10px 14px; border-radius: 11px;
     display: flex; gap: 12px; align-items: baseline;
   }
-  .notes li:nth-child(odd) { transform: rotate(-.6deg); }
-  .notes li:nth-child(even) { transform: rotate(.5deg); background: #FFF4C9; }
-  .dday { font-family: 'Jua', sans-serif; color: var(--peach); white-space: nowrap; min-width: 3.6em; }
+  .dday { font-family: var(--fh); color: var(--ac); white-space: nowrap; min-width: 3.6em; }
   .notes small { display: block; color: var(--ink-soft); font-size: 13px; }
   .fixed-li .dday { color: var(--grass-deep); }
   .todo-li { padding: 0 !important; }
   .todo-li a { display: flex; gap: 12px; align-items: baseline; padding: 10px 14px; color: inherit; text-decoration: none; flex: 1; border-radius: 3px; }
   .todo-li a:hover span:last-child { text-decoration: underline; }
-  .todo-li a:focus-visible { outline: 3px solid #2F7DE1; outline-offset: 2px; }
-  .todo-li .dday, .todo-hint .dday { color: #2F7DE1; }
+  .todo-li a:focus-visible { outline: 3px solid var(--ac); outline-offset: 2px; }
+  .todo-li .dday { color: #B5493D; }
 
   /* ── 정해진 서류 달력 ───────────────────── */
-  .cal { margin: 30px 0 0; padding: 20px; background: #CFE6FB; border-radius: 26px; box-shadow: 0 8px 0 #9CC7EE; }
-  .cal h2 { font-family: 'Jua', sans-serif; font-weight: 400; font-size: 21px; margin: 0 0 4px; }
-  .cal > p { margin: 0 0 10px; color: #33506B; font-size: 14px; }
+  .cal { margin: 30px 0 0; padding: 20px; background: #fff; border: 1px solid var(--line2); border-radius: 18px; }
+  .cal h2 { font-family: var(--fh); font-weight: 400; font-size: 21px; margin: 0 0 4px; }
+  .cal > p { margin: 0 0 10px; color: var(--ink-soft); font-size: 14px; }
   .cal ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-  .cal li { background: var(--paper); border-radius: 14px; padding: 10px 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .cal li { background: var(--tile); border-radius: 14px; padding: 10px 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .cal li b { font-weight: 700; }
-  .cal li .when { margin-left: auto; font-size: 13.5px; color: #33506B; white-space: nowrap; }
+  .cal li .when { margin-left: auto; font-size: 13.5px; color: var(--ink-soft); white-space: nowrap; }
   .cal li .when.soon { color: #B23B2A; font-weight: 700; }
   .cal li small { display: block; color: var(--ink-soft); font-size: 13px; }
-  .cal button { font: inherit; font-size: 13.5px; border: 2px solid var(--ink); background: #fff; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
-  .cal form { margin-top: 12px; background: var(--paper); border-radius: 14px; padding: 12px 14px; display: grid; gap: 8px; }
+  .cal button { font: inherit; font-size: 13.5px; border: 1.5px solid var(--line2); color: var(--ink); background: #fff; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+  .cal form { margin-top: 12px; background: var(--tile); border-radius: 14px; padding: 12px 14px; display: grid; gap: 8px; }
   .cal form .r { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .cal input, .cal select { font: inherit; font-size: 15px; padding: 6px 8px; border: 1.5px solid #9AA9B8; border-radius: 8px; }
 
   /* ── 우체통 ───────────────────────────── */
   .mail {
-    margin: 30px 0 0; padding: 20px; background: var(--sun); border-radius: 26px;
-    box-shadow: 0 8px 0 #E5B800;
+    margin: 30px 0 0; padding: 20px; background: #fff; border: 1px solid var(--line2); border-radius: 18px;
   }
   .mail .note { margin: 4px 0 0; font-size: 13.5px; }
   #openMail { margin-top: 2px; }
@@ -155,17 +174,15 @@
   .mail label { display: block; font-size: 14px; margin: 12px 0 4px; }
   .mail select, .mail input, .mail textarea {
     width: 100%; font: inherit; font-size: 16px; color: var(--ink); background: #fff;
-    border: 2px solid #D8CBB8; border-radius: 10px; padding: 10px 12px;
+    border: 1.5px solid #B9BDB8; border-radius: 10px; padding: 10px 12px;
   }
   .mail textarea { min-height: 110px; resize: vertical; }
   .mail select:focus, .mail input:focus, .mail textarea:focus { border-color: var(--sky); outline: none; }
   .hp { position: absolute; left: -9999px; }
   .send {
     margin-top: 14px; width: 100%; border: 0; border-radius: 999px; padding: 14px;
-    font: 18px 'Jua', sans-serif; color: #fff; background: var(--tomato); cursor: pointer;
-    box-shadow: 0 4px 0 #C8352B;
+    font: 18px var(--fh); color: #fff; background: var(--ac); cursor: pointer;
   }
-  .send:active { transform: translateY(3px); box-shadow: 0 1px 0 #C8352B; }
   .send[disabled] { opacity: .6; }
   .msg { margin: 10px 0 0; min-height: 1.6em; font-size: 14.5px; }
   .msg.ok { color: #2F7D5B; } .msg.err { color: #B23B2A; }
@@ -188,42 +205,60 @@
   .sheet .pic { display: block; width: 100%; aspect-ratio: 600 / 384; object-fit: cover; border-radius: 14px; margin: 0 0 14px; }
   .sheet .pic[hidden] { display: none; }
   .sheet .kind { margin: 0; font-size: 14px; color: var(--ink-soft); }
-  .sheet h3 { font-family: 'Jua', sans-serif; font-weight: 400; font-size: 26px; margin: 2px 0 8px; }
+  .sheet h3 { font-family: var(--fh); font-weight: 400; font-size: 26px; margin: 2px 0 8px; }
   .sheet .what { margin: 0 0 12px; }
   .sheet ul { margin: 0 0 14px; padding-left: 1.2em; }
   .sheet li { margin: 2px 0; }
-  .where { margin: 0 0 16px; padding: 10px 12px; border-radius: 10px; background: #FFF1DB; font-size: 14px; }
-  .where.out { background: #E3F4EA; }
+  .where { margin: 0 0 16px; padding: 10px 12px; border-radius: 10px; background: var(--tile); font-size: 14px; }
+  .where.out { background: var(--band); }
   .row { display: flex; gap: 10px; }
   .go, .close {
     flex: 1; text-align: center; text-decoration: none; border-radius: 999px; padding: 13px 10px;
-    font: 17px 'Jua', sans-serif; cursor: pointer;
+    font: 17px var(--fh); cursor: pointer;
   }
   /* ── 처음 오셨나요? 안내 ── */
-  .guide { background: #FFF4C9; padding: 14px 18px; border-bottom: 3px solid #F1D77A; }
-  .guide summary { font: 18.5px 'Jua', sans-serif; cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
+  .guide { background: #fff; border: 1px solid var(--line2); border-radius: 14px; padding: 11px 16px; margin: 4px 18px 0; }
+  .guide summary { font: 16px var(--fb); cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
   .guide summary::-webkit-details-marker { display: none; }
-  .guide summary::after { content: '펼치기'; margin-left: auto; font: 13px 'Gowun Dodum', sans-serif; color: #7A6A3A; }
+  .guide summary::after { content: '펼치기'; margin-left: auto; font: 13px var(--fb); color: var(--ink-soft); }
   .guide details[open] summary::after { content: '접기'; }
-  .guide h3 { font: 16.5px 'Jua', sans-serif; margin: 14px 0 6px; }
+  .guide h3 { font: 16.5px var(--fh); margin: 14px 0 6px; }
   .guide ol { margin: 6px 0 0; padding-left: 22px; display: grid; gap: 6px; font-size: 14.5px; line-height: 1.55; }
   .guide table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 4px; }
-  .guide td { padding: 7px 6px; border-top: 1px dashed #E3CF8A; vertical-align: top; line-height: 1.45; }
+  .guide td { padding: 7px 6px; border-top: 1px solid var(--line2); vertical-align: top; line-height: 1.45; }
   .guide td:first-child { width: 52%; }
-  .guide td a { color: #1F59A8; font-weight: 700; }
-  .guide small { color: #7A6A3A; }
-  .guide .boss { margin-top: 12px; background: #fff; border-radius: 14px; padding: 10px 14px; }
-  .go { background: var(--cobalt); color: #fff; border: 0; box-shadow: 0 4px 0 #1F59A8; }
-  .close { background: transparent; border: 2px solid #D8CBB8; color: var(--ink); }
+  .guide td a { color: var(--ac); font-weight: 700; }
+  .guide small { color: var(--ink-soft); }
+  .guide .boss { margin-top: 12px; background: var(--tile); border-radius: 14px; padding: 10px 14px; }
+  .go { background: var(--cobalt); color: #fff; border: 0; }
+  .close { background: transparent; border: 1.5px solid #B9BDB8; color: var(--ink); }
+
+  /* ── 꾸미기 ── */
+  .skin { padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); }
+  .skin h2 { font: 24px var(--fh); margin: 0 0 8px; }
+  .skin fieldset { border: 0; margin: 0 0 14px; padding: 0; } .skin legend { padding: 0 0 6px; color: var(--ink-soft); font-size: 14px; }
+  .sk { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+  .sk label { position: relative; display: grid; gap: 5px; text-align: center; padding: 7px 5px; border: 2px solid var(--line2); border-radius: 14px; cursor: pointer; }
+  .sk label:has(:checked) { border-color: var(--ac); }
+  .sk label:has(:focus-visible) { outline: 3px solid var(--ac); outline-offset: 2px; }
+  .sk input { position: absolute; opacity: 0; } .sk b { font-weight: 400; font-size: 13px; }
+  .sw { display: flex; height: 44px; padding: 8px; gap: 3px; border-radius: 9px; background: var(--bg); }
+  .sw i { flex: 1; border-radius: 4px; background: var(--ac); } .sw i:nth-child(2) { background: var(--i1); } .sw i:nth-child(3) { background: var(--i2); } .sw i:nth-child(4) { background: var(--i3); }
+  .ft { font: 23px/44px var(--fh); white-space: nowrap; }
+  .skin p { margin: 0 0 12px; font-size: 13.5px; color: var(--ink-soft); }
+  .skin button { width: 100%; border: 0; border-radius: 999px; padding: 13px; font: 17px var(--fh); color: #fff; background: var(--ac); cursor: pointer; }
 </style>
+<link rel="stylesheet" href="nori-skin.css">
+<script src="nori-skin.js"></script>
 </head>
 <body>
 <div class="page">
 <section class="hero">
   <header class="hero-txt">
     <p class="today" id="today"></p>
-    <h1>서신 놀이터<svg class="under doodle" viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true"><path class="d" pathLength="1" d="M4 11 C60 3 90 16 150 9 S250 4 296 10" stroke="#FFD21F" stroke-width="7"/></svg></h1>
+    <h1>서신 놀이터<svg class="under doodle" viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true"><path class="d" pathLength="1" d="M4 11 C60 3 90 16 150 9 S250 4 296 10" stroke="var(--i2)" stroke-width="7"/></svg></h1>
   </header>
+  <button type="button" onclick="NoriSkin.open()"><i aria-hidden="true"></i>꾸미기</button>
 </section>
 
 <section class="guide" aria-label="처음 쓰는 방법">
@@ -231,14 +266,15 @@
     <summary>처음 오셨나요? 이렇게 시작해요</summary>
     <h3>시작하기</h3>
     <ol>
-      <li><b>계정 만들기</b>: 원장님께 6자리 처음 코드를 받아요. 아래 지도의 깃대(<a href="/gyeol">내부결재</a>)를 누르고 「처음이에요」에서 이름, 코드, 새 비밀번호를 넣어요. 한 번 정한 비밀번호로 놀이터 도구에 모두 들어가요.</li>
+      <li><b>계정 만들기</b>: 원장님께 6자리 처음 코드를 받아요. 아래 메뉴에서 <a href="/gyeol">내부결재</a>를 누르고 「처음이에요」에서 이름, 코드, 새 비밀번호를 넣어요. 한 번 정한 비밀번호로 놀이터 도구에 모두 들어가요.</li>
       <li><b>알림판 보기</b>: 들어온 뒤 이 화면 아래 알림판 맨 위에 <b>나한테 남은 일</b>이 떠요(서명할 문서, 반려된 기안, 다가오는 서류 마감). 누르면 그 도구로 바로 가요.</li>
-      <li><b>하고 싶은 일 찾기</b>: 아래 표에서 골라요. 지도의 놀이기구를 눌러도 같은 곳으로 가요.</li>
+      <li><b>하고 싶은 일 찾기</b>: 아래 표나 메뉴의 그림을 누르면 바로 열려요. 「놀이터 지도로 보기」를 누르면 예전 지도도 나와요.</li>
     </ol>
     <h3>무엇을 하고 싶나요?</h3>
     <table>
       <tr><td>물품 구입, 행사 같은 일을 결재받고 싶어요</td><td>깃대 <a href="/gyeol">내부결재</a><br><small>다 못 썼으면 「저장하기」로 남겨 둬요</small></td></tr>
       <tr><td>회의록, 안내문에 서명해 달래요</td><td>타이어 <a href="/sign">서명 확인서</a><br><small>휴대폰에서 손가락으로 서명해요</small></td></tr>
+      <tr><td>새로 온 선생님 서류를 챙겨요</td><td>링 사다리 <a href="/staff#newdocs">신입 서류</a><br><small>빠진 서류가 한눈에 보여요</small></td></tr>
       <tr><td>연수, 보수교육을 다녀왔어요</td><td>링 사다리 <a href="/staff">채용·연수대장</a><br><small>교육보고서도 여기서 써요</small></td></tr>
       <tr><td>비품이나 교구가 어디 있는지, 몇 번인지 찾아요</td><td>시소 <a href="/stock">비품·교구 대장</a><br><small>교구 라벨도 여기서 뽑아요</small></td></tr>
       <tr><td>안전교육, 소방훈련, 행사·지역 기록을 써요</td><td>농구대 <a href="/report">활동보고</a><br><small>어디서나 열려요</small></td></tr>
@@ -260,8 +296,9 @@
 </section>
 
 <section class="field"><div class="wrap">
-  <h2 class="field-h">오늘은 어디서 놀까요?<small>놀이기구를 누르면 그 도구가 열려요.</small></h2>
-  <div class="map">
+  <div class="views"><h2 id="viewH">무엇을 할까요?</h2><button type="button" id="viewBtn">놀이터 지도로 보기</button></div>
+  <div class="menu" id="menu"></div>
+  <div class="map" id="map" hidden>
     <svg class="map-svg" viewBox="0 0 400 620" role="group" aria-label="서신 놀이터 지도">
 <g fill="#FFFFFF" opacity=".7"><ellipse cx="60" cy="40" rx="70" ry="30"/><ellipse cx="350" cy="190" rx="60" ry="40"/><ellipse cx="40" cy="330" rx="50" ry="36"/><ellipse cx="370" cy="540" rx="60" ry="34"/></g>
 <path d="M200 600 C200 560 330 570 330 530 C330 500 70 520 70 420 C70 400 330 420 330 300 C330 280 70 300 70 190 C70 170 330 180 330 70" fill="none" stroke="var(--sand)" stroke-width="24" stroke-linecap="round"/>
@@ -509,7 +546,7 @@
 
   <section class="mail" id="mail" aria-labelledby="mail-h">
     <svg class="plane doodle" viewBox="0 0 150 70" aria-hidden="true">
-      <path class="d" pathLength="1" d="M4 62 C30 30 50 70 70 44 C86 22 60 14 70 30 C80 46 104 36 116 26" stroke="#5BA8E5" stroke-width="2.4" stroke-dasharray="1"/>
+      <path class="d" pathLength="1" d="M4 62 C30 30 50 70 70 44 C86 22 60 14 70 30 C80 46 104 36 116 26" stroke="var(--i4)" stroke-width="2.4" stroke-dasharray="1"/>
       <path class="d" style="--w:1" pathLength="1" d="M116 26 L146 8 L128 40 L122 30 Z M122 30 L146 8" stroke="#3D2C2C" stroke-width="2.4"/>
     </svg>
     <h2 id="mail-h">고쳐 주세요 우체통</h2>
@@ -549,9 +586,10 @@
   </div>
 </dialog>
 
+<script src="nori-menu.js"></script>
 <script>
 // ── 놀이기구마다 열리는 도구 ────────────────────────────────
-// 새 도구가 생기면 여기에 하나 더하고, 지도에 놀이기구를 하나 그린다.
+// 새 도구가 생기면 여기에 하나 더하고, 지도에 놀이기구를 하나 그리고, nori-menu.js에 타일을 더한다.
 const SPOTS = {
   staff:  { kind: '링 사다리', title: '채용·연수대장', url: '/staff', what: '선생님 채용 서류 확인과 연수 기록을 한곳에 모아요.',
             list: ['신입교사 서류 17가지 확인표', '교육 관리대장 (원내 연수는 교직원 모두 한 번에)', '필수교육 표와 보수교육 다음 기한'], where: '어디서나 열려요. 놀이터 계정으로 들어가요. 서류 파일은 지금처럼 공유폴더에 둬요.' },
@@ -619,7 +657,7 @@ $('today').textContent = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now
     const li = document.createElement('li');
     const md = n.date.slice(5).replace('-', '월 ').replace(/^0/, '') + '일';
     li.innerHTML = `<span class="dday">${n.d === 0 ? '오늘' : 'D-' + n.d}</span><span></span>`;
-    if (!ul.children.length) li.insertAdjacentHTML('afterbegin', '<svg class="ring doodle" viewBox="0 0 78 46" aria-hidden="true"><path class="d" pathLength="1" d="M40 6 C14 4 4 16 6 26 C8 40 50 44 66 34 C80 24 70 6 44 5 C36 5 30 8 26 11" stroke="#E8856A" stroke-width="2.6"/></svg>');
+    if (!ul.children.length) li.insertAdjacentHTML('afterbegin', '<svg class="ring doodle" viewBox="0 0 78 46" aria-hidden="true"><path class="d" pathLength="1" d="M40 6 C14 4 4 16 6 26 C8 40 50 44 66 34 C80 24 70 6 44 5 C36 5 30 8 26 11" stroke="var(--i3)" stroke-width="2.6"/></svg>');
     li.lastChild.textContent = n.text;
     const s = document.createElement('small'); s.textContent = md + (n.sub ? ', ' + n.sub : ''); li.lastChild.appendChild(s);
     ul.appendChild(li);
@@ -715,15 +753,38 @@ watchDoodles();
   HOME.then((j) => { if (j && j.cal) draw(j.cal); }).catch(() => {});
 })();
 
+// 메뉴 타일과 지도 바꿔 보기 (고른 쪽을 이 기기가 기억한다)
+NoriMenu.draw(null);
+HOME.then((j) => { if (j) NoriMenu.draw(j); });
+function view(map) {
+  $('map').hidden = !map; $('menu').hidden = map;
+  $('viewH').textContent = map ? '오늘은 어디서 놀까요?' : '무엇을 할까요?';
+  $('viewBtn').textContent = map ? '메뉴로 보기' : '놀이터 지도로 보기';
+}
+view(localStorage.getItem('nori.view') === 'map');
+$('viewBtn').onclick = () => { const map = $('map').hidden; localStorage.setItem('nori.view', map ? 'map' : 'menu'); view(map); };
+$('menu').addEventListener('click', (e) => {
+  const a = e.target.closest('a'); if (!a) return;
+  if (a.dataset.sheet) { e.preventDefault(); openSheet(a.dataset.sheet, a); }
+  if (a.dataset.jump) { e.preventDefault(); jump(a.dataset.jump); }
+});
+function jump(id) {
+  if (id === 'mail') openMail();
+  $(id).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  if (id === 'mail') $('text').focus({ preventScroll: true });
+}
+
 // 쪽지 열기
 const sheet = $('sheet');
 let lastSpot = null;
 document.querySelectorAll('.spot').forEach((a) => {
   a.addEventListener('click', (e) => {
-    const k = a.dataset.k;
-    if (k === 'mailbox') { e.preventDefault(); openMail(); $('mail').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); $('text').focus({ preventScroll: true }); return; }
     e.preventDefault();
-    const s = SPOTS[k]; lastSpot = a;
+    if (a.dataset.k === 'mailbox') jump('mail'); else openSheet(a.dataset.k, a);
+  });
+});
+function openSheet(k, from) {
+    const s = SPOTS[k]; lastSpot = from;
     const pic = $('sh-pic');
     pic.hidden = !s.pic;
     if (s.pic) { pic.src = 'images/nori/' + s.pic; pic.alt = s.picAlt || ''; }
@@ -740,8 +801,7 @@ document.querySelectorAll('.spot').forEach((a) => {
     go2.hidden = !s.url2;
     if (s.url2) { go2.href = s.url2; go2.textContent = s.go2Text; }
     sheet.showModal();
-  });
-});
+}
 $('sh-close').addEventListener('click', () => sheet.close());
 sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
 sheet.addEventListener('close', () => lastSpot && lastSpot.focus());

@@ -1,26 +1,26 @@
 /* 서신 놀이터 앱들이 같이 쓰는 모양 (서명 확인서, 활동보고, 채용·연수대장) */
 :root { --ink:#3D2C2C; --soft:#76655F; --line:#E7DCCB; --sun:#FFD21F; --tomato:#FF5A4E; --cobalt:#2F7DE1; --grass:#A6EBC0; --mint:#1FA971; }
 * { box-sizing: border-box; }
-body { margin: 0; color: var(--ink); font: 17px/1.6 'Gowun Dodum', 'Noto Sans KR', sans-serif; background: #DCEEFF; min-height: 100vh; }
+body { margin: 0; color: var(--ink); font: 17px/1.6 var(--fb); background: #DCEEFF; min-height: 100vh; }
 :focus-visible { outline: 3px solid var(--cobalt); outline-offset: 2px; border-radius: 6px; }
 [hidden] { display: none !important; }
 .top { background: var(--sun); }
 .top .in { max-width: 760px; margin: 0 auto; padding: 14px 16px 16px; display: flex; align-items: center; gap: 12px; }
 .top a.back { text-decoration: none; color: var(--ink); font-size: 15px; background: #fff; border-radius: 999px; padding: 4px 12px; }
-.top h1 { font: 32px/1.1 'Jua', sans-serif; margin: 0; flex: 1; }
+.top h1 { font: 32px/1.1 var(--fh); margin: 0; flex: 1; }
 .top .who { font-size: 14px; text-align: right; }
 .top .who button { font: inherit; background: none; border: 0; color: var(--cobalt); cursor: pointer; padding: 0; text-decoration: underline; }
 .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px 70px; }
 .wrap.wide { max-width: 1180px; }
-h2 { font: 22px 'Jua', sans-serif; margin: 0 0 10px; }
-h3 { font: 19px 'Jua', sans-serif; margin: 18px 0 6px; }
+h2 { font: 22px var(--fh); margin: 0 0 10px; }
+h3 { font: 19px var(--fh); margin: 18px 0 6px; }
 .card { background: #fff; border-radius: 20px; padding: 18px; margin-top: 16px; box-shadow: 0 5px 0 rgba(47,125,225,.14); }
 label { display: block; font-size: 15px; margin: 12px 0 4px; }
 input, select, textarea { width: 100%; font: inherit; color: var(--ink); background: #fff; border: 2px solid #D8CBB8; border-radius: 10px; padding: 9px 12px; }
 input[type=checkbox], input[type=radio] { width: auto; }
 input:focus, select:focus, textarea:focus { border-color: var(--cobalt); outline: none; }
 textarea { min-height: 90px; resize: vertical; }
-.btn { border: 0; border-radius: 999px; padding: 11px 20px; font: 18px 'Jua', sans-serif; cursor: pointer; color: #fff; background: var(--cobalt); box-shadow: 0 3px 0 #1F59A8; }
+.btn { border: 0; border-radius: 999px; padding: 11px 20px; font: 18px var(--fh); cursor: pointer; color: #fff; background: var(--cobalt); box-shadow: 0 3px 0 #1F59A8; }
 .btn.red { background: var(--tomato); box-shadow: 0 3px 0 #C8352B; }
 .btn.green { background: var(--mint); box-shadow: 0 3px 0 #13774F; }
 .btn.ghost { background: #fff; color: var(--ink); border: 2px solid #D8CBB8; box-shadow: none; }
@@ -35,14 +35,14 @@ textarea { min-height: 90px; resize: vertical; }
 .hint { font-size: 14px; color: var(--soft); margin: 4px 0 0; }
 .linkish { background: none; border: 0; padding: 0; color: var(--cobalt); font: inherit; font-size: 15px; cursor: pointer; text-decoration: underline; }
 .tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px; }
-.tabs button { flex: none; border: 0; border-radius: 999px; padding: 8px 16px; font: 17px 'Jua', sans-serif; background: #fff; color: var(--soft); cursor: pointer; }
+.tabs button { flex: none; border: 0; border-radius: 999px; padding: 8px 16px; font: 17px var(--fh); background: #fff; color: var(--soft); cursor: pointer; }
 .tabs button[aria-selected="true"] { background: var(--ink); color: #fff; }
 .tabs .n { display: inline-block; min-width: 1.4em; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--tomato); color: #fff; font-size: 13px; text-align: center; }
 .list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
 .list li > button { width: 100%; text-align: left; border: 0; background: #fff; border-radius: 16px; padding: 14px 16px; cursor: pointer; font: inherit; color: inherit; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; box-shadow: 0 4px 0 rgba(47,125,225,.12); }
 .list .t { font-size: 17px; }
 .list .m { font-size: 14px; color: var(--soft); grid-column: 1; }
-.chip { grid-row: 1 / span 2; grid-column: 2; align-self: center; font: 15px 'Jua', sans-serif; padding: 4px 12px; border-radius: 999px; white-space: nowrap; }
+.chip { grid-row: 1 / span 2; grid-column: 2; align-self: center; font: 15px var(--fh); padding: 4px 12px; border-radius: 999px; white-space: nowrap; }
 .chip.wait { background: #FFF1B0; color: #7A5C00; }
 .chip.done { background: #D5F5E3; color: #13774F; }
 .chip.back { background: #FFE0DC; color: #B23B2A; }

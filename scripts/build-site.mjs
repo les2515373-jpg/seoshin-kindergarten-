@@ -59,6 +59,9 @@ const PUBLIC = [
   'nori-kit.css',
   'nori-kit.js',
   'nori-back.js',
+  'nori-menu.js',
+  'nori-skin.js',
+  'nori-skin.css',
 
   // 원내용 도구 모음
   { dir: 'tools' },

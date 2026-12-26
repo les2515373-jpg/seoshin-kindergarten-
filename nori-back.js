@@ -20,9 +20,9 @@
     a.setAttribute('aria-label', '서신 놀이터 첫 화면으로');
     var s = a.style;
     s.position = 'fixed'; s.left = '14px'; s.bottom = 'calc(14px + env(safe-area-inset-bottom, 0px))'; s.zIndex = '2147483000';
-    s.background = '#FFD21F'; s.color = '#2B2118'; s.font = "700 15px/1 'Jua','Gowun Dodum',sans-serif";
+    s.background = '#fff'; s.color = '#26332C'; s.border = '1.5px solid #26332C'; s.font = "700 15px/1 'Jua','Gowun Dodum',sans-serif";
     s.padding = '11px 16px'; s.borderRadius = '999px'; s.textDecoration = 'none';
-    s.boxShadow = '0 3px 0 #D9A900, 0 6px 16px rgba(0,0,0,.18)';
+    s.boxShadow = '0 4px 14px rgba(0,0,0,.12)';
     a.addEventListener('focus', function () { s.outline = '3px solid #2F7DE1'; s.outlineOffset = '2px'; });
     a.addEventListener('blur', function () { s.outline = 'none'; });
     document.body.appendChild(a);

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" class="kit">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="nori-kit.css">
 <style>
   table.t { width: 100%; border-collapse: collapse; font-size: 15px; }
@@ -33,7 +33,22 @@
   .must { display: flex; flex-wrap: wrap; gap: 6px; }
   .must span { font-size: 13px; padding: 2px 8px; border-radius: 999px; background: #FFE0DC; color: #B23B2A; white-space: nowrap; }
   .must span.ok { background: #D5F5E3; color: #13774F; }
+  /* 신입 서류: 서류마다 한 줄, 선생님마다 한 칸 */
+  .nd { border-collapse: separate; border-spacing: 0; font-size: 15px; min-width: 100%; }
+  .nd th, .nd td { border-bottom: 1px solid var(--line); padding: 3px 4px; text-align: center; }
+  .nd th:first-child { position: sticky; left: 0; background: #fff; text-align: left; font-weight: 400; padding: 8px 8px 8px 0; min-width: 8.6em; max-width: 12.5em; z-index: 1; line-height: 1.35; }
+  .nd thead th { vertical-align: bottom; font-weight: 400; min-width: 84px; padding-bottom: 8px; }
+  .nd thead button { border: 0; background: none; font: 18px var(--fh); color: var(--ink); cursor: pointer; padding: 4px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line2); }
+  .nd small { display: block; white-space: nowrap; color: var(--soft); font-size: 13px; }
+  .nd td button { width: 100%; min-height: 42px; border: 1.5px dashed #B9BDB8; background: #fff; color: var(--soft); border-radius: 10px; font: 14px var(--fb); cursor: pointer; }
+  .nd td button.got { border: 0; background: var(--i1); color: var(--ink); }
+  .nd td button:disabled { opacity: .5; }
+  .nd .sec th { background: var(--tile); padding: 6px 8px; color: var(--soft); font-size: 13.5px; }
+  .need { margin: 6px 0 0; padding-left: 1.3em; }
+  @media print { #tNewdocs .card { display: block !important; border: 0; } .nd td button { border: 0; min-height: 0; } .nd th, .nd td { border: 1px solid #999; } }
 </style>
+<link rel="stylesheet" href="nori-skin.css">
+<script src="nori-skin.js"></script>
 </head>
 <body>
 <div class="wrap" id="wrap">
@@ -62,6 +77,18 @@
         <p class="hint" style="margin-top:0">보수교육 다음 기한은 마지막 보수교육에서 3년으로 셈한 참고 날짜예요. 정확한 대상과 기한은 시 지침으로 한 번 더 봐 주세요.</p>
         <table class="t" id="peopleT"></table>
         <button class="btn small" type="button" id="addPerson" style="margin-top:12px">선생님 더하기</button>
+      </div>
+    </div>
+
+    <!-- 신입 선생님 서류 모으기 (2026-12-26 원장님 요청) -->
+    <div id="tNewdocs" hidden>
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0">신입 선생님 서류</h2>
+          <label style="margin:0" class="row noprint"><input type="checkbox" id="ndAll"> 모든 선생님 보기</label></div>
+        <p class="hint">입사한 지 1년이 안 된 선생님이 나와요. 서류를 받으면 칸을 눌러 주세요. 오늘 날짜로 적혀요. 서류 파일은 지금처럼 공유폴더 그 사람 폴더에 둬요.</p>
+        <div class="scroll" id="ndT" style="margin-top:10px"></div>
+        <div class="row noprint" style="margin-top:14px"><button class="btn" type="button" id="ndAdd">신입 선생님 더하기</button><button class="btn ghost" type="button" id="ndPrint">인쇄</button></div>
+        <p class="msg" id="ndMsg" role="status"></p>
       </div>
     </div>
 
@@ -129,7 +156,7 @@ const DOCS = ['이력서 및 자기소개서', '가족관계증명서', '주민�
   '보육교사 자격증', '경력증명서', '채용신체검사서', '잠복결핵감염 검진 확인서', '건강진단결과서(보건증)', '어린이통학버스 동승자용', '심폐소생술', '특별직무교육 수료증', '통장 사본'];
 const KINDS = ['보수교육(직무)', '보수교육(승급)', '장기미종사자 교육', '필수 의무교육', '안전공제회 교육', '동승자 교육', '심폐소생술', '원내 연수', '외부 연수', '기타'];
 const MUST = [['필수 의무교육', '의무'], ['안전공제회 교육', '공제회'], ['동승자 교육', '동승자'], ['심폐소생술', '심폐소생']];
-let book = { people: {} }, edu = [], tab = null, cur = null, curP = null, staff = [];
+let book = { people: {} }, edu = [], tab = location.hash.slice(1) || null, cur = null, curP = null, staff = [];
 
 for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => { Nori.view('main'); render(); };
 $('uKind').innerHTML = KINDS.map((k) => `<option>${k}</option>`).join('');
@@ -150,16 +177,17 @@ function mustOf(name, y) {
 
 function render() {
   const boss = Nori.boss();
-  const t = boss ? [['ledger', '교육 관리대장'], ['people', '선생님별']] : [['mine', '내 기록'], ['ledger', '내 교육 대장']];
-  if (!t.some((x) => x[0] === tab)) tab = t[0][0];
+  const t = boss ? [['ledger', '교육 관리대장'], ['people', '선생님별'], ['newdocs', '신입 서류']] : [['mine', '내 기록'], ['ledger', '내 교육 대장']];
+  if (!t.some((x) => x[0] === tab)) tab = t[0][0];   // 신입 서류(#newdocs)로 온 선생님은 내 기록에서 자기 서류를 본다
   $('tabs').innerHTML = t.map(([k, l]) => `<button role="tab" aria-selected="${k === tab}" data-k="${k}">${l}</button>`).join('');
   for (const b of $('tabs').querySelectorAll('button')) b.onclick = () => { tab = b.dataset.k; render(); };
-  $('tLedger').hidden = tab !== 'ledger'; $('tPeople').hidden = tab !== 'people'; $('tMine').hidden = tab !== 'mine';
+  $('tLedger').hidden = tab !== 'ledger'; $('tPeople').hidden = tab !== 'people'; $('tMine').hidden = tab !== 'mine'; $('tNewdocs').hidden = tab !== 'newdocs'; $('newEdu').hidden = tab === 'newdocs';
   const ys = [...new Set([String(new Date().getFullYear()), ...edu.map((e) => yearOf(e.date))])].filter(Boolean).sort().reverse();
   const keep = $('year').value; $('year').innerHTML = ys.map((y) => `<option>${y}</option>`).join(''); if (ys.includes(keep)) $('year').value = keep;
   if (tab === 'ledger') renderLedger();
   if (tab === 'people') renderPeople();
   if (tab === 'mine') renderMine();
+  if (tab === 'newdocs') renderNewdocs();
 }
 function ledgerRows() { const y = $('year').value, k = $('kindF').value; return edu.filter((e) => yearOf(e.date) === y && (!k || e.kind === k)).sort((a, b) => (a.date > b.date ? 1 : -1)); }
 function renderLedger() {
@@ -190,12 +218,55 @@ function renderPeople() {
       || '<tr><td colspan="5" style="color:#888">「선생님 더하기」로 시작해요.</td></tr>');
   for (const tr of $('peopleT').querySelectorAll('tr[data-n]')) tr.onclick = () => openPerson(tr.dataset.n);
 }
+// ── 신입 서류 모으기 ──
+const HERE = (d) => d.endsWith('*');   // 원에서 작성하는 서류
+const dn = (d) => d.replace('*', '');
+const missing = (p) => DOCS.filter((d) => !((p && p.docs) || {})[d]);
+function newbies() {
+  const since = addYears(Nori.today(), -1);
+  return Object.keys(book.people).filter((n) => $('ndAll').checked || !book.people[n].joined || book.people[n].joined >= since)
+    .sort((a, b) => ((book.people[a].joined || '9') < (book.people[b].joined || '9') ? 1 : -1));
+}
+function renderNewdocs() {
+  const names = newbies();
+  if (!names.length) { $('ndT').innerHTML = '<p class="empty">1년 안에 입사한 선생님이 아직 없어요. 「신입 선생님 더하기」에서 이름과 입사일을 넣어 주세요.</p>'; return; }
+  const row = (d) => `<tr><th scope="row">${esc(dn(d))}</th>` + names.map((n) => { const v = (book.people[n].docs || {})[d];
+    return `<td><button type="button" data-n="${esc(n)}" data-d="${DOCS.indexOf(d)}" class="${v ? 'got' : ''}" aria-pressed="${!!v}" aria-label="${esc(n)} ${esc(dn(d))} ${v ? '받음' : '아직'}">${v ? '✓ ' + (/^\d{4}-/.test(v) ? Number(v.slice(5, 7)) + '.' + Number(v.slice(8)) : '받음') : '아직'}</button></td>`; }).join('') + '</tr>';
+  const sec = (t) => `<tr class="sec"><th>${t}</th><th colspan="${names.length}"></th></tr>`;
+  $('ndT').innerHTML = `<table class="nd"><thead><tr><th>서류 ${DOCS.length}가지</th>` + names.map((n) => { const p = book.people[n], left = missing(p).length;
+      return `<th scope="col"><button type="button" data-open="${esc(n)}">${esc(n)}</button><small>${p.joined ? Nori.md(p.joined) + ' 입사' : '입사일 없음'}</small><small>${left ? left + '개 남음' : '다 받음'}</small></th>`; }).join('') + '</tr></thead><tbody>'
+    + sec('선생님이 내는 서류') + DOCS.filter((d) => !HERE(d)).map(row).join('') + sec('원에서 쓰는 서류') + DOCS.filter(HERE).map(row).join('')
+    + `<tr class="noprint"><th>빠진 서류 안내 글</th>${names.map((n) => `<td><button type="button" data-copy="${esc(n)}">복사</button></td>`).join('')}</tr></tbody></table>`;
+}
+$('ndAll').onchange = renderNewdocs;
+$('ndPrint').onclick = () => window.print();
+$('ndAdd').onclick = () => { openPerson(null); $('pJoined').value = Nori.today(); };
+$('ndT').onclick = async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.open) return openPerson(b.dataset.open);
+  if (b.dataset.copy) {
+    const n = b.dataset.copy, need = missing(book.people[n]).filter((d) => !HERE(d));
+    if (!need.length) return say($('ndMsg'), n + ' 선생님은 낼 서류를 다 냈어요.', 'ok');
+    try { await navigator.clipboard.writeText(`${n} 선생님, 안녕하세요. 서신어린이집입니다.\n입사 서류 가운데 아직 받지 못한 것을 알려 드려요.\n\n${need.map((d, i) => (i + 1) + '. ' + d).join('\n')}\n\n준비되는 대로 원으로 가져와 주세요. 개인정보가 있는 서류라 카톡 사진 말고 종이로 부탁드려요.`);
+      say($('ndMsg'), n + ' 선생님께 보낼 글을 복사했어요. 카톡이나 문자에 붙여 넣으세요.', 'ok'); }
+    catch (x) { say($('ndMsg'), '복사하지 못했어요. 다시 눌러 주세요.', 'err'); }
+    return;
+  }
+  const n = b.dataset.n, d = DOCS[b.dataset.d], docs = { ...(book.people[n].docs || {}) };
+  if (docs[d]) { if (!confirm(`${n} 선생님의 「${dn(d)}」 받음 표시를 지울까요?`)) return; delete docs[d]; } else docs[d] = Nori.today();
+  for (const x of $('ndT').querySelectorAll('button')) x.disabled = true;   // 한 번에 하나씩 저장
+  try { book = (await api('t.person', { name: n, person: { ...book.people[n], docs } })).book; say($('ndMsg'), `${n} 선생님 「${dn(d)}」 ${docs[d] ? '받음으로 적었어요.' : '표시를 지웠어요.'}`, 'ok'); }
+  catch (err) { say($('ndMsg'), err.message, 'err'); }
+  renderNewdocs();
+  const again = $('ndT').querySelector(`[data-n="${CSS.escape(n)}"][data-d="${b.dataset.d}"]`); if (again) again.focus({ preventScroll: true });
+};
+
 function renderMine() {
   const n = Nori.me.name, p = book.people[n], b = bosuOf(n), y = String(new Date().getFullYear());
   $('mineInfo').innerHTML = `<h2>${esc(n)} 선생님</h2>
     <p style="margin:4px 0">보수교육: <span class="${b.cls}">${esc(b.text)}</span></p>
     <p style="margin:4px 0">${y} 필수교육</p><div class="must">${mustOf(n, y)}</div>
-    ${p ? `<p class="hint">채용 서류 ${DOCS.filter((d) => (p.docs || {})[d]).length}/${DOCS.length} 확인됨</p>` : ''}`;
+    ${p && p.joined >= addYears(Nori.today(), -1) ? `<h3>입사 서류</h3>` + (missing(p).filter((d) => !HERE(d)).length ? `<p style="margin:0">아직 내지 않은 서류예요. 종이로 원에 가져와 주세요.</p><ul class="need">${missing(p).filter((d) => !HERE(d)).map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : '<p style="margin:0">낼 서류를 다 냈어요.</p>') : ''}`;
   const mine = edu.filter((e) => e.who === n);
   $('mineT').innerHTML = `<tr><th>날짜</th><th>교육명</th><th>종류</th></tr>` + (mine.map((e) => `<tr class="click" data-id="${e.id}"><td>${Nori.ymd(e.date)}</td><td>${esc(e.title)}</td><td>${esc(e.kind)}</td></tr>`).join('')
     || '<tr><td colspan="3" style="color:#888">교육을 받으면 「연수 기록 더하기」로 적어 주세요.</td></tr>');
