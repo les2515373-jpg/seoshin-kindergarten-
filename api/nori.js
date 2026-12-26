@@ -7,7 +7,7 @@
 const { createHash, createHmac, timingSafeEqual, randomBytes, scryptSync, randomInt } = require('node:crypto');
 const stock = require('./_stock.js');
 const toy = require('./_toy.js');
-const { readJson, writeJson, delJson, listNames, readAll, resetBundles, readBin, writeBin } = require('./_store.js');
+const { readJson, writeJson, updateJson, delJson, listNames, readAll, resetBundles, readBin, writeBin } = require('./_store.js');
 
 const ADMIN_HASH = process.env.EVAL_ADMIN_HASH || '';
 const USERS = 'nori/users.json';
@@ -683,6 +683,32 @@ module.exports = async (req, res) => {
       if (g.title.length < 2) return res.status(400).json({ error: '제목이 없어요.' });
       await writeJson(SIGN + g.id + '.json', g);
       return res.status(200).json({ ok: true, id: g.id, targets: g.targets.length });
+    } catch (e) { return res.status(500).json({ error: 'server' }); }
+  }
+  // 원 컴퓨터(관리자 열쇠): 공유폴더에 이미 있는 입사 서류를 '받음'으로 적는다. 파일은 받지 않고 날짜만, 빈칸만 채운다 (놀이터\staff_docs.py, 2026-12-26 원장님 요청)
+  if (req.method === 'POST' && b && b.action === 't.docs') {
+    res.setHeader('cache-control', 'no-store');
+    if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
+    try {
+      const names = new Set((await users()).list.map((x) => x.name));
+      const want = Object.entries(b.people || {}).slice(0, 40);
+      const out = await updateJson(BOOK, (old) => {
+        const book = old || { people: {} }, added = {}, skipped = [];
+        for (const [name, docs] of want) {
+          if (!RE_NAME.test(name) || !names.has(name)) { skipped.push(name); continue; }
+          const p = book.people[name] || { role: '', joined: '', career: '', left: '', docs: {}, must: {}, memo: '' };
+          p.docs = p.docs || {};
+          added[name] = 0;
+          for (const [k, v] of Object.entries(docs || {}).slice(0, 40)) {
+            const kk = str(k, 30);
+            if (kk && !p.docs[kk] && /^\d{4}-\d{2}-\d{2}$/.test(v)) { p.docs[kk] = v; added[name]++; }
+          }
+          if (added[name]) book.people[name] = p;
+        }
+        const n = Object.values(added).reduce((x, y) => x + y, 0);
+        return { data: n && !b.dry ? book : null, out: { added, skipped, dry: !!b.dry } };
+      });
+      return res.status(200).json(out);
     } catch (e) { return res.status(500).json({ error: 'server' }); }
   }
   // 원 컴퓨터(관리자 열쇠): 교직원 명단으로 놀이터 계정 한꺼번에 만들기. 없는 이름만 '교사'로 더하고 처음 코드를 돌려준다 (2026-12-11 원장님 요청)
