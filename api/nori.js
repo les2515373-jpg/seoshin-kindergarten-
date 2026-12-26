@@ -742,6 +742,14 @@ module.exports = async (req, res) => {
       return res.status(200).json(out);
     } catch (e) { return res.status(500).json({ error: 'server' }); }
   }
+  if (req.method === 'POST' && b && b.action === 'p.add') {   // 원 컴퓨터(관리자 열쇠): 한 달 일정 한 번에 넣기
+    res.setHeader('cache-control', 'no-store');
+    if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
+    try {
+      const head = (await users()).list.find((x) => x.role === '원장'); await calendar();
+      const [code, out] = await plan.addMany(b.list, head ? head.name : '원장님', b.dry); return res.status(code).json(out);
+    } catch (e) { return res.status(500).json({ error: 'server' }); }
+  }
   // 원 컴퓨터(관리자 열쇠): 공유폴더 교육 관리대장의 지난 연수 기록 넣기 (놀이터\edu_import.py, 2026-12-26 원장님 요청). 계정 있는 사람만, 이미 있는 것은 건너뜀
   if (req.method === 'POST' && b && b.action === 't.eduadd') {
     res.setHeader('cache-control', 'no-store');

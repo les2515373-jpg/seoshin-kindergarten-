@@ -79,4 +79,19 @@ async function run(me, b) {
   if (out.error) return [out.code, { error: out.error }];
   return [200, { ok: true, plan: await view(me, { all: !!b.all, plan: out.plan }) }];
 }
-module.exports = { run, view };
+// 원 컴퓨터(관리자 열쇠): 원장님이 사진이나 회의자료로 주신 한 달 일정을 한 번에 넣기 (놀이터\plan_add.py)
+// 하나라도 틀리면 아무것도 안 넣고, 날짜와 이름이 같은 것은 건너뛴다. dry 면 세어 보기만
+async function addMany(list, by, dry) {
+  const got = (Array.isArray(list) ? list.slice(0, 60) : []).map(clean), bad = got.find((g) => g.error);
+  if (!got.length || bad) return [400, { error: bad ? bad.error : '넣을 일정이 없어요.' }];
+  const at = new Date().toISOString();
+  return [200, await updateJson(PLAN, (file) => {
+    const d = file.plan = file.plan || { items: [] }, tag = (x) => x.date + '|' + x.title.replace(/\s/g, ''), have = new Set(d.items.map(tag));
+    const fresh = got.map((g) => g.item).filter((x) => !have.has(tag(x)) && have.add(tag(x)));
+    const out = { ok: true, added: fresh.map((x) => `${x.date} ${x.title}`), same: got.length - fresh.length, dry: !!dry };
+    if (dry || !fresh.length) return { out };
+    d.items.push(...fresh.map((x) => ({ id: 'p' + randomBytes(6).toString('hex'), ...x, by, at })));
+    return { data: file, out };
+  })];
+}
+module.exports = { run, view, addMany };
