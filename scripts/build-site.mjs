@@ -60,6 +60,8 @@ const PUBLIC = [
   'nori-kit.js',
   'nori-back.js',
   'nori-menu.js',
+  'nori-plan.js',
+  'nori-plan.css',
   'nori-skin.js',
   'nori-skin.css',
 
