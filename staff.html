@@ -164,7 +164,7 @@ $('kindF').innerHTML += KINDS.map((k) => `<option>${k}</option>`).join('');
 
 async function load() { const j = await api('t.list'); book = j.book; edu = j.edu; render(); }
 const yearOf = (s) => (s || '').slice(0, 4);
-const addYears = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setFullYear(d.getFullYear() + n); return d.toISOString().slice(0, 10); };
+const addYears = (s, n) => (Number(s.slice(0, 4)) + n) + s.slice(4).replace('-02-29', '-02-28');   // 글자로 셈한다(시간대 때문에 하루 앞당겨지지 않게)
 function bosuOf(name) {
   const last = edu.filter((e) => e.who === name && e.kind.startsWith('보수교육')).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
   if (!last) return { text: '기록 없음', cls: 'mid' };
@@ -172,7 +172,13 @@ function bosuOf(name) {
   return { text: `${Nori.ymd(last.date)} ${last.kind.replace('보수교육', '')} → ${Nori.ymd(due)}`, cls: left < 0 ? 'warn' : left < 180 ? 'mid' : 'ok' };
 }
 function mustOf(name, y) {
-  return MUST.map(([k, l]) => { const has = edu.some((e) => e.who === name && e.kind === k && yearOf(e.date) === y); return `<span class="${has ? 'ok' : ''}">${l} ${has ? '✓' : '—'}</span>`; }).join('');
+  return MUST.map(([k, l]) => {
+    const mine = edu.filter((e) => e.who === name && e.kind === k).map((e) => e.date).sort();
+    // 통학버스 교육은 받은 날부터 2년, 나머지는 해마다 (2026-12-26 원장님)
+    const till = k === '동승자 교육' && mine.length ? addYears(mine[mine.length - 1], 2) : '';
+    const has = k === '동승자 교육' ? till >= Nori.today() && !!till : mine.some((d) => yearOf(d) === y);
+    return `<span class="${has ? 'ok' : ''}">${l} ${has ? '✓' : '—'}${has && till ? ` <small>~${till.slice(2, 4)}.${Number(till.slice(5, 7))}</small>` : ''}</span>`;
+  }).join('');
 }
 
 function render() {

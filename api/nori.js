@@ -268,7 +268,8 @@ module.exports = async (req, res) => {
         if (left !== null && left <= 180) add('연수', left < 0 ? '보수교육 기한이 지났어요' : `보수교육 기한 ${left}일 남음`, '채용·연수대장에서 확인', '/staff', 1);
         const y = today.slice(0, 4);
         if (Number(today.slice(5, 7)) >= 10) {
-          const miss = ['필수 의무교육', '안전공제회 교육', '동승자 교육', '심폐소생술'].filter((k) => !edu.some((e) => e.who === me.name && e.kind === k && String(e.date).startsWith(y)));
+          const miss = ['필수 의무교육', '안전공제회 교육', '동승자 교육', '심폐소생술'].filter((k) => !edu.some((e) => e.who === me.name && e.kind === k && (k === '동승자 교육'
+            ? (Number(String(e.date).slice(0, 4)) + 2) + String(e.date).slice(4) >= today : String(e.date).startsWith(y))));   // 통학버스 교육은 받은 날부터 2년 (2026-12-26 원장님)
           add('연수', `올해 필수교육 ${miss.length}가지 기록 없음`, miss.join(', '), '/staff', miss.length);
         }
         if (boss) {
