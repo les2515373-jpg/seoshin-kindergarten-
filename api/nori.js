@@ -7,6 +7,7 @@
 const { createHash, createHmac, timingSafeEqual, randomBytes, scryptSync, randomInt } = require('node:crypto');
 const stock = require('./_stock.js');
 const toy = require('./_toy.js');
+const plan = require('./_plan.js');
 const { readJson, writeJson, updateJson, delJson, listNames, readAll, resetBundles, readBin, writeBin } = require('./_store.js');
 
 const ADMIN_HASH = process.env.EVAL_ADMIN_HASH || '';
@@ -71,6 +72,9 @@ async function calendar() {
   await writeJson(CAL, first);
   return first;
 }
+
+// 같은 파일의 plan(월별 일정표)은 그대로 두고 서류 목록만 바꾼다
+const putCal = (c) => updateJson(CAL, (d) => ({ data: { ...d, items: c.items } }));
 
 // 저장소는 _store.js. 종류별 묶음만 읽으므로 listNames 를 여기서 새로 부르지 말 것(무료 한도).
 const FILES = 'nori/files/';   // 원 컴퓨터가 만든 hwpx를 올려 두고 웹에서 받기
@@ -278,14 +282,16 @@ module.exports = async (req, res) => {
           add('연수', `보수교육 기한이 90일 안인 선생님 ${soon}명`, '채용·연수대장에서 확인', '/staff', soon);
         }
       }));
-      jobs.push(readAll(REPORT).then((all) => {   // 결재된 행사 기안에서 미리 넣은 행사 관리대장
+      let sched = null; const calP = calendar();
+      jobs.push(readAll(REPORT).then(async (all) => {   // 결재된 행사 기안에서 미리 넣은 행사 관리대장
         const mine = all.filter((r) => r.writer === me.name && r.data && r.data.기안 && !r.ask && !r.stored);
         for (const r of mine) add('활동', `행사 관리대장 채우기: ${r.data.활동내용 || r.data.기안제목}`, '결재된 기안에서 가져왔어요. 참석 원아와 활동평가를 채워 주세요', '/report?id=' + r.id, 1);
+        sched = await plan.view(me, { reports: all, plan: (await calP).plan || { items: [] } }).catch(() => null);   // 월별 일정표
       }));
       jobs.push(stock.todo(me, add).catch(() => {}));   // 비품 폐기
       let cal = null, fixed = [];
       jobs.push(fixedMails().then((f) => { fixed = f; }).catch(() => {}));
-      jobs.push(calendar().then((c) => {
+      jobs.push(calP.then((c) => {
         cal = calView(c, boss);
         const today2 = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
         for (const it of c.items) {
@@ -297,10 +303,11 @@ module.exports = async (req, res) => {
         }
       }));
       await Promise.all(jobs);
-      return ok({ items, me: publicUser(me), cal, fixed });   // 첫 화면은 이것 하나만 부른다
+      return ok({ items, me: publicUser(me), cal, fixed, plan: sched });   // 첫 화면은 이것 하나만 부른다
     }
     if (a.startsWith('st.')) { const [code, out] = await stock.run(me, b); return res.status(code).json(out); }   // 비품 대장
     if (a.startsWith('ty.')) { const [code, out] = await toy.run(me, b); return res.status(code).json(out); }   // 교구 대장
+    if (a.startsWith('p.')) { if (a === 'p.save') await calendar(); const [code, out] = await plan.run(me, b); return res.status(code).json(out); }   // 월별 일정표
     if (a.startsWith('cal.')) {
       const boss = me.role === '원장' || !!me.mgr;
       const c = await calendar();
@@ -311,7 +318,7 @@ module.exports = async (req, res) => {
         if (!it || !/^\d{4}-\d{2}-\d{2}$/.test(due)) return no(400, '항목을 찾지 못했어요.');
         if (it.who === '원장' && !boss) return no(403, '원장님 항목이에요.');
         it.done = [...new Set([...(it.done || []), due])].slice(-24);
-        await writeJson(CAL, c); return view();
+        await putCal(c); return view();
       }
       if (!boss) return no(403, '원장님과 관리자만 고칠 수 있어요.');
       if (a === 'cal.save') {
@@ -320,9 +327,9 @@ module.exports = async (req, res) => {
         const it = id && c.items.find((x) => x.id === id);
         if (it) Object.assign(it, d);
         else { if (c.items.length >= 40) return no(400, '항목이 너무 많아요.'); c.items.push({ id: newId().slice(-6), ...d, since: new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), done: [] }); }
-        await writeJson(CAL, c); return view();
+        await putCal(c); return view();
       }
-      if (a === 'cal.del') { c.items = c.items.filter((x) => x.id !== str(b.id, 20)); await writeJson(CAL, c); return view(); }
+      if (a === 'cal.del') { c.items = c.items.filter((x) => x.id !== str(b.id, 20)); await putCal(c); return view(); }
       return no(400, 'unknown');
     }
     if (a.startsWith('lm.')) {               // 통신문 만들기 디자인 목록
@@ -812,7 +819,7 @@ module.exports = async (req, res) => {
         const day = /^\d{4}-\d{2}-\d{2}$/.test(g.day || '') ? g.day : new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
         const now = new Date().toISOString();
         const r = { id: newId(), kind: '행사', key: `${day}-${randomBytes(2).toString('hex')}`, writer: str(g.writer, 10), created: now, updated: now,
-          data: { 활동내용: str(g.name, 80), 날짜: day, 끝날: '', 참석원아: '', 소요예산: str(g.budget, 120), 활동평가: '', 기안: gid, 기안제목: str(g.title, 80) } };
+          data: { 활동내용: str(g.name, 80), 날짜: day, 끝날: '', 참석원아: '', 소요예산: str(g.budget, 120), 활동평가: '', 기안: gid, 기안제목: str(g.title, 80), ...(g.day ? {} : { 날짜모름: true }) } };
         await writeJson(REPORT + r.id + '.json', r);
         return res.status(200).json({ ok: true, id: r.id });
       }

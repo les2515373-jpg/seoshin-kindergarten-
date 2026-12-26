@@ -1,0 +1,52 @@
+/* 월별 일정표. 색은 nori-skin.css 변수만 쓴다 */
+.plan { margin: 14px 18px 4px; padding: 16px; background: #fff; border: 1px solid var(--line2); border-radius: 18px; }
+.plan[hidden] { display: none; }
+@media (min-width: 1000px) { .plan { margin: 14px 26px 6px; padding: 20px; } }
+.plan button { font: 14.5px var(--fb); color: var(--ink); background: #fff; border: 1.5px solid var(--line2); border-radius: 999px; padding: 6px 13px; min-height: 40px; cursor: pointer; }
+.plan button:hover { border-color: var(--ink); }
+.pl-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.pl-top h2 { font: 22px var(--fh); margin: 0 auto 0 2px; word-break: keep-all; }
+.pl-nav { display: flex; gap: 4px; }
+.plan .main { background: var(--ac); border-color: var(--ac); color: #fff; }
+.pl-grid { display: grid; grid-template-columns: repeat(var(--c), minmax(0, 1fr)); gap: 1px; background: var(--line2); border: 1px solid var(--line2); border-radius: 12px; overflow: hidden; }
+.pl-grid > * { background: #fff; }
+.pl-grid .wd { background: var(--band); text-align: center; font: 14.5px/32px var(--fh); }
+.pl-grid > div { min-height: 84px; padding: 3px 5px 9px; }
+.pl-grid > .off { background: var(--bg); }
+.plan .dn { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 30px; padding: 0 2px; border: 0; border-radius: 6px; background: none; text-align: left; font-size: 13px; color: var(--ink-soft); }
+.plan .dn b { font: 15px/24px var(--fh); min-width: 24px; text-align: center; color: var(--ink); border-radius: 12px; }
+.plan .now .dn b { background: var(--ac); color: #fff; }
+.plan .hol .dn b, .hn { color: #B5493D; } .plan .hol.now .dn b { color: #fff; }
+.hn { font-size: 12.5px; }
+.plus { margin-left: auto; opacity: 0; font-size: 17px; }
+.dn:hover .plus, .dn:focus-visible .plus { opacity: 1; }
+.plan .ev { display: block; position: relative; width: 100%; min-height: 0; margin-top: 5px; padding: 1px 2px 1px 10px; border: 0; border-radius: 4px; background: none; color: var(--k); text-align: left; font: 700 13.5px/1.35 var(--fb); word-break: keep-all; overflow-wrap: anywhere; }
+.plan .ev::before { content: ''; position: absolute; left: 2px; top: 3px; bottom: 3px; width: 3px; border-radius: 2px; background: var(--k); }
+.ev i { display: block; font: 12px/1.35 var(--fb); color: var(--ink-soft); }
+.plan button.ev:hover { background: var(--tile); }
+.k1 { --k: var(--k1); } .k2 { --k: var(--k2); } .k3 { --k: var(--k3); } .k4 { --k: var(--k4); }
+.pl-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.lg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-right: auto; } .plan .lg .ev { width: auto; margin: 0; font-size: 12.5px; }
+.pl-msg { font-size: 14px; color: var(--ac); } .pl-msg:empty { display: none; }
+.pl-list { list-style: none; margin: 0; padding: 0; }
+.pl-list li { display: flex; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line2); }
+.pl-list li > div { flex: 1; min-width: 0; align-self: center; }
+.plan .pl-list .dn { width: 58px; flex: none; min-height: 44px; font-size: 14px; }
+.plan .pl-list .ev { font-size: 15.5px; padding: 4px 6px 4px 12px; min-height: 40px; }
+.none { font-size: 14px; color: var(--ink-soft); }
+@media (max-width: 619px) { .pl-top h2 { flex: 1 1 50%; } .pl-top .main { order: 1; } .pl-nav { order: 2; margin-right: auto; } .pl-top [data-view] { order: 3; } }
+.pl-dlg .err { color: #B23B2A; margin: 0 0 8px; font-size: 14.5px; } .pl-dlg .err:empty { display: none; }
+.pl-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.pl-acts button { font: 15px var(--fb); color: var(--ink); background: #fff; border: 1.5px solid var(--line2); border-radius: 999px; padding: 9px 15px; cursor: pointer; }
+.pl-form { display: grid; gap: 12px; }
+.pl-form > *, .pl-form p { margin: 0; }
+.pl-form label:not(.pick), .pl-form legend { font-size: 14px; color: var(--ink-soft); padding: 0; }
+.pl-form label[hidden] { display: none; }
+.pl-form input:not([type=checkbox]):not([type=radio]), .pl-form select { display: block; width: 100%; min-width: 0; margin-top: 4px; font: 16px var(--fb); color: var(--ink); background: #fff; border: 1.5px solid #B9BDB8; border-radius: 10px; padding: 10px 11px; }
+.pl-form .note { font-size: 13.5px; color: var(--ink-soft); margin-top: -6px; }
+.pl-form .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.pl-form fieldset { border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; } .pl-form legend { margin-bottom: 5px; }
+.pick { position: relative; } .pick input { position: absolute; opacity: 0; inset: 0; }
+.pick span { display: block; padding: 7px 13px; border: 1.5px solid var(--line2); border-radius: 999px; font-size: 15px; cursor: pointer; }
+.pick input:checked + span { background: var(--ac); border-color: var(--ac); color: #fff; }
+.pick input:focus-visible + span { outline: 3px solid var(--ac); outline-offset: 2px; }

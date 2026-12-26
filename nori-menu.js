@@ -58,7 +58,8 @@
       { t: '기안 쓰기', i: 'write', to: '/gyeol#new' },
       { t: '내부결재', i: 'flag', to: '/gyeol', badge: '/gyeol' },
       { t: '서명 확인서', i: 'sign', to: '/sign', badge: '/sign' },
-      { t: '서류 달력', i: 'cal', jump: 'cal' },
+      { t: '월별 일정표', i: 'cal', jump: 'plan' },
+      { t: '서류 달력', i: 'folder', jump: 'cal' },
     ] },
     { name: '안전·행사·식단', items: [
       { t: '안전교육', i: 'shield', to: '/report?kind=안전' },
@@ -106,7 +107,7 @@
     const sees = (x) => !x.who || (x.who === '원장' ? boss : mgr);
     const count = (url) => ((home && home.items) || []).filter((it) => String(it.url || '').split(/[?#]/)[0] === url).length;
     root.innerHTML = MENU.map((g, n) => {
-      const items = g.items.filter((x) => sees(x) && (x.jump !== 'cal' || (home && home.cal)));
+      const items = g.items.filter((x) => sees(x) && (!['cal', 'plan'].includes(x.jump) || (home && home[x.jump])));
       return `<section class="mg" aria-labelledby="mg${n}">
         <h3 id="mg${n}">${g.name}${g.note ? `<small>${g.note}</small>` : ''}<span>${items.length}가지</span></h3>
         <ul>${items.map((x) => {

@@ -7,6 +7,9 @@
 [data-skin="violet"] { --bg:#F5F3FB; --band:#E6E0F7; --tile:#F1EDFB; --line2:#DAD2F0; --ink:#2A2342; --ink-soft:#665E80; --ac:#5B2BD9; --i1:#DCD2F7; --i2:#E4F29F; --i3:#A183EA; --i4:#B9A6EE; }
 [data-skin="plain"]  { --bg:#F6F6F5; --band:#E9E9E7; --tile:#F3F3F1; --line2:#DCDCD9; --ink:#2B2B2A; --ink-soft:#646462; --ac:#3A3A38; --i1:#E0E0DD; --i2:#F1DB94; --i3:#DDB63E; --i4:#B3B5B4; }
 
+/* 월별 일정표 글씨색: 행사 / 반 활동 / 훈련·점검 / 회의·교육 (2026-12-26 원장님: 종류마다 글씨색, 깔끔하게) */
+:root { --k1:#8B3F6B; --k2:#2C6A52; --k3:#8A5A00; --k4:#35608F; }
+
 :root, [data-font="square"] { --fh:'Do Hyeon','Jua',sans-serif; --fb:'Gowun Dodum','Noto Sans KR',sans-serif; }
 [data-font="chubby"] { --fh:'Bagel Fat One','Jua',sans-serif; }
 [data-font="hand"]   { --fh:'Poor Story','Jua',sans-serif; }

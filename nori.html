@@ -249,6 +249,7 @@
   .skin button { width: 100%; border: 0; border-radius: 999px; padding: 13px; font: 17px var(--fh); color: #fff; background: var(--ac); cursor: pointer; }
 </style>
 <link rel="stylesheet" href="nori-skin.css">
+<link rel="stylesheet" href="nori-plan.css">
 <script src="nori-skin.js"></script>
 </head>
 <body>
@@ -273,6 +274,7 @@
     <h3>무엇을 하고 싶나요?</h3>
     <table>
       <tr><td>물품 구입, 행사 같은 일을 결재받고 싶어요</td><td>깃대 <a href="/gyeol">내부결재</a><br><small>다 못 썼으면 「저장하기」로 남겨 둬요</small></td></tr>
+      <tr><td>이달에 무슨 일이 있는지 보고, 우리 반 일정을 넣어요</td><td>이 화면 위쪽 <b>월별 일정표</b><br><small>날짜를 누르고 적어요. 매달 되풀이도 돼요</small></td></tr>
       <tr><td>회의록, 안내문에 서명해 달래요</td><td>타이어 <a href="/sign">서명 확인서</a><br><small>휴대폰에서 손가락으로 서명해요</small></td></tr>
       <tr><td>새로 온 선생님 서류를 챙겨요</td><td>링 사다리 <a href="/staff#newdocs">신입 서류</a><br><small>빠진 서류가 한눈에 보여요</small></td></tr>
       <tr><td>연수, 보수교육을 다녀왔어요</td><td>링 사다리 <a href="/staff">채용·연수대장</a><br><small>교육보고서도 여기서 써요</small></td></tr>
@@ -294,6 +296,8 @@
     </div>
   </details>
 </section>
+
+<section class="plan" id="plan" aria-labelledby="plan-h" hidden></section>
 
 <section class="field"><div class="wrap">
   <div class="views"><h2 id="viewH">무엇을 할까요?</h2><button type="button" id="viewBtn">놀이터 지도로 보기</button></div>
@@ -587,6 +591,7 @@
 </dialog>
 
 <script src="nori-menu.js"></script>
+<script src="nori-plan.js"></script>
 <script>
 // ── 놀이기구마다 열리는 도구 ────────────────────────────────
 // 새 도구가 생기면 여기에 하나 더하고, 지도에 놀이기구를 하나 그리고, nori-menu.js에 타일을 더한다.
@@ -714,7 +719,7 @@ watchDoodles();
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let editing = null;
   function draw(j) {
-    $('cal').hidden = false;
+    $('cal').hidden = false; NoriPlan.setCal(j);
     const ul = $('calList');
     ul.innerHTML = j.items.map((it) => {
       const nx = it.next;
@@ -755,7 +760,7 @@ watchDoodles();
 
 // 메뉴 타일과 지도 바꿔 보기 (고른 쪽을 이 기기가 기억한다)
 NoriMenu.draw(null);
-HOME.then((j) => { if (j) NoriMenu.draw(j); });
+HOME.then((j) => { if (j) { NoriMenu.draw(j); NoriPlan.start(j); } });
 function view(map) {
   $('map').hidden = !map; $('menu').hidden = map;
   $('viewH').textContent = map ? '오늘은 어디서 놀까요?' : '무엇을 할까요?';
