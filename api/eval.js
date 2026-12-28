@@ -12,13 +12,14 @@ const ADMIN_HASH = process.env.EVAL_ADMIN_HASH || '';   // 코드에 적지 않�
 
 // 미리보기용: EVAL_LOCAL_DIR 이 있으면 Blob 대신 그 폴더에 저장한다.
 const LOCAL = process.env.EVAL_LOCAL_DIR;
-async function readJson(name) {
+// cached: 저장소 앞의 사본에서 읽어 읽기 한도(한 달 10,000번)를 아낀다. 길면 60초 늦으니 점검 내용·암호에는 쓰지 않는다. (2026-12-28)
+async function readJson(name, cached) {
   if (LOCAL) {
     const f = path.join(LOCAL, name.replace(/\//g, '_'));
     return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null;
   }
   const { get } = require('@vercel/blob');
-  const r = await get(name, { access: 'private', useCache: false });
+  const r = await get(name, { access: 'private', useCache: !!cached });
   if (r === null || r === undefined) return null;                    // 진짜 없음
   if (r.statusCode === 200 && r.stream) return JSON.parse(await new Response(r.stream).text());
   throw new Error('storage ' + r.statusCode);                        // 못 읽음 -> 막는다
@@ -36,7 +37,7 @@ const localFile = (name) => path.join(LOCAL, name.replace(/\//g, '_'));
 async function readBin(name) {
   if (LOCAL) return fs.existsSync(localFile(name)) ? fs.readFileSync(localFile(name)) : null;
   const { get } = require('@vercel/blob');
-  const r = await get(name, { access: 'private', useCache: false });
+  const r = await get(name, { access: 'private', useCache: true });   // 올린 파일은 이름이 늘 새것이라 안 바뀐다
   if (r === null || r === undefined) return null;                    // 진짜 없음
   if (r.statusCode !== 200 || !r.stream) throw new Error('storage ' + r.statusCode);
   return Buffer.from(await new Response(r.stream).arrayBuffer());
@@ -117,6 +118,7 @@ function applyOp(st, op, now) {
   }
 }
 
+let isSet = false;   // 암호는 한 번 정하면 없어지지 않으므로 '정했다'는 것만 기억한다
 module.exports = async (req, res) => {
   res.setHeader('cache-control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
@@ -125,12 +127,11 @@ module.exports = async (req, res) => {
   if (!b || typeof b !== 'object') return res.status(400).json({ error: 'bad request' });
 
   try {
-    const c = await readJson(CONFIG);
-    if (b.action === 'status') return res.status(200).json({ setup: !!c });
+    if (b.action === 'status') return res.status(200).json({ setup: (isSet = isSet || !!(await readJson(CONFIG))) });
 
     // 처음 한 번만: 함께 쓸 암호 정하기
     if (b.action === 'setup') {
-      if (c) return res.status(403).json({ error: 'already set' });
+      if (await readJson(CONFIG)) return res.status(403).json({ error: 'already set' });
       // 처음 암호를 정할 때도 관리자 키가 있어야 한다
       if (!ADMIN_HASH) return res.status(503).json({ error: 'setup disabled' });
       if (!same(createHash('sha256').update(String(b.adminKey || '')).digest('hex'), ADMIN_HASH)) {
@@ -148,7 +149,8 @@ module.exports = async (req, res) => {
       && same(createHash('sha256').update(String(b.adminKey)).digest('hex'), ADMIN_HASH);
     // 놀이터 계정으로 들어온 사람은 공용 암호 없이 통과 (비밀번호 하나로, 2026-12-10)
     const noriUser = !admin && b.token ? await require('./nori.js').who(b.token).catch(() => null) : null;
-    if (!admin && !noriUser) {
+    if (!admin && !noriUser) {                                       // 공용 암호는 그 암호로 들어올 때만 읽는다
+      const c = await readJson(CONFIG);
       if (!c) return res.status(404).json({ error: 'not set up' });
       if (!same(hashPw(b.pw || '', c.salt), c.hash)) { await wait(700); return res.status(403).json({ error: 'forbidden' }); }
     }
@@ -165,7 +167,7 @@ module.exports = async (req, res) => {
     }
 
     if (b.action === 'data') {
-      const d = await readJson(DATA);
+      const d = await readJson(DATA, true);
       if (!d) return res.status(404).json({ error: 'no data' });
       if (b.have && b.have === d.ver) return res.status(200).json({ same: true });
       return res.status(200).json({ data: d });

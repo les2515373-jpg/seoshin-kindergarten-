@@ -24,13 +24,15 @@ const LOCAL = process.env.NORI_LOCAL_DIR;
 const localName = (n) => path.join(LOCAL, n.replace(/\//g, '_'));
 const sdk = () => require('@vercel/blob');
 
-async function readRaw(name) {           // 없으면 null, 못 읽으면 예외
+// cached: 저장소 앞의 사본에서 읽는다. 사본에 있으면 읽기 한도(한 달 10,000번)를 안 쓰지만, 고친 것이 길면 60초 늦게 보인다.
+//   안 바뀌는 파일(사진 묶음, 한글 파일)이나 조금 늦어도 되는 알림에만 쓴다. 계정·결재·서명과 고치려고 읽는 것에는 쓰지 말 것. (2026-12-28)
+async function readRaw(name, { cached } = {}) {   // 없으면 null, 못 읽으면 예외
   if (LOCAL) {
     const f = localName(name); if (!fs.existsSync(f)) return null;
     const buf = fs.readFileSync(f); return { buf, tag: createHash('sha1').update(buf).digest('hex') };
   }
   // 압축해서 받으면 꼬리표가 W/"…" 로 바뀌어 ifMatch 저장이 늘 거절된다(큰 파일만). 압축하지 말라고 한다. (2026-12-21)
-  const r = await sdk().get(name, { access: 'private', useCache: false, headers: { 'accept-encoding': 'identity' } });
+  const r = await sdk().get(name, { access: 'private', useCache: !!cached, headers: { 'accept-encoding': 'identity' } });
   if (r === null || r === undefined) return null;
   if (r.statusCode !== 200 || !r.stream) throw new Error('storage ' + r.statusCode);
   return { buf: Buffer.from(await new Response(r.stream).arrayBuffer()), tag: r.blob && String(r.blob.etag || '').replace(/^W\//, '') };
@@ -66,8 +68,8 @@ async function listNames(prefix) {       // 한도를 쓰는 일이라 묶음을
 const bundleOf = (name) => { const p = Object.keys(BUNDLES).find((x) => name.startsWith(x)); return p ? { prefix: p, ...BUNDLES[p] } : null; };
 const keyOf = (b, name) => name.slice(b.prefix.length).replace(/\.json$/, '');
 
-async function readBundle(b) {
-  const r = await readRaw(b.name); if (!r) return null;
+async function readBundle(b, opt) {
+  const r = await readRaw(b.name, opt); if (!r) return null;
   try { const j = JSON.parse(r.buf.toString('utf8')); return j && j.items ? { items: j.items, tag: r.tag } : { items: null, tag: r.tag }; } catch { return { items: null, tag: r.tag }; }
 }
 // 원본을 모두 읽어 만든다. 하나라도 못 읽으면 예외(모자란 묶음을 남기지 않으려고).
@@ -83,6 +85,7 @@ async function scan(b) {
   }
   return items;
 }
+const listOf = (items) => Object.keys(items).sort().map((k) => items[k]);
 async function putBundle(b, items, only) {
   try { await writeRaw(b.name, JSON.stringify({ items }), JSON_TYPE, only); return true; } catch { return false; }
 }
@@ -103,7 +106,7 @@ async function sync(b, name) {
 }
 
 // ── 밖에서 쓰는 것 ─────────────────────────────────────────
-async function readJson(name) { const r = await readRaw(name); return r ? JSON.parse(r.buf.toString('utf8')) : null; }
+async function readJson(name, opt) { const r = await readRaw(name, opt); return r ? JSON.parse(r.buf.toString('utf8')) : null; }
 async function writeJson(name, obj) {
   await writeRaw(name, JSON.stringify(obj), JSON_TYPE);
   const b = bundleOf(name); if (b) await sync(b, name);
@@ -128,8 +131,9 @@ async function delJson(name) {
   await delRaw(name);
   const b = bundleOf(name); if (b) await sync(b, name);
 }
-async function readAll(prefix) {
+async function readAll(prefix, { cached } = {}) {
   const b = { prefix, ...BUNDLES[prefix] };
+  if (cached) { const c = await readBundle(b, { cached }).catch(() => null); if (c && c.items) return listOf(c.items); }   // 사본에 없으면 아래로
   const got = await readBundle(b);
   let items = got && got.items;
   if (!items) {
@@ -137,10 +141,11 @@ async function readAll(prefix) {
     items = await scan(b);
     await putBundle(b, items, { create: true });               // 그 사이 다른 쪽이 만들었으면 그것을 둔다
   }
-  return Object.keys(items).sort().map((k) => items[k]);
+  return listOf(items);
 }
 async function resetBundles() { for (const b of Object.values(BUNDLES)) await delRaw(b.name); }
-const readBin = async (name) => { const r = await readRaw(name).catch(() => null); return r ? r.buf : null; };
+// 한글 파일은 올릴 때마다 새 이름이라 안 바뀐다
+const readBin = async (name) => { const r = await readRaw(name, { cached: true }).catch(() => null); return r ? r.buf : null; };
 const writeBin = (name, buf) => writeRaw(name, buf, 'application/octet-stream');
 
 module.exports = { readJson, writeJson, updateJson, delJson, listNames, readAll, resetBundles, readBin, writeBin };

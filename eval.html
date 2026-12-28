@@ -307,14 +307,15 @@ var DATA = null, ST = null;
 var tab = (location.hash.match(/^#(check|docs|field|talk|report)$/) || [])[1] || LS.get('evalTab') || 'check';
 var filter = 'all', qWho = '전체';
 var openAreas = {}; var openDetail = {};
-var pending = [], timer = null, sending = false;
+var pending = [], timer = null, sending = false, since = 0, used = 0, synced = 0;   // since: 모으기 시작한 때, used: 마지막으로 만진 때, synced: 마지막으로 받은 때
 var ALL = '원 전체';
 var S_NAME = ['잘 됨', '보완 중', '아직', '해당 없음'];
 var D_NAME = ['있음', '보완 중', '없음', '해당 없음'];
 
-function api(action, extra) {
+function api(action, extra, leaving) {
   var body = Object.assign({ action: action, pw: pw, token: localStorage.getItem('nori.token') || undefined }, extra || {});
-  return fetch('/api/eval', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  var text = JSON.stringify(body);
+  return fetch('/api/eval', { method: 'POST', headers: { 'content-type': 'application/json' }, body: text, keepalive: !!leaving && text.length < 20000 })
     .then(function (r) { return r.json().then(function (j) { j._status = r.status; return j; }); });
 }
 function toast(msg, bad) { var el = $('#save'); el.textContent = msg; el.className = 'save on' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(function () { el.className = 'save'; }, bad ? 4000 : 1400); }
@@ -553,23 +554,32 @@ function enter() {
   applyAuto();
   $('#gate').classList.add('hide'); $('#app').classList.remove('hide');
   renderTabs(); render(); boardInit();
-  setInterval(function () { if (!document.hidden) pull(); }, 60000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) pull(); });
+  // 무료 저장소는 한 달에 읽기 10,000번을 넘기면 30일 동안 막힌다. 켜 두기만 한 화면은 읽지 않고,
+  // 화면을 만지거나 다시 돌아왔을 때 마지막으로 받은 지 2분이 넘었으면 새로 받는다. 저장할 때도 새 내용이 함께 온다. (2026-12-28)
+  used = synced = Date.now();
+  var touch = function () { used = Date.now(); if (used - synced > 120000) pull(); };
+  document.addEventListener('click', touch);
+  window.addEventListener('scroll', touch, { passive: true });
+  setInterval(function () { var t = Date.now(); if (!document.hidden && t - used < 600000 && t - synced > 300000) pull(); }, 60000);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) flush(true); else if (Date.now() - synced > 60000) pull(); });
 }
 
 /* ---------- 저장 ---------- */
 function push(op) {
-  op.by = myName();
+  op.by = myName(); var say = op.t === 'say';
   // 같은 칸에 대한 앞선 변경은 합친다 (한마디는 하나하나 따로 보낸다)
   if (op.t !== 'say') for (var i = 0; i < pending.length; i++) { var p = pending[i]; if (p.t === op.t && p.k === op.k && p.f === op.f) { Object.assign(p, op); op = null; break; } }
+  var t = Date.now(); if (!pending.length) since = t;
   if (op) pending.push(op);
-  clearTimeout(timer); timer = setTimeout(flush, 1500);
+  // 잇달아 누르면 모아서 한 번에 보낸다: 손을 멈추고 5초, 길어도 20초. 한마디는 바로.
+  clearTimeout(timer); timer = setTimeout(flush, say ? 1500 : Math.max(0, Math.min(5000, since + 20000 - t)));
 }
-function flush() {
+function flush(leaving) {
   if (sending || !pending.length) return;
+  clearTimeout(timer);
   var ops = pending; pending = []; sending = true;
-  api('patch', { ops: ops }).then(function (j) {
-    sending = false;
+  api('patch', { ops: ops }, leaving === true).then(function (j) {
+    sending = false; synced = Date.now();
     if (!j.state) throw new Error('fail');
     mergeRemote(j.state); toast('저장했습니다'); header();
     if (pending.length) flush();
@@ -612,13 +622,16 @@ function applyLocal(op) {
 }
 function pull() {
   if (sending || pending.length) return;
+  synced = Date.now();
   api('get', { rev: ST.rev }).then(function (j) {
-    if (!j.state) return; ST = j.state; applyAuto(); header();
+    if (!j.state || sending || j.state.rev < ST.rev) return;   // 그 사이 내가 저장했으면 저장할 때 온 것이 더 새것이다
+    mergeRemote(j.state); header();
     var a = document.activeElement; if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT')) return;
     render(true);
-  }).catch(function () {});
+  }).catch(function () { synced = Date.now() - 90000; });   // 못 받았으면 30초 뒤부터 다시
 }
-window.addEventListener('beforeunload', function () { if (pending.length) { clearTimeout(timer); flush(); } });
+window.addEventListener('pagehide', function () { flush(true); });
+window.addEventListener('beforeunload', function () { flush(true); });
 
 /* ---------- 계산 ---------- */
 function oursBox(o) {

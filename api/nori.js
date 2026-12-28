@@ -24,7 +24,7 @@ const SIGN = 'nori/sign/';
 const EDU = 'nori/edu/';
 // 공유폴더 교육 관리대장에서 옮긴 지난 기록은 한 파일(old.json 의 many)에 모아 둔다. 하나씩 올리면 저장소 한도를 많이 써서 (2026-12-26). 번호는 old- 로 시작.
 const EDU_OLD = EDU + 'old.json';
-const eduAll = async () => (await readAll(EDU)).flatMap((d) => (Array.isArray(d.many) ? d.many : [d]));
+const eduAll = async (opt) => (await readAll(EDU, opt)).flatMap((d) => (Array.isArray(d.many) ? d.many : [d]));
 const REPORT = 'nori/report/';   // 활동보고(안전교육·소방훈련·행사·지역), 2026-12-10 다시 놀이터로
 const RPLAN = 'nori/safety-plan.json';
 const R_KINDS = ['안전', '소방', '행사', '지역'];
@@ -145,7 +145,7 @@ function cleanDoc(d) {
 }
 // 우체통에서 고친 일 (알림판)
 async function fixedMails() {
-  const mails = (await readAll(MAIL)).slice(-60).filter((m) => m.done && m.doneNote);
+  const mails = (await readAll(MAIL, { cached: true })).slice(-60).filter((m) => m.done && m.doneNote);
   mails.sort((x, y) => (x.doneAt < y.doneAt ? 1 : -1));
   return mails.slice(0, 3).map((m) => ({ app: m.app, note: m.doneNote, at: m.doneAt }));
 }
@@ -261,7 +261,7 @@ module.exports = async (req, res) => {
           add('서명', `서명을 다 못 받은 문서 ${open.length}건`, '서명 확인서에서 누가 남았는지 보기', '/sign', open.length);
         }
       }));
-      if (apps.includes('staff')) jobs.push(eduAll().then((edu) => {
+      if (apps.includes('staff')) jobs.push(eduAll({ cached: true }).then((edu) => {   // 첫 화면 알림만. 대장(t.list)은 늘 새로 읽는다
         const dueOf = (name) => {
           const last = edu.filter((e) => e.who === name && String(e.kind).startsWith('보수교육')).sort((x, y) => (x.date < y.date ? 1 : -1))[0];
           if (!last || !/^\d{4}-\d{2}-\d{2}$/.test(last.date)) return null;

@@ -109,7 +109,7 @@ const ACTIONS = {
     x.off = off; x.log = [...(x.log || []), { at: kday(), by: me.name, what: off ? '잘못 넣어 취소함' : '취소를 되돌림' }];
     return put(f, x);
   }),
-  'st.pic': async (me, b) => { if (!RE_PIC.test(b.id || '')) stop('사진을 찾지 못했어요.'); return { pics: (await readJson(PIC + b.id + '.json')) || {} }; },
+  'st.pic': async (me, b) => { if (!RE_PIC.test(b.id || '')) stop('사진을 찾지 못했어요.'); return { pics: (await readJson(PIC + b.id + '.json', { cached: true })) || {} }; },
   // 물건 사진을 붙이거나 바꾼다
   'st.photo': async (me, b) => {
     const no = Number(b.no); find(need(await readJson(FILE)), no);
