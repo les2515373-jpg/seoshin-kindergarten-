@@ -1086,6 +1086,10 @@
       .insta-card-icon { width: 52px; height: 52px; border-radius: 17px; font-size: 24px; }
       .insta-card .btn-insta { width: 100%; justify-content: center; }
     }
+    /* 인스타그램 최신 게시물(Elfsight). 게시물이 실제로 그려졌을 때만 자리를 차지한다.
+       무료 한도(월 200회)를 다 쓰면 아무것도 안 그려지므로, 위 카드만 남고 빈칸이 없다. */
+    .insta-feed { height: 0; overflow: hidden; }
+    .insta-feed.is-on { height: auto; overflow: visible; margin: -28px 0 52px; }
     .gallery-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -2171,6 +2175,7 @@
       </div>
       <a href="https://www.instagram.com/seo_shin_2015/" target="_blank" rel="noopener noreferrer" class="btn btn-insta">📸 인스타그램 바로가기 →</a>
     </div>
+    <div class="insta-feed" id="instaFeed" data-widget="5d727c67-bc67-4285-9b22-7fb59ffc5355"></div>
 
     <p class="gallery-subhead">🏫 반별 교실 둘러보기</p>
     <div class="gallery-grid">
@@ -2608,5 +2613,41 @@
 <script src="letters-data.js"></script>
 <script src="letters.js"></script>
 <script>renderLatestLetters(document.getElementById('letters'));</script>
+<script>
+  // 인스타그램 최신 게시물(Elfsight 위젯).
+  // 위젯이 한 번 불릴 때마다 월 200회 무료 한도에서 1회가 빠진다.
+  // 그래서 인스타 카드가 화면에 0.8초 이상 머문 방문에서만 부르고, 스쳐 지나간 방문은 부르지 않는다.
+  (function () {
+    var feed = document.getElementById('instaFeed');
+    var card = document.querySelector('#gallery .insta-card');
+    if (!feed || !card || !('IntersectionObserver' in window)) return;
+    var timer = null;
+
+    function load() {
+      seen.disconnect();
+      // 게시물이 그려지면 그때 자리를 연다. 안 그려지면 위 카드만 그대로 남는다.
+      var drawn = new MutationObserver(function () {
+        if (!feed.querySelector('a[href*="instagram.com"]')) return;
+        feed.classList.add('is-on');
+        drawn.disconnect();
+      });
+      drawn.observe(feed, { childList: true, subtree: true });
+
+      var box = document.createElement('div');
+      box.className = 'elfsight-app-' + feed.dataset.widget;
+      feed.appendChild(box);
+      var js = document.createElement('script');
+      js.src = 'https://elfsightcdn.com/platform.js';
+      js.async = true;
+      document.head.appendChild(js);
+    }
+
+    var seen = new IntersectionObserver(function (entries) {
+      clearTimeout(timer);
+      if (entries[entries.length - 1].isIntersecting) timer = setTimeout(load, 800);
+    }, { threshold: 0.5 });
+    seen.observe(card);
+  })();
+</script>
 </body>
 </html>
