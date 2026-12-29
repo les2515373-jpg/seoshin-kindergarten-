@@ -2627,7 +2627,7 @@
       seen.disconnect();
       // 게시물이 그려지면 그때 자리를 연다. 안 그려지면 위 카드만 그대로 남는다.
       var drawn = new MutationObserver(function () {
-        if (!feed.querySelector('a[href*="instagram.com"], img')) return;
+        if (!feed.querySelector('a[href*="instagram.com"]')) return;
         feed.classList.add('is-on');
         drawn.disconnect();
       });
@@ -2652,6 +2652,7 @@
 <script>
 (function(){var q=new URLSearchParams(location.search);var f=document.getElementById('instaFeed');
 if(q.get('w'))f.dataset.widget=q.get('w');
+if(q.get('fw')){var n=document.createElement('iframe');n.src='/?in=1#gallery';n.title='frame';n.style.cssText='border:0;display:block;margin:0 auto;height:100vh;width:'+q.get('fw')+'px';document.body.innerHTML='';document.body.appendChild(n);return;}
 if(!q.has('dbg'))return;
 var pre=document.createElement('pre');pre.id='dbg';pre.style.cssText='white-space:pre-wrap;font-size:11px;padding:20px';document.body.appendChild(pre);
 setInterval(function(){var c=f.cloneNode(true);c.querySelectorAll('svg,style').forEach(function(e){e.remove()});
