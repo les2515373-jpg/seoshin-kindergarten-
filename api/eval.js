@@ -1,6 +1,6 @@
 // 평가제 준비 점검표 저장소. 선생님들이 함께 쓰는 암호 하나로 들어온다.
 // 저장소: Vercel Blob (private).  eval/config.json = 암호 확인값, eval/state.json = 점검 내용, eval/data.json = 지표 자료
-const { scryptSync, randomBytes, timingSafeEqual, createHash } = require('node:crypto');
+const { scryptSync, randomBytes, timingSafeEqual, createHash, createDecipheriv } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -53,6 +53,21 @@ async function delBin(name) {
     const { del } = require('@vercel/blob');
     await del(name);
   } catch (e) { /* 이미 없으면 그대로 둔다 */ }
+}
+
+// 면담 연습에 더한 질문(연령별, 연장반, 조리실, 답 맞추기). 저장소가 공개라 암호화해 두고, 로그인한 사람에게만 풀어서 준다.
+// Blob 을 읽지 않으므로 읽기 한도와 상관없다. 열쇠(EVAL_TALK_KEY)가 없으면 예전 화면 그대로 보인다.
+let talkX;
+function talkExtra() {
+  if (talkX !== undefined) return talkX;
+  talkX = null;
+  try {
+    const raw = Buffer.from(require('./_talkx.js'), 'base64');
+    const d = createDecipheriv('aes-256-gcm', Buffer.from(process.env.EVAL_TALK_KEY || '', 'hex'), raw.subarray(0, 12));
+    d.setAuthTag(raw.subarray(12, 28));
+    talkX = JSON.parse(Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8'));
+  } catch (e) { talkX = null; }
+  return talkX;
 }
 
 const hashPw = (pw, salt) => scryptSync(String(pw), Buffer.from(salt, 'hex'), 32).toString('hex');
@@ -169,8 +184,10 @@ module.exports = async (req, res) => {
     if (b.action === 'data') {
       const d = await readJson(DATA, true);
       if (!d) return res.status(404).json({ error: 'no data' });
-      if (b.have && b.have === d.ver) return res.status(200).json({ same: true });
-      return res.status(200).json({ data: d });
+      const x = b.haveTalk === undefined ? null : talkExtra();
+      const more = x && x.ver !== b.haveTalk ? { talk: x } : {};
+      if (b.have && b.have === d.ver) return res.status(200).json({ same: true, ...more });
+      return res.status(200).json({ data: d, ...more });
     }
     if (b.action === 'putdata') {
       const d = b.data;

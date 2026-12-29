@@ -235,6 +235,30 @@ table.grid{border-collapse:collapse;font-size:13.5px;min-width:100%}
 .qopen{display:inline-block;margin:6px 0 2px 34px;border:1.5px solid var(--blue);background:#fff;color:var(--blue);font-weight:700;font-size:13.5px;padding:5px 12px;border-radius:999px}
 .ours-more{margin:0 0 8px}
 .ours-more summary{font-size:13.5px;font-weight:700;color:var(--blue);padding:6px 0;cursor:pointer}
+.fillb{border:1.5px dashed var(--gray);background:#fff;border-radius:6px;padding:8px 12px;margin:8px 0}
+.fillb h4{margin-top:0!important;color:var(--ink)!important}
+.chiprow{display:flex;gap:10px;align-items:flex-start;margin:8px 0}
+.chiprow>b{flex:0 0 40px;font-size:13px;color:var(--sub);padding-top:8px}
+.chiprow .chips{margin:0;flex:1;gap:5px}
+.chiprow .chip{padding:6px 11px}
+.mybtn{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:var(--ink);color:#fff;border-radius:8px;padding:13px 16px;margin:14px 0 4px;font-weight:700}
+.mybtn small{font-weight:500;font-size:13px;opacity:.85;white-space:nowrap}
+.xhead{font-size:17px!important;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.xhead small{font-family:'Noto Sans KR',sans-serif;font-size:13px;color:var(--sub);white-space:nowrap}
+.std{font-size:13.5px;color:var(--sub);margin:0 0 8px}
+.mt{border-top:1px solid var(--line);padding:14px 0}
+.mt h3{font-size:17px;margin:0 0 6px}
+.mt dl{display:grid;grid-template-columns:76px 1fr;gap:4px 10px;margin:0;font-size:14.5px}
+.mt dt{color:var(--sub);font-size:13px;padding-top:1px}
+.mt dd{margin:0}
+.mt dd.same{font-weight:700}
+.mt .ours{margin:10px 0 0}
+.mt .ours p,.fillb p{margin:0;font-size:14.5px}
+.mt h4{font-size:13px;margin:10px 0 2px;font-weight:700}
+.stk{border-top:1px solid var(--line);padding:12px 0}
+.stk p{margin:2px 0}
+.stk .ok{font-weight:700;color:var(--blue)}
+.stk .no{font-size:13.5px;color:#A2342C}
 .badge{display:inline-block;font-size:11.5px;background:var(--yellow);color:var(--ink);padding:0 6px;margin-left:6px;font-weight:700}
 
 /* 보고서 */
@@ -267,6 +291,8 @@ footer{margin-top:36px;font-size:12.5px;color:var(--gray);border-top:1px solid v
   .area-body{display:block!important}
   .st button:not(.on){opacity:.35}
   .c,.q,.docrow,.item>h3{break-inside:avoid}
+  .chiprow,.mybtn{display:none!important}
+  .mt,.stk{break-inside:avoid}
   main[data-tab=talk] .detail,main[data-tab=talk] .ours-more>*{display:block!important}
   .wrap{max-width:none}
   a[href]:after{content:none}
@@ -305,7 +331,7 @@ var me = LS.get('evalMe') || '';        // 내 반 이름, 또는 '원장'
 var view = '';                          // 지금 보고 있는 반
 var DATA = null, ST = null;
 var tab = (location.hash.match(/^#(check|docs|field|talk|report)$/) || [])[1] || LS.get('evalTab') || 'check';
-var filter = 'all', qWho = '전체';
+var filter = 'all', qWho = '전체', TALKX = null;   // TALKX: 연령별·연장반·조리실 질문과 답 맞추기 (2026-12-30)
 var openAreas = {}; var openDetail = {};
 var pending = [], timer = null, sending = false, since = 0, used = 0, synced = 0;   // since: 모으기 시작한 때, used: 마지막으로 만진 때, synced: 마지막으로 받은 때
 var ALL = '원 전체';
@@ -380,7 +406,9 @@ function start() {
 }
 function loadData() {
   var cached = null; try { cached = JSON.parse(LS.get('evalData') || 'null'); } catch (e) {}
-  return api('data', { have: cached && cached.ver }).then(function (j) {
+  try { TALKX = JSON.parse(LS.get('evalTalkX') || 'null'); } catch (e) {}
+  return api('data', { have: cached && cached.ver, haveTalk: (TALKX && TALKX.ver) || '' }).then(function (j) {
+    if (j.talk) { TALKX = j.talk; LS.set('evalTalkX', JSON.stringify(j.talk)); }
     if (j.same && cached) { DATA = cached; return; }
     if (j.data) { DATA = j.data; LS.set('evalData', JSON.stringify(j.data)); return; }
     if (cached) { DATA = cached; return; }
@@ -959,14 +987,16 @@ function openFile(id) {
 function vTalk() {
   var done = {}; try { done = JSON.parse(LS.get('evalTalk') || '{}'); } catch (e) {}
   var h = '<h2 class="sec-title">면담 연습</h2><p class="lead">현장평가 때 평가자가 묻는 질문입니다. <b>질문 아래 「서신 예시 보기」를 누르면 우리 원 서류로 쓴 답변 예시가 펼쳐집니다.</b> 예시는 실제와 다르면 고쳐서 말해 주세요. 내 답을 적어 두면 다른 선생님도 볼 수 있습니다. 체크는 내 휴대폰에만 남습니다.</p>' +
-    '<div class="chips">' + ['전체', '교사', '원장'].map(function (w) { return '<button class="chip' + (qWho === w ? ' on' : '') + '" data-w="' + w + '">' + w + '</button>'; }).join('') + '</div>' +
+    talkChips(done) +
     '<div class="c"><button class="more" data-d="qhow">' + (openDetail.qhow ? '접기' : '면담은 이렇게 진행됩니다') + '</button><div class="detail' + (openDetail.qhow ? ' on' : '') + '" id="d-qhow">' + ul(DATA.interviewHow) + '</div></div>' +
     '<div class="c"><button class="more" data-d="qemp">' + (openDetail.qemp ? '접기' : '자주 놓치는 점') + '</button><div class="detail' + (openDetail.qemp ? ' on' : '') + '" id="d-qemp">' + ul(DATA.emphasis) + '</div></div>';
   var titles = {}; DATA.areas.forEach(function (a) { a.items.forEach(function (it) { titles[it.no] = it.title; }); });
-  var last = '';
+  if (TALKX && (qWho === 'match' || qWho === 'stuck')) { h = '<h2 class="sec-title">면담 연습</h2>' + talkChips(done) + (qWho === 'match' ? vMatch() : vStuck()); talkBind(); return h; }
+  var last = '', also = (TALKX && TALKX.also && TALKX.also[qWho]) || [];
+  if (TALKX && xSec(qWho)) { h = '<h2 class="sec-title">면담 연습</h2>' + talkChips(done) + xHead(xSec(qWho), done); }
   DATA.interview.forEach(function (q, i) {
-    if (qWho !== '전체' && q.group !== qWho) return;
-    if (q.item !== last) { last = q.item; h += '<h2 class="sec-title" style="font-size:17px"><span style="color:var(--blue)">' + q.item + '</span> ' + esc(titles[q.item] || '') + '</h2>'; }
+    if (also.indexOf(q.id) < 0 && qWho !== '전체' && q.group !== qWho) return;
+    if (q.item !== last && !also.length) { last = q.item; h += '<h2 class="sec-title" style="font-size:17px"><span style="color:var(--blue)">' + q.item + '</span> ' + esc(titles[q.item] || '') + '</h2>'; }
     var id = q.id || ('q' + i), qk = 'Q|' + id, nq = says(qk).length;
     h += '<div class="q"><div class="q-head"><input type="checkbox" data-q="' + id + '"' + (done[id] ? ' checked' : '') + ' aria-label="연습했어요"><button class="q-text more-q" data-d="' + id + '">' + esc(q.q) + '</button></div>' +
       '<div class="q-meta">' + esc(q.who) + (q.kind ? ' · ' + esc(q.kind) : '') + (q.ours ? '<span class="badge">서신 예시</span>' : '') + (nq ? ' · 나눈 답 ' + nq : '') + '</div>' +
@@ -977,19 +1007,78 @@ function vTalk() {
       (q.avoid ? '<h4>이런 모습은 부적절</h4><p style="margin:0;color:#A2342C">' + esc(q.avoid) + '</p>' : '') + (!q.tip && !q.example && !q.avoid ? '<p style="margin:0">실제 면담에서 나온 질문입니다. 우리 원의 사례로 답해 보세요.</p>' : '') +
       '<h4>우리 답 나누기</h4>' + talkBox(qk, '나는 이렇게 답할래요 (아이 이름은 ○○로)', true) + '</div></div>';
   });
+  if (TALKX) TALKX.secs.forEach(function (sc) {
+    if (qWho !== '전체' && qWho !== sc.id && !(qWho === '원장' && sc.id === 'dir')) return;
+    if (qWho !== sc.id) h += xHead(sc, done);
+    TALKX.qs.forEach(function (q) { if (q.sec === sc.id) h += xCard(q, sc, done, titles); });
+  });
+  if (TALKX) h += '<p class="std" style="margin-top:18px">' + esc(TALKX.src) + '</p>';
+  talkBind();
+  return h;
+}
+// --- 연령별·연장반·조리실 질문, 답 맞추기, 막혔을 때 하는 말 (자료는 로그인한 뒤 api/eval.js 가 함께 준다)
+function xSec(id) { return TALKX && TALKX.secs.filter(function (x) { return x.id === id; })[0]; }
+function xClass(sc) { return sc.age ? ST.set.classes.filter(function (c) { return c.indexOf('만' + sc.age + '세') === 0; }).map(short).join(', ') : ''; }
+function xIds(sc) { return ((TALKX.also && TALKX.also[sc.id]) || []).concat(TALKX.qs.filter(function (q) { return q.sec === sc.id; }).map(function (q) { return q.id; })); }
+function mySec() { var a = (String(me || '').match(/^만\s*(\d)세/) || [])[1]; return a && TALKX ? TALKX.secs.filter(function (x) { return String(x.age) === a; })[0] : null; }
+function talkChips(done) {
+  var chip = function (w, t) { return '<button class="chip' + (qWho === w ? ' on' : '') + '" data-w="' + w + '">' + esc(t) + '</button>'; };
+  var base = ['전체', '교사', '원장'].map(function (w) { return chip(w, w); }).join('');
+  if (!TALKX) return '<div class="chips">' + base + '</div>';
+  var row = function (t, inner) { return '<div class="chiprow"><b>' + t + '</b><div class="chips">' + inner + '</div></div>'; };
+  var ms = mySec(), ids = ms ? xIds(ms) : [], n = ids.filter(function (id) { return done[id]; }).length;
+  return row('누구', base + chip('ext', '연장반') + chip('kit', '조리실')) +
+    row('나이', TALKX.secs.filter(function (x) { return x.age; }).map(function (x) { return chip(x.id, x.age + '세'); }).join('')) +
+    row('함께', chip('match', '답 맞추기') + chip('stuck', '막혔을 때 하는 말')) +
+    (ms && qWho === '전체' ? '<button class="mybtn" data-w="' + ms.id + '"><span>' + esc(short(me)) + ' 질문부터 연습하기</span><small>' + (n ? n + '/' : '') + ids.length + '개</small></button>' : '');
+}
+function xHead(sc, done) {
+  var ids = xIds(sc), n = ids.filter(function (id) { return done[id]; }).length, c = xClass(sc);
+  return '<h2 class="sec-title xhead"><span><span style="color:var(--blue)">' + esc(sc.t) + '</span>' + (c ? ' ' + esc(c) : '') + '</span><small data-ids="' + ids.join(' ') + '">연습 ' + n + '/' + ids.length + '</small></h2>' + (sc.std ? '<p class="std">' + esc(sc.std) + '</p>' : '');
+}
+function xCard(q, sc, done, titles) {
+  var id = q.id, qk = 'Q|' + id, nq = says(qk).length, on = openDetail[id], lab = q.ours ? '서신 예시 보기' : '참고 예시 보기';
+  return '<div class="q"><div class="q-head"><input type="checkbox" data-q="' + id + '"' + (done[id] ? ' checked' : '') + ' aria-label="연습했어요"><button class="q-text more-q" data-d="' + id + '">' + esc(q.q) + '</button></div>' +
+    '<div class="q-meta">' + (q.item ? esc(q.item + ' ' + (titles[q.item] || '')) : esc(sc.t)) + (q.ours ? '<span class="badge">서신 예시</span>' : '') + (nq ? ' · 나눈 답 ' + nq : '') + '</div>' +
+    '<button class="qopen more-q" data-t="' + lab + '" data-d="' + id + '">' + (on ? '접기' : lab) + '</button>' +
+    '<div class="detail' + (on ? ' on' : '') + '" id="d-' + id + '">' + oursBox(q.ours) +
+    (q.fill ? '<div class="fillb"><h4>우리 원에서 채울 것 (확인 필요)</h4>' + ul(q.fill) + '</div>' : '') +
+    '<h4>참고 예시 (다른 원의 답이에요. 우리 반 일로 바꿔 말해요)</h4><p style="margin:0">' + esc(q.ex) + '</p>' +
+    (q.check ? '<h4>함께 확인할 것</h4><p style="margin:0">' + esc(q.check) + '</p>' : '') +
+    (q.avoid ? '<h4>조심할 답</h4><p style="margin:0;color:#A2342C">' + esc(q.avoid) + '</p>' : '') +
+    '<h4>우리 답 나누기</h4>' + talkBox(qk, '나는 이렇게 답할래요 (아이 이름은 ○○로)', true) + '</div></div>';
+}
+function vMatch() {
+  return '<h2 class="sec-title xhead"><span>원장님과 선생님 답 맞추기</span></h2><p class="lead">같은 일을 원장님과 선생님께 따로 묻습니다. 외우는 표가 아니라, <b>실제로 어떻게 하는지 확인해서 맞추는 표</b>예요. 정한 답은 아래에 적어 두면 모두 볼 수 있어요.</p>' +
+    TALKX.match.map(function (g) {
+      return '<h2 class="sec-title xhead"><span style="color:var(--blue)">' + esc(g.t) + '</span></h2>' + g.rows.map(function (r) {
+        return '<div class="mt"><h3>' + esc(r.t) + '</h3><dl><dt>원장님께</dt><dd>' + esc(r.d) + '</dd><dt>선생님께</dt><dd>' + esc(r.k) + '</dd><dt>같아야 해요</dt><dd class="same">' + esc(r.same) + '</dd></dl>' +
+          (r.ours ? '<div class="ours"><h4>우리 원 서류에는</h4><p>' + esc(r.ours) + '</p></div>' : '') +
+          (r.fill ? '<div class="fillb"><h4>정할 것 (확인 필요)</h4><p>' + esc(r.fill) + '</p></div>' : '') +
+          '<h4>우리 원 답</h4>' + talkBox('Q|' + r.id, '맞춘 답을 적어요 (이름은 ○○로)', true) + '</div>';
+      }).join('');
+    }).join('') + '<h2 class="sec-title xhead"><span>답이 서로 다를 때</span></h2><ol style="margin:0;padding-left:22px">' + TALKX.matchHow.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>';
+}
+function vStuck() {
+  return '<h2 class="sec-title xhead"><span>막혔을 때 하는 말</span></h2><p class="lead">모르는 것을 지어내지 않아도 됩니다. 이 말이면 충분해요.</p>' +
+    TALKX.stuck.map(function (x) { return '<div class="stk"><p>' + esc(x[0]) + '</p><p class="ok">"' + esc(x[1]) + '"</p><p class="no">피할 답: ' + esc(x[2]) + '</p></div>'; }).join('') +
+    '<h2 class="sec-title xhead"><span>둘이서 모의면담</span></h2><ol style="margin:0;padding-left:22px">' + TALKX.mock.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
+    '<h2 class="sec-title xhead"><span>먼저 연습할 질문</span></h2><div class="mt" style="padding-top:8px"><dl>' + TALKX.first.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl></div>';
+}
+function talkBind() {
   setTimeout(function () {
     var m = $('#main'); bindCommon(m);
     var base = m.onclick;
     m.onclick = function (e) {
       var b;
       if ((b = e.target.closest('.chip[data-w]'))) { qWho = b.dataset.w; render(); return; }
+      if ((b = e.target.closest('.mybtn'))) { qWho = b.dataset.w; render(); window.scrollTo(0, 0); return; }
       if ((b = e.target.closest('.more-q'))) { var id = b.dataset.d; openDetail[id] = !openDetail[id]; document.getElementById('d-' + id).classList.toggle('on'); var qo = b.closest('.q').querySelector('.qopen'); if (qo) { if (!qo.dataset.t) qo.dataset.t = qo.textContent; qo.textContent = openDetail[id] ? '접기' : (qo.dataset.t === '접기' ? '예시와 준비 방법 보기' : qo.dataset.t); } return; }
       if ((b = e.target.closest('.more')) && /^q(how|emp)$/.test(b.dataset.d)) { var k = b.dataset.d; openDetail[k] = !openDetail[k]; document.getElementById('d-' + k).classList.toggle('on'); b.textContent = openDetail[k] ? '접기' : (k === 'qhow' ? '면담은 이렇게 진행됩니다' : '자주 놓치는 점'); return; }
-      if (e.target.matches('input[data-q]')) { var d = {}; try { d = JSON.parse(LS.get('evalTalk') || '{}'); } catch (x) {} d[e.target.dataset.q] = e.target.checked; LS.set('evalTalk', JSON.stringify(d)); return; }
+      if (e.target.matches('input[data-q]')) { var d = {}; try { d = JSON.parse(LS.get('evalTalk') || '{}'); } catch (x) {} d[e.target.dataset.q] = e.target.checked; LS.set('evalTalk', JSON.stringify(d)); [].forEach.call(m.querySelectorAll('small[data-ids]'), function (el) { var ids = el.dataset.ids.split(' '); el.textContent = '연습 ' + ids.filter(function (i) { return d[i]; }).length + '/' + ids.length; }); return; }
       base(e);
     };
   }, 0);
-  return h;
 }
 
 /* ---------- 함께 보기 ---------- */
