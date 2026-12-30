@@ -120,12 +120,14 @@ async function who(token) {
   if (!x || !x.hash || (x.ver || 0) !== p.v) return null;
   return x;
 }
-// 처음 비밀번호를 정할 때 쓰는 6자리 코드 (7일)
+// 처음 비밀번호를 정할 때 쓰는 6자리 코드 (30일, 2026-12-31 원장님: 7일은 짧아 두 번이나 끝남)
+// 계정이 있는지 없는지 드러나지 않게 늘 같은 글
+const LOGIN_NO = '이름이나 비밀번호가 맞지 않아요. 비밀번호를 아직 안 만들었으면 아래 「처음이에요」를 눌러 원장님께 받은 코드로 만들어 주세요.';
 function giveCode(x) {
   const code = String(randomInt(0, 1e6)).padStart(6, '0');
   x.codeSalt = randomBytes(8).toString('hex');
   x.codeHash = hashPw(code, x.codeSalt);
-  x.codeExp = Date.now() + 7 * 864e5;
+  x.codeExp = Date.now() + 30 * 864e5;
   return code;
 }
 
@@ -217,11 +219,11 @@ module.exports = async (req, res) => {
     }
     if (a === 'login') {
       const u = await users(); const x = findUser(u, str(b.name, 10));
-      if (!x || !x.hash) return no(403, '이름이나 비밀번호가 맞지 않아요.');
+      if (!x || !x.hash) return no(403, LOGIN_NO);
       if (x.lockUntil > Date.now()) return no(429, '여러 번 틀려서 10분 동안 잠겼어요.');
       if (!same(hashPw(String(b.pw || ''), x.salt), x.hash)) {
         x.fails = (x.fails || 0) + 1; if (x.fails >= 8) { x.lockUntil = Date.now() + 6e5; x.fails = 0; }
-        await writeJson(USERS, u); return no(403, '이름이나 비밀번호가 맞지 않아요.');
+        await writeJson(USERS, u); return no(403, LOGIN_NO);
       }
       if (x.fails) { x.fails = 0; await writeJson(USERS, u); }
       return ok({ token: await makeToken(x), me: publicUser(x) });
