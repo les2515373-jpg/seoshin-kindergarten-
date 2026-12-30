@@ -8,6 +8,7 @@ const { createHash, createHmac, timingSafeEqual, randomBytes, scryptSync, random
 const stock = require('./_stock.js');
 const toy = require('./_toy.js');
 const plan = require('./_plan.js');
+const check = require('./_check.js');
 const { readJson, writeJson, updateJson, delJson, listNames, readAll, resetBundles, readBin, writeBin } = require('./_store.js');
 
 const ADMIN_HASH = process.env.EVAL_ADMIN_HASH || '';
@@ -295,6 +296,7 @@ module.exports = async (req, res) => {
       jobs.push(fixedMails().then((f) => { fixed = f; }).catch(() => {}));
       jobs.push(calP.then((c) => {
         cal = calView(c, boss);
+        check.todo(me, add, c.check);   // 안전 점검표
         const today2 = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
         for (const it of c.items) {
           if (it.who === '원장' && !boss) continue;
@@ -310,6 +312,7 @@ module.exports = async (req, res) => {
     if (a.startsWith('st.')) { const [code, out] = await stock.run(me, b); return res.status(code).json(out); }   // 비품 대장
     if (a.startsWith('ty.')) { const [code, out] = await toy.run(me, b); return res.status(code).json(out); }   // 교구 대장
     if (a.startsWith('p.')) { if (a === 'p.save') await calendar(); const [code, out] = await plan.run(me, b); return res.status(code).json(out); }   // 월별 일정표
+    if (a.startsWith('c.')) { if (a !== 'c.get') await calendar(); const [code, out] = await check.run(me, b, users); return res.status(code).json(out); }   // 안전 점검표
     if (a.startsWith('cal.')) {
       const boss = me.role === '원장' || !!me.mgr;
       const c = await calendar();
@@ -662,6 +665,7 @@ module.exports = async (req, res) => {
       if (b.action === 'backup.list') {
         const names = [USERS, BOOK, CAL, RPLAN, stock.FILE, toy.FILE];
         for (const p of [MAIL, GYEOL, SIGN, EDU, REPORT]) names.push(...await listNames(p));
+        names.push(...check.files());
         return res.status(200).json({ names: [...new Set(names)].filter(ok) });
       }
       const want = (Array.isArray(b.names) ? b.names : []).filter(ok).slice(0, 60);

@@ -62,6 +62,7 @@
       { t: '서류 달력', i: 'folder', jump: 'cal' },
     ] },
     { name: '안전·행사·식단', items: [
+      { t: '안전 점검', i: 'check', to: '/check', badge: '/check' },
       { t: '안전교육', i: 'shield', to: '/report?kind=안전' },
       { t: '소방훈련', i: 'fire', to: '/report?kind=소방' },
       { t: '행사 기록', i: 'party', to: '/report?kind=행사', badge: '/report' },

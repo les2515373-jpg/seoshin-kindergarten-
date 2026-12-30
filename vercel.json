@@ -34,6 +34,10 @@
       "destination": "/stock.html"
     },
     {
+      "source": "/check",
+      "destination": "/check.html"
+    },
+    {
       "source": "/report",
       "destination": "/report.html"
     },
