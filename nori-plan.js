@@ -68,13 +68,18 @@
     const all = [...mine, ...ev].sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || (a.time || '').localeCompare(b.time || ''));
     return [...all, ...due.filter((x) => x.date === d)];
   }
+  // 쉬는 선생님(승인된 휴가)은 하루에 한 줄로 모아 맨 아래에
+  function offOn(d) {
+    const l = [0, 6].includes(dow(d)) || HOLIDAY[d] ? [] : (data.off || []).filter((x) => d >= x.from && d <= x.to);
+    return l.length ? [{ src: 'off', kind: '쉬는 선생님', cls: [], title: '쉼 ' + l.map((x) => x.name + (x.tag ? `(${x.tag})` : '')).join(', ') }] : [];
+  }
   const who = (x) => (!x.cls || !x.cls.length || x.cls[0] === '전체' ? '' : x.cls.length === 1 ? x.cls[0] : x.cls.map((c) => c.replace('반', '')).join('·') + '반');
 
   let shown = [];
   function chip(x, d) {
     shown.push([x, d]);
     const w = who(x);
-    return `<button type="button" class="ev ${KC[x.kind] || 'k2'}" data-ev="${shown.length - 1}">${esc(x.title)}${w || x.time ? `<i>${esc([w, x.time].filter(Boolean).join(' '))}</i>` : ''}</button>`;
+    return `<button type="button" class="ev ${x.src === 'off' ? 'k0' : KC[x.kind] || 'k2'}" data-ev="${shown.length - 1}">${esc(x.title)}${w || x.time ? `<i>${esc([w, x.time].filter(Boolean).join(' '))}</i>` : ''}</button>`;
   }
   function draw() {
     if (!data) return;
@@ -82,7 +87,7 @@
     const month = view === 'month';
     const from = month ? ym + '-01' : wk, to = month ? `${ym}-${p2(last(ym))}` : add(wk, 6);
     const due = dues([...new Set([from.slice(0, 7), to.slice(0, 7), moveMonth(to.slice(0, 7), 1)])]);
-    const days = []; for (let d = from; d <= to; d = add(d, 1)) days.push({ d, list: onDay(d, due), hol: HOLIDAY[d] || '' });
+    const days = []; for (let d = from; d <= to; d = add(d, 1)) days.push({ d, list: [...onDay(d, due), ...offOn(d)], hol: HOLIDAY[d] || '' });
     const weekend = days.some((x) => [0, 6].includes(dow(x.d)) && x.list.some((e) => e.rep || !e.end));
     const cols = weekend ? 7 : 5;
     const at = (d) => (dow(d) + 6) % 7;
@@ -102,7 +107,7 @@
         <div class="pl-nav"><button type="button" data-go="-1" aria-label="${month ? '지난달' : '지난주'}">‹</button><button type="button" data-go="0">${month ? '이번 달' : '이번 주'}</button><button type="button" data-go="1" aria-label="${month ? '다음 달' : '다음 주'}">›</button></div>
         <button type="button" data-view>${month ? '한 주만 보기' : '한 달 보기'}</button><button type="button" class="main" data-new>일정 더하기</button></div>
       ${body}
-      <div class="pl-foot"><span class="lg">${KINDS.map((k) => `<span class="ev ${KC[k]}">${k}</span>`).join('')}</span>${month ? '<button type="button" data-copy>이달 일정 복사</button>' : ''}<span class="pl-msg" role="status">${esc(note)}</span></div>`;
+      <div class="pl-foot"><span class="lg">${KINDS.map((k) => `<span class="ev ${KC[k]}">${k}</span>`).join('')}<span class="ev k0">쉬는 선생님</span></span>${month ? '<button type="button" data-copy>이달 일정 복사</button>' : ''}<span class="pl-msg" role="status">${esc(note)}</span></div>`;
     note = '';
   }
 
@@ -137,6 +142,8 @@
   const fail = (e) => { const m = dlg.querySelector('.err'); if (m) m.textContent = e.message; };
 
   function detail(x, d) {
+    if (x.src === 'off') return open(`<p class="kind">쉬는 선생님</p><h3>${mdw(d)}</h3><p class="what">${esc(x.title.slice(2))}</p>
+      <div class="row"><button type="button" class="close" data-x>닫기</button><a class="go" href="/rest">휴가 신청 열기</a></div>`);
     const when = !x.rep && x.end ? `${mdw(x.date)} ~ ${mdw(x.end)}` : mdw(d);
     const from = x.src === 'due' ? '정해진 서류 달력에서 왔어요.' : x.src === 'event' ? '결재된 행사 기안이나 행사 기록에서 왔어요. 날짜는 활동보고에서 고쳐요.' : `${x.by} 선생님이 넣었어요.`;
     open(`<p class="kind">${esc(x.kind)}</p><h3>${esc(x.title)}</h3>

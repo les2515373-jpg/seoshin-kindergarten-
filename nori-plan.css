@@ -24,7 +24,7 @@
 .plan .ev::before { content: ''; position: absolute; left: 2px; top: 3px; bottom: 3px; width: 3px; border-radius: 2px; background: var(--k); }
 .ev i { display: block; font: 12px/1.35 var(--fb); color: var(--ink-soft); }
 .plan button.ev:hover { background: var(--tile); }
-.k1 { --k: var(--k1); } .k2 { --k: var(--k2); } .k3 { --k: var(--k3); } .k4 { --k: var(--k4); }
+.plan .k0 { --k: var(--ink-soft); font-weight: 400; } .k1 { --k: var(--k1); } .k2 { --k: var(--k2); } .k3 { --k: var(--k3); } .k4 { --k: var(--k4); }
 .pl-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
 .lg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-right: auto; } .plan .lg .ev { width: auto; margin: 0; font-size: 12.5px; }
 .pl-msg { font-size: 14px; color: var(--ac); } .pl-msg:empty { display: none; }

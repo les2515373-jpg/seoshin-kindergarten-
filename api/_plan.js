@@ -4,6 +4,7 @@
 // 되풀이 일정은 규칙 하나만 저장하고 날짜는 화면(nori-plan.js)이 편다.
 const { randomBytes } = require('node:crypto');
 const { readJson, updateJson, readAll } = require('./_store.js');
+const { offFor } = require('./_rest.js');
 const PLAN = 'nori/calendar.json', REPORT = 'nori/report/';
 const CLS = ['전체', '시냇물반', '샘물반', '강물반', '바다반', '하늘반'];
 const KINDS = ['행사', '반 활동', '훈련·점검', '회의·교육'];
@@ -36,16 +37,16 @@ function clean(d) {
 }
 
 // reports 를 주면(첫 화면) 다시 읽지 않는다
-async function view(me, { reports, all, plan } = {}) {
+async function view(me, { reports, all, plan, rest } = {}) {
   const from = all ? '' : move(today(), -KEEP);
-  const [p, rs] = await Promise.all([plan || readJson(PLAN).then((c) => c && c.plan), reports || readAll(REPORT)]);
+  const [{ plan: p, rest: r }, rs] = await Promise.all([plan ? { plan, rest } : readJson(PLAN).then((c) => c || {}), reports || readAll(REPORT)]);
   const boss = isBoss(me);
   const items = ((p && p.items) || []).filter((x) => (x.until || x.end || x.date) >= from)
     .map((x) => ({ ...x, mine: boss || x.by === me.name }));
   // 결재된 행사 기안과 행사 기록은 활동보고에서 그대로 보인다
   const events = rs.filter((r) => r.kind === '행사' && r.data && !r.data.날짜모름 && isDay(r.data.날짜 || '') && (r.data.끝날 || r.data.날짜) >= from)
     .map((r) => ({ id: r.id, date: r.data.날짜, end: isDay(r.data.끝날 || '') && r.data.끝날 > r.data.날짜 ? r.data.끝날 : '', title: s(r.data.활동내용 || r.data.기안제목, 60) })).filter((r) => r.title);
-  return { items, events, all: !!all, from };
+  return { items, events, off: offFor(r, from), all: !!all, from };
 }
 
 async function run(me, b) {
@@ -63,7 +64,7 @@ async function run(me, b) {
     if (!id && b.action === 'p.save') {
       if (d.items.length >= MAX) return { out: { code: 400, error: '일정이 너무 많아요. 원장님께 알려 주세요.' } };
       d.items.push({ id: newId, ...c.item, by: me.name, at: now });
-      return { data: file, out: { plan: d } };
+      return { data: file, out: { plan: d, rest: file.rest } };
     }
     const it = d.items.find((x) => x.id === id);
     if (!it) return { out: { code: 404, error: '그 사이 지워진 일정이에요. 화면을 다시 열어 주세요.' } };
@@ -74,10 +75,10 @@ async function run(me, b) {
     } else if (b.action === 'p.skip') it.skip = [...new Set([...(it.skip || []), day])].slice(-80);
     else if (b.action === 'p.stop' && day > it.date) it.until = move(day, -1);
     else d.items = d.items.filter((x) => x !== it);
-    return { data: file, out: { plan: d } };
+    return { data: file, out: { plan: d, rest: file.rest } };
   });
   if (out.error) return [out.code, { error: out.error }];
-  return [200, { ok: true, plan: await view(me, { all: !!b.all, plan: out.plan }) }];
+  return [200, { ok: true, plan: await view(me, { all: !!b.all, plan: out.plan, rest: out.rest }) }];
 }
 // 원 컴퓨터(관리자 열쇠): 원장님이 사진이나 회의자료로 주신 한 달 일정을 한 번에 넣기 (놀이터\plan_add.py)
 // 하나라도 틀리면 아무것도 안 넣고, 날짜와 이름이 같은 것은 건너뛴다. dry 면 세어 보기만

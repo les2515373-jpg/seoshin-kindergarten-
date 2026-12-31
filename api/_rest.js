@@ -166,4 +166,6 @@ async function approved(b) {
   for (const l of okList(restOf(c))) for (let d = l.from; d <= l.to; d = move(d, 1)) if (d >= from && work(d)) days.push({ id: l.id, date: d, name: l.name, kind: l.kind });
   return [200, { ok: true, days }];
 }
-module.exports = { run, todo, dayView, importDuty, approved };
+// 월별 일정표에 보일 쉬는 선생님. 모두가 보는 화면이라 연차인지 병가인지는 보내지 않는다(교육·출장과 반차만 적음)
+const offFor = (rest, from) => okList(restOf({ rest })).filter((l) => l.to >= from).map((l) => ({ name: l.name, from: l.from, to: l.to, tag: /반차/.test(l.kind) ? l.kind.slice(0, 2) : /교육|출장/.test(l.kind) ? l.kind : '' }));
+module.exports = { offFor, run, todo, dayView, importDuty, approved };

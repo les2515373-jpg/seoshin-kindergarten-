@@ -290,7 +290,7 @@ module.exports = async (req, res) => {
       jobs.push(readAll(REPORT).then(async (all) => {   // 결재된 행사 기안에서 미리 넣은 행사 관리대장
         const mine = all.filter((r) => r.writer === me.name && r.data && r.data.기안 && !r.ask && !r.stored);
         for (const r of mine) add('활동', `행사 관리대장 채우기: ${r.data.활동내용 || r.data.기안제목}`, '결재된 기안에서 가져왔어요. 참석 원아와 활동평가를 채워 주세요', '/report?id=' + r.id, 1);
-        sched = await plan.view(me, { reports: all, plan: (await calP).plan || { items: [] } }).catch(() => null);   // 월별 일정표
+        sched = await plan.view(me, { reports: all, plan: (await calP).plan || { items: [] }, rest: (await calP).rest }).catch(() => null);   // 월별 일정표
       }));
       jobs.push(stock.todo(me, add).catch(() => {}));   // 비품 폐기
       let cal = null, fixed = [];
