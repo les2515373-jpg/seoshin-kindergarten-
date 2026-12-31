@@ -45,7 +45,7 @@ function needs(R, l) {
   return out;
 }
 const week = (R, mon) => ({ mon, has: !!R.duty[mon], days: [0, 1, 2, 3, 4].map((i) => { const d = move(mon, i); return { d, hol: HOLIDAY[d] || '', a: duty(R, d, 'a'), b: duty(R, d, 'b'), off: okList(R).filter((l) => covers(l, d)).map((l) => ({ name: l.name, half: /반차/.test(l.kind) ? l.kind.slice(0, 2) : '' })) }; }) });
-const firstWeek = (R) => Object.keys(R.duty).sort()[0] || '';
+const firstWeek = (R) => Object.keys(R.duty).sort()[0] || '', lastWeek = (R) => Object.keys(R.duty).sort().pop() || '';
 const gaps = (R, from) => okList(R).filter((l) => l.to >= from).flatMap((l) => needs(R, l).filter((x) => x.d >= from && duty(R, x.d, x.p).gap === l.id).map((x) => ({ id: l.id, name: l.name, ...x })));
 
 // 첫 화면 「내 할 일」
@@ -62,21 +62,23 @@ function dayView(me, c, names) {
   const R = restOf(c), now = today(), mon = dow(now) === 6 || dow(now) === 0 ? move(monday(now), 7) : monday(now);
   const wait = R.list.filter((l) => l.st === '신청').sort((x, y) => (x.from < y.from ? -1 : 1));
   return { wait: wait.map((l) => ({ ...l, needs: needs(R, l), subOff: okList(R).some((x) => x.name === l.sub && x.from <= l.to && l.from <= x.to) })),
-    gaps: gaps(R, now), off: okList(R).filter((l) => covers(l, now)).map((l) => ({ name: l.name, kind: l.kind, sub: l.sub })), week: week(R, mon), first: firstWeek(R), names };
+    gaps: gaps(R, now), off: okList(R).filter((l) => covers(l, now)).map((l) => ({ name: l.name, kind: l.kind, sub: l.sub })), week: week(R, !R.duty[mon] && firstWeek(R) > mon ? firstWeek(R) : mon), names };   // 순번이 시작하기 전에는 첫 주를 미리 보인다
 }
-function view(me, c, names) {
+function view(me, c, names, page) {
   const R = restOf(c), now = today(), boss = isBoss(me), mon = monday(now), weeks = [];
-  let from = R.duty[mon] || !firstWeek(R) || firstWeek(R) < mon ? mon : firstWeek(R);
+  const start = R.duty[mon] || !firstWeek(R) || firstWeek(R) < mon ? mon : firstWeek(R), last = lastWeek(R);
+  // 넉 주씩 넘겨 본다 (page: 보고 싶은 첫 월요일)
+  const from = isDay(s(page, 10)) && dow(page) === 1 && page > start && page <= last ? page : start;
   for (let i = 0; i < 4; i++) weeks.push(week(R, move(from, 7 * i)));
   const show = R.list.filter((l) => (boss || l.name === me.name) && l.to >= move(now, -60)).sort((x, y) => (x.from < y.from ? 1 : -1));
-  return { ok: true, today: now, kinds: KINDS, names, weeks, list: show, off: okList(R).filter((l) => l.to >= now && l.from <= move(now, 30)).sort((x, y) => (x.from < y.from ? -1 : 1)).map((l) => ({ name: l.name, from: l.from, to: l.to, half: /반차/.test(l.kind) ? l.kind.slice(0, 2) : '' })),
+  return { ok: true, today: now, page: from, prev: from > start ? (move(from, -28) > start ? move(from, -28) : start) : '', next: move(from, 28) <= last ? move(from, 28) : '', kinds: KINDS, names, weeks, list: show, off: okList(R).filter((l) => l.to >= now && l.from <= move(now, 30)).sort((x, y) => (x.from < y.from ? -1 : 1)).map((l) => ({ name: l.name, from: l.from, to: l.to, half: /반차/.test(l.kind) ? l.kind.slice(0, 2) : '' })),
     base: boss ? Object.fromEntries(weeks.filter((w) => w.has).map((w) => [w.mon, R.duty[w.mon]])) : undefined };
 }
 
 async function run(me, b, users) {
   const names = (await users()).list.map((x) => x.name), chief = me.role === '원장', boss = isBoss(me), now = today(), at = new Date().toISOString();
   const bad = (code, error) => ({ out: { code, error } });
-  if (b.action === 'v.get') return [200, view(me, await readJson(CAL), names)];
+  if (b.action === 'v.get') return [200, view(me, await readJson(CAL), names, b.page)];
   let make = null;
   if (b.action === 'v.ask') {
     const name = boss && b.name ? s(b.name, 10) : me.name, kind = s(b.kind, 6), from = s(b.from, 10), sub = s(b.sub, 10);
@@ -136,7 +138,7 @@ async function run(me, b, users) {
     return done;
   });
   if (out.error) return [out.code, { error: out.error }];
-  return [200, b.day ? { ok: true, rest: dayView(me, out.cal, names) } : view(me, out.cal, names)];
+  return [200, b.day ? { ok: true, rest: dayView(me, out.cal, names) } : view(me, out.cal, names, b.page)];
 }
 
 // 원 컴퓨터(관리자 열쇠): 조출·하원표 넣기. 보낸 주만 바꾸고 휴가는 건드리지 않는다
@@ -156,4 +158,12 @@ async function importDuty(b) {
     return { data: c, out: res };
   })];
 }
-module.exports = { run, todo, dayView, importDuty };
+// 원 컴퓨터(관리자 열쇠): 승인된 휴가를 쉬는 날을 뺀 하루씩으로 (놀이터\leave_sync.py 가 운영문서 사이트 연차 대장에 맞춘다)
+async function approved(b) {
+  const from = isDay(s(b.from, 10)) ? s(b.from, 10) : '', c = await readJson(CAL);
+  if (!c) return [409, { error: '휴가 기록을 읽지 못했어요.' }];   // 빈 목록으로 답하면 대장에서 모두 지워지므로 멈춘다
+  const days = [];
+  for (const l of okList(restOf(c))) for (let d = l.from; d <= l.to; d = move(d, 1)) if (d >= from && work(d)) days.push({ id: l.id, date: d, name: l.name, kind: l.kind });
+  return [200, { ok: true, days }];
+}
+module.exports = { run, todo, dayView, importDuty, approved };

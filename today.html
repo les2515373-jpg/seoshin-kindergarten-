@@ -146,9 +146,10 @@ function draw() {
     return [c.name, [t, late].filter(Boolean).join('. '), !!late || c.bad];
   }));
   $('off').innerHTML = rows(r.off.map((o) => [o.name, `${o.kind}${o.sub ? `, 업무대행 ${o.sub}` : ''}`]), '모든 선생님이 나오세요.');
-  $('weekH').textContent = r.week.mon > now ? '다음 주 조출·하원' : '이번 주 조출·하원';
+  const away = (Date.parse(r.week.mon) - Date.parse(now)) / 864e5;
+  $('weekH').textContent = away > 7 ? `${Nori.md(r.week.mon)} 주 조출·하원 미리 보기` : away > 0 ? '다음 주 조출·하원' : '이번 주 조출·하원';
   $('week').innerHTML = weekTable(r.week, now);
-  $('weekNote').textContent = !r.week.has ? (r.first > now ? `조출·하원 순번은 ${Nori.md(r.first)} 주부터 보여요.` : '이 주의 조출·하원표가 아직 없어요.') : r.week.days.some((d) => d.a.was || d.b.was) ? '밑줄 친 분이 그날 대신해요.' : '';
+  $('weekNote').textContent = !r.week.has ? '이 주의 조출·하원표가 아직 없어요.' : away > 7 ? '순번이 시작하는 첫 주예요. 그다음 주는 아래에서 넘겨 볼 수 있어요.' : r.week.days.some((d) => d.a.was || d.b.was) ? '밑줄 친 분이 그날 대신해요.' : '';
   const plan = V.plan ? NoriPlan.on(now, V.plan) : [];
   $('plan').innerHTML = rows(plan.map((x) => [x.time ? clock(x.time) : x.kind, [x.title, x.who, x.place].filter(Boolean).join(', ')]), '오늘 넣은 일정이 없어요.');
   $('due').innerHTML = rows([...V.due.map((d) => [Nori.md(d.due), `${d.title}${d.left < 0 ? `, ${-d.left}일 지남` : d.left === 0 ? ', 오늘까지' : `, ${d.left}일 남음`}`, d.left <= 3]),

@@ -762,10 +762,10 @@ module.exports = async (req, res) => {
       return res.status(200).json(out);
     } catch (e) { return res.status(500).json({ error: 'server' }); }
   }
-  if (req.method === 'POST' && b && b.action === 'v.import') {   // 원 컴퓨터(관리자 열쇠): 조출·하원표 넣기 (놀이터\duty_import.py)
+  if (req.method === 'POST' && b && ['v.import', 'v.approved'].includes(b.action)) {   // 원 컴퓨터(관리자 열쇠): 조출·하원표 넣기 (놀이터\duty_import.py), 승인된 휴가 내보내기 (놀이터\leave_sync.py)
     res.setHeader('cache-control', 'no-store');
     if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
-    try { await calendar(); const [code, out] = await rest.importDuty(b); return res.status(code).json(out); } catch (e) { return res.status(500).json({ error: 'server' }); }
+    try { if (b.action === 'v.import') await calendar(); const [code, out] = b.action === 'v.import' ? await rest.importDuty(b) : await rest.approved(b); return res.status(code).json(out); } catch (e) { return res.status(500).json({ error: 'server' }); }
   }
   if (req.method === 'POST' && b && b.action === 'p.add') {   // 원 컴퓨터(관리자 열쇠): 한 달 일정 한 번에 넣기
     res.setHeader('cache-control', 'no-store');

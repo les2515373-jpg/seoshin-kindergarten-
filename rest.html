@@ -30,6 +30,7 @@
   .li .linkish { min-height: 44px; }
   .st { font-size: 15px; border-radius: 999px; padding: 3px 12px; background: var(--tile); white-space: nowrap; }
   .st.y { background: var(--ac); color: #fff; } .st.n { background: #FBEEE8; color: #8A3524; }
+  .pager { display: flex; justify-content: space-between; gap: 8px; margin-top: 20px; }
   .week + .week { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line2); }
   .week h3 { margin: 0 0 6px; display: flex; justify-content: space-between; align-items: center; }
   .wk { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 15.5px; word-break: keep-all; }
@@ -60,7 +61,7 @@
       <p class="msg" id="msg" role="status"></p>
     </form>
     <section class="card"><h2 id="listH">내 휴가</h2><ul class="li" id="list"></ul></section>
-    <section class="card"><h2>조출·하원 순번</h2><div id="weeks"></div></section>
+    <section class="card"><h2>조출·하원 순번</h2><div id="weeks"></div><div class="pager" id="pager"></div></section>
     <section class="card"><h2>한 달 안에 쉬는 선생님</h2><ul class="li" id="off"></ul></section>
   </main>
 </div>
@@ -97,6 +98,7 @@ function draw() {
     <small>${[l.sub ? `업무대행 ${esc(l.sub)}` : '', esc(l.note || '')].filter(Boolean).join(', ')}</small>${l.st !== '승인' || chief ? `<button type="button" class="linkish" data-del="${l.id}" aria-label="${span(l)} ${esc(l.kind)} 거두기">거두기</button>` : ''}</li>`).join('') || '<li class="hint">아직 신청한 휴가가 없어요.</li>';
   $('off').innerHTML = V.off.map((l) => `<li><span>${esc(l.name)}</span><span>${span(l)} ${l.half}</span></li>`).join('') || '<li class="hint">없어요.</li>';
   const some = V.weeks.filter((w) => w.has);
+  $('pager').innerHTML = V.prev || V.next ? `<button type="button" class="btn ghost small" data-page="${V.prev}"${V.prev ? '' : ' disabled'}>앞 4주</button><button type="button" class="btn ghost small" data-page="${V.next}"${V.next ? '' : ' disabled'}>다음 4주</button>` : '';
   $('weeks').innerHTML = some.map((w) => {
     const base = V.base && V.base[w.mon], names = base ? [...new Set([base.a, base.b, ...V.names])] : [];
     return `<div class="week"><h3>${Nori.md(w.mon)} 주${base ? `<button type="button" class="linkish" data-edit="${w.mon}">${edit === w.mon ? '그만' : '담당 바꾸기'}</button>` : ''}</h3>${weekTable(w, now)}
@@ -109,18 +111,19 @@ async function load() { try { V = await Nori.api('v.get'); setup(); Nori.view('m
 $('form').onsubmit = async (e) => {
   e.preventDefault(); $('send').disabled = true; Nori.say($('msg'), '');
   try {
-    V = await Nori.api('v.ask', { name: Nori.boss() ? $('fName').value : '', kind: kind(), from: $('fFrom').value, to: $('fTo').value, sub: $('fSub').value, memo: $('fMemo').value });
+    V = await Nori.api('v.ask', { page: V.page, name: Nori.boss() ? $('fName').value : '', kind: kind(), from: $('fFrom').value, to: $('fTo').value, sub: $('fSub').value, memo: $('fMemo').value });
     $('fFrom').value = $('fTo').value = $('fMemo').value = ''; draw();
     Nori.say($('msg'), '신청했어요. 원장님이 승인하면 아래에 「승인」으로 바뀌어요.', 'ok');
   } catch (err) { Nori.say($('msg'), err.message, 'err'); }
   $('send').disabled = false;
 };
 $('wrap').addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-del],[data-edit],[data-save]'); if (!b) return; const s = b.dataset;
+  const b = e.target.closest('[data-del],[data-edit],[data-save],[data-page]'); if (!b) return; const s = b.dataset;
   if (s.edit) { edit = edit === s.edit ? '' : s.edit; return draw(); }
   if (s.del && !confirm('이 휴가를 거둘까요? 바뀐 조출·하원도 원래대로 돌아가요.')) return;
   b.disabled = true;
-  try { V = s.del ? await Nori.api('v.cancel', { id: s.del }) : await Nori.api('v.duty', { mon: s.save, a: $('eA').value, b: $('eB').value }); edit = ''; draw(); }
+  if (s.page) { try { V = await Nori.api('v.get', { page: s.page }); edit = ''; draw(); $('weeks').closest('section').scrollIntoView(); } catch (err) { b.disabled = false; Nori.say($('msg'), err.message, 'err'); } return; }
+  try { V = s.del ? await Nori.api('v.cancel', { id: s.del, page: V.page }) : await Nori.api('v.duty', { mon: s.save, page: V.page, a: $('eA').value, b: $('eB').value }); edit = ''; draw(); }
   catch (err) { b.disabled = false; Nori.say(s.save ? $('eMsg') : $('msg'), err.message, 'err'); if (s.del) $('msg').scrollIntoView({ block: 'center' }); }
 });
 Nori.start({ app: 'all', name: '휴가 신청', onEnter: load });
