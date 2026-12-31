@@ -63,6 +63,8 @@ const PUBLIC = [
   'nori-holiday.js',
   'check.html',
   'check-items.js',
+  'today.html',
+  'rest.html',
   'nori-plan.js',
   'nori-plan.css',
   'nori-skin.js',

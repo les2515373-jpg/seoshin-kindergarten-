@@ -55,6 +55,7 @@
       { t: '일지 확인', i: 'stamp', to: DOCS + '관리', who: '원장' },
     ] },
     { name: '결재·서명·마감', items: [
+      { t: '오늘 한 장', i: 'chart', to: '/today', who: '관리', badge: '/today' },
       { t: '기안 쓰기', i: 'write', to: '/gyeol#new' },
       { t: '내부결재', i: 'flag', to: '/gyeol', badge: '/gyeol' },
       { t: '서명 확인서', i: 'sign', to: '/sign', badge: '/sign' },
@@ -75,8 +76,9 @@
       { t: '폐기 신청', i: 'bin', to: '/stock#out', badge: '/stock' },
     ] },
     { name: '교직원', items: [
+      { t: '휴가 신청', i: 'cal', to: '/rest', badge: '/rest' },
       { t: '연수 기록', i: 'cap', to: '/staff', badge: '/staff' },
-      { t: '연차 대장', i: 'cal', to: DOCS + '관리?to=연차', who: '원장' },
+      { t: '연차 대장', i: 'folder', to: DOCS + '관리?to=연차', who: '원장' },
       { t: '신입 서류', i: 'hire', to: '/staff#newdocs' },
       { t: '선생님 현황', i: 'team', to: '/staff#people', who: '관리' },
       { t: '교사 면담', i: 'cup', to: '/teacher-talk.html' },

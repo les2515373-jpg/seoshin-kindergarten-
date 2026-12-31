@@ -101,6 +101,17 @@ async function run(me, b, users) {
   });
   return show(day.slice(0, 7));
 }
+// 「오늘 한 장」: 점검표마다 오늘 적었는지, 최근 이레에 빠진 날이 있는지
+const day = () => readJson(file(today().slice(0, 4)));
+function dayView(c, f) {
+  const now = today(), k = c || {}, open = Object.values(k.open || {}).reduce((a, b) => a + b, 0);
+  const rows = KEYS.map((key) => {
+    const r = (((f && f.d) || {})[now] || {})[key], miss = [];
+    for (let d = move(now, -7); d < now; d = move(d, 1)) if (workday(d, k.off) && (k.start || {})[key] <= d && !((k.done || {})[key] || []).includes(d)) miss.push(d);
+    return { name: SHEETS[key].name, who: (k.who || {})[key] || '', at: r ? r.at : '', bad: r ? r.bad.filter((x) => !x.fix).length : 0, miss };
+  });
+  return { rows, open, rest: !workday(now, k.off) };
+}
 // 백업할 파일: 올해와 지난해
 const files = () => { const y = Number(today().slice(0, 4)); return [file(y - 1), file(y)]; };
-module.exports = { run, todo, files };
+module.exports = { run, todo, files, day, dayView };

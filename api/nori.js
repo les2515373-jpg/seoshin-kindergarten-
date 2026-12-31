@@ -9,6 +9,7 @@ const stock = require('./_stock.js');
 const toy = require('./_toy.js');
 const plan = require('./_plan.js');
 const check = require('./_check.js');
+const rest = require('./_rest.js');
 const { readJson, writeJson, updateJson, delJson, listNames, readAll, resetBundles, readBin, writeBin } = require('./_store.js');
 
 const ADMIN_HASH = process.env.EVAL_ADMIN_HASH || '';
@@ -19,7 +20,7 @@ const GYEOL = 'nori/gyeol/';
 const MAX_MAIL = 500;
 const MAX_GYEOL = 3000;
 const TOKEN_DAYS = 30;
-const MAIL_APPS = ['내부결재', '서명 확인서', '활동보고', '채용·연수대장', '비품·교구 대장', '비품 대장', '평가제 준비', '운영문서', '교사 면담', '가정통신문', '놀이 아카이브', '실무도구', '식단 알레르기', '놀이터', '그 밖의 것'];
+const MAIL_APPS = ['내부결재', '서명 확인서', '활동보고', '채용·연수대장', '비품·교구 대장', '비품 대장', '평가제 준비', '운영문서', '교사 면담', '가정통신문', '놀이 아카이브', '오늘 한 장', '휴가·조출', '실무도구', '식단 알레르기', '놀이터', '그 밖의 것'];
 const APP_KEYS = ['gyeol', 'sign', 'staff'];   // 계정으로 여는 앱
 const SIGN = 'nori/sign/';
 const EDU = 'nori/edu/';
@@ -297,6 +298,7 @@ module.exports = async (req, res) => {
       jobs.push(calP.then((c) => {
         cal = calView(c, boss);
         check.todo(me, add, c.check);   // 안전 점검표
+        rest.todo(me, add, c.rest);     // 휴가와 조출·하원
         const today2 = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
         for (const it of c.items) {
           if (it.who === '원장' && !boss) continue;
@@ -313,6 +315,18 @@ module.exports = async (req, res) => {
     if (a.startsWith('ty.')) { const [code, out] = await toy.run(me, b); return res.status(code).json(out); }   // 교구 대장
     if (a.startsWith('p.')) { if (a === 'p.save') await calendar(); const [code, out] = await plan.run(me, b); return res.status(code).json(out); }   // 월별 일정표
     if (a.startsWith('c.')) { if (a !== 'c.get') await calendar(); const [code, out] = await check.run(me, b, users); return res.status(code).json(out); }   // 안전 점검표
+    if (a.startsWith('v.')) { if (a !== 'v.get') await calendar(); const [code, out] = await rest.run(me, b, users); return res.status(code).json(out); }   // 휴가 신청, 조출·하원
+    if (a === 'day') {                      // 「오늘 한 장」: 원장님과 관리자가 아침에 보는 한 화면 (2026-12-31)
+      const boss = me.role === '원장';
+      if (!boss && !me.mgr) return no(403, '원장님과 관리자만 볼 수 있어요.');
+      const more = [], add = (tag, text, sub, url, n) => { if (n) more.push({ tag, text, sub, url }); };
+      const [c, u, docs, signs, sheets] = await Promise.all([calendar(), users(), boss ? readAll(GYEOL) : [], readAll(SIGN), check.day(), stock.todo(me, add).catch(() => {})]);
+      const open = signs.filter((d) => !d.draft).map((d) => ({ id: d.id, title: d.title, date: d.date, left: (d.targets || []).filter((t) => !(d.signs || {})[t]).length })).filter((d) => d.left);
+      const due = calView(c, true).items.filter((it) => it.next && it.next.left <= Math.max(31, it.before)).map((it) => ({ title: it.title, ...it.next })).sort((x, y) => x.left - y.left).slice(0, 5);
+      const planView = await plan.view(me, { plan: c.plan || { items: [] } }).catch(() => null);
+      return ok({ today: koToday(), me: publicUser(me), docs: docs.filter((g) => g.status === '결재대기').sort((x, y) => (x.updated < y.updated ? -1 : 1)), more, signs: open, due, plan: planView,
+        check: check.dayView(c.check, sheets), rest: rest.dayView(me, c, u.list.map((x) => x.name)) });
+    }
     if (a.startsWith('cal.')) {
       const boss = me.role === '원장' || !!me.mgr;
       const c = await calendar();
@@ -747,6 +761,11 @@ module.exports = async (req, res) => {
       });
       return res.status(200).json(out);
     } catch (e) { return res.status(500).json({ error: 'server' }); }
+  }
+  if (req.method === 'POST' && b && b.action === 'v.import') {   // 원 컴퓨터(관리자 열쇠): 조출·하원표 넣기 (놀이터\duty_import.py)
+    res.setHeader('cache-control', 'no-store');
+    if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
+    try { await calendar(); const [code, out] = await rest.importDuty(b); return res.status(code).json(out); } catch (e) { return res.status(500).json({ error: 'server' }); }
   }
   if (req.method === 'POST' && b && b.action === 'p.add') {   // 원 컴퓨터(관리자 열쇠): 한 달 일정 한 번에 넣기
     res.setHeader('cache-control', 'no-store');

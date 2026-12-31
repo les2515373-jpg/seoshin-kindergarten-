@@ -219,5 +219,7 @@
     narrow.addEventListener('change', draw);
     draw();
   }
-  window.NoriPlan = { start, setCal(c) { cal = c; if (data) draw(); } };
+  // 다른 화면(오늘 한 장)에서 하루 일정만 받아 갈 때
+  const on = (d, p) => { const keep = data; data = p; const r = onDay(d, []); data = keep; return r.map((x) => ({ ...x, who: who(x) })); };
+  window.NoriPlan = { on, start, setCal(c) { cal = c; if (data) draw(); } };
 })();

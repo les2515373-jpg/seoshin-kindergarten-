@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko" class="kit">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>휴가 신청 | 서신 놀이터</title>
+<link rel="icon" href="favicon.svg">
+<link rel="apple-touch-icon" href="/nori-icon-180.png">
+<link rel="manifest" href="/nori.webmanifest">
+<meta name="apple-mobile-web-app-title" content="서신 놀이터">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="nori-kit.css">
+<link rel="stylesheet" href="nori-skin.css">
+<style>
+  .card { word-break: keep-all; }
+  .kinds { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0; }
+  .kinds label { margin: 0; position: relative; }
+  .kinds input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .kinds span { display: block; border: 1.5px solid #B9BDB8; border-radius: 999px; padding: 7px 16px; min-height: 44px; font-size: 16px; }
+  .kinds input:checked + span { background: var(--ac); border-color: var(--ac); color: #fff; }
+  .kinds input:focus-visible + span { outline: 3px solid var(--ac); outline-offset: 2px; }
+  .li { list-style: none; margin: 0; padding: 0; }
+  .li li { padding: 12px 0; border-top: 1px solid var(--line2); display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; }
+  .li li:first-child { border-top: 0; }
+  .li small { grid-column: 1; font-size: 15px; color: var(--soft); }
+  .li .linkish { min-height: 44px; }
+  .st { font-size: 15px; border-radius: 999px; padding: 3px 12px; background: var(--tile); white-space: nowrap; }
+  .st.y { background: var(--ac); color: #fff; } .st.n { background: #FBEEE8; color: #8A3524; }
+  .week + .week { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line2); }
+  .week h3 { margin: 0 0 6px; display: flex; justify-content: space-between; align-items: center; }
+  .wk { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 15.5px; word-break: keep-all; }
+  .wk th, .wk td { padding: 9px 2px; text-align: center; border-top: 1px solid var(--line2); font-weight: 400; }
+  .wk thead th, .wk thead td { border: 0; color: var(--soft); }
+  .wk tbody th { color: var(--soft); text-align: left; }
+  .wk tr > :first-child { width: 3em; }
+  .wk .now { background: var(--tile); }
+  .wk .now[scope] { color: var(--ink); border-radius: 10px 10px 0 0; }
+  .new { color: var(--ac); text-decoration: underline; text-underline-offset: 4px; }
+  .miss { color: #A33A2E; }
+</style>
+<script src="nori-skin.js"></script>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <main data-view="main" hidden>
+    <form class="card" id="form">
+      <h2>휴가 신청하기</h2>
+      <div id="nameRow" hidden><label for="fName">누구의 휴가인가요</label><select id="fName"></select></div>
+      <label id="kindL">종류</label><div class="kinds" id="kinds" role="radiogroup" aria-labelledby="kindL"></div>
+      <div class="grid2"><div><label for="fFrom">쉬는 날</label><input type="date" id="fFrom" required></div>
+        <div id="toRow"><label for="fTo">마지막 날 (하루면 비워 두세요)</label><input type="date" id="fTo"></div></div>
+      <label for="fSub">업무대행 선생님</label><select id="fSub"></select>
+      <label for="fMemo">원장님께 남길 말 (없어도 돼요)</label><input id="fMemo" maxlength="100">
+      <p class="hint">조출이나 하원 담당인 날과 겹치면 원장님께 저절로 알려 드려요.</p>
+      <div class="row" style="margin-top:14px"><button class="btn" type="submit" id="send">신청하기</button></div>
+      <p class="msg" id="msg" role="status"></p>
+    </form>
+    <section class="card"><h2 id="listH">내 휴가</h2><ul class="li" id="list"></ul></section>
+    <section class="card"><h2>조출·하원 순번</h2><div id="weeks"></div></section>
+    <section class="card"><h2>한 달 안에 쉬는 선생님</h2><ul class="li" id="off"></ul></section>
+  </main>
+</div>
+<script src="nori-kit.js"></script>
+<script>
+const { $, esc } = Nori;
+const DOW = '일월화수목금토';
+const dow = (d) => new Date(d + 'T00:00:00Z').getUTCDay();
+// 한 주 조출·하원 표. 밑줄은 휴가 때문에 대신하는 분
+function weekTable(w, now) {
+  const c = (d) => (d === now ? ' class="now"' : ''), who = (x) => (x.n ? (x.was ? `<span class="new">${esc(x.n)}</span>` : esc(x.n)) : x.gap ? '<span class="miss">비었음</span>' : '');
+  const row = (name, f) => `<tr><th scope="row">${name}</th>${w.days.map((d) => `<td${c(d.d)}>${f(d)}</td>`).join('')}</tr>`;
+  return `<table class="wk"><thead><tr><td></td>${w.days.map((d) => `<th scope="col"${c(d.d)}>${DOW[dow(d.d)]} ${+d.d.slice(8)}</th>`).join('')}</tr></thead><tbody>
+    ${w.has ? row('조출', (d) => (d.hol ? esc(d.hol) : who(d.a))) + row('하원', (d) => (d.hol ? '' : who(d.b))) : ''}
+    ${row('쉼', (d) => (d.hol ? '' : d.off.map((o) => esc(o.name) + (o.half ? `<br><small>${esc(o.half)}</small>` : '')).join('<br>')))}</tbody></table>`;
+}
+let V = null, edit = '';
+const mdw = (d) => `${Nori.md(d)}(${DOW[dow(d)]})`;
+const span = (l) => (l.from === l.to ? mdw(l.from) : `${mdw(l.from)} ~ ${mdw(l.to)}`);
+const opts = (list, sel, first) => (first ? `<option value="">${first}</option>` : '') + list.map((n) => `<option${n === sel ? ' selected' : ''}>${esc(n)}</option>`).join('');
+const kind = () => document.querySelector('[name=kind]:checked').value;
+
+function setup() {
+  $('kinds').innerHTML = V.kinds.map((k, i) => `<label><input type="radio" name="kind" value="${k}"${i ? '' : ' checked'}><span>${k}</span></label>`).join('');
+  $('kinds').onchange = () => { $('toRow').hidden = /반차/.test(kind()); };
+  $('nameRow').hidden = !Nori.boss(); $('fName').innerHTML = opts(V.names, Nori.me.name);
+  const subs = () => { $('fSub').innerHTML = opts(V.names.filter((n) => n !== $('fName').value), '', '아직 안 정했어요'); };
+  $('fName').onchange = subs; subs();
+}
+function draw() {
+  const boss = Nori.boss(), chief = Nori.me.role === '원장', now = V.today;
+  $('listH').textContent = boss ? '신청한 휴가' : '내 휴가';
+  $('list').innerHTML = V.list.map((l) => `<li><span>${boss ? `${esc(l.name)} ` : ''}${esc(l.kind)}, ${span(l)}</span><span class="st ${l.st === '승인' ? 'y' : l.st === '반려' ? 'n' : ''}">${l.st === '신청' ? '기다리는 중' : l.st}</span>
+    <small>${[l.sub ? `업무대행 ${esc(l.sub)}` : '', esc(l.note || '')].filter(Boolean).join(', ')}</small>${l.st !== '승인' || chief ? `<button type="button" class="linkish" data-del="${l.id}" aria-label="${span(l)} ${esc(l.kind)} 거두기">거두기</button>` : ''}</li>`).join('') || '<li class="hint">아직 신청한 휴가가 없어요.</li>';
+  $('off').innerHTML = V.off.map((l) => `<li><span>${esc(l.name)}</span><span>${span(l)} ${l.half}</span></li>`).join('') || '<li class="hint">없어요.</li>';
+  const some = V.weeks.filter((w) => w.has);
+  $('weeks').innerHTML = some.map((w) => {
+    const base = V.base && V.base[w.mon], names = base ? [...new Set([base.a, base.b, ...V.names])] : [];
+    return `<div class="week"><h3>${Nori.md(w.mon)} 주${base ? `<button type="button" class="linkish" data-edit="${w.mon}">${edit === w.mon ? '그만' : '담당 바꾸기'}</button>` : ''}</h3>${weekTable(w, now)}
+      ${edit === w.mon ? `<div class="grid2"><div><label for="eA">조출</label><select id="eA">${opts(names, base.a)}</select></div><div><label for="eB">하원</label><select id="eB">${opts(names, base.b)}</select></div></div>
+        <div class="row" style="margin-top:12px"><button type="button" class="btn small" data-save="${w.mon}">이 주 담당 저장</button></div><p class="msg" id="eMsg" role="status"></p>` : ''}</div>`;
+  }).join('') || '<p class="hint">조출·하원표를 아직 넣지 않았어요.</p>';
+}
+async function load() { try { V = await Nori.api('v.get'); setup(); Nori.view('main'); draw(); } catch (e) { Nori.showLogin(); Nori.say($('nkMsg'), e.message, 'err'); } }
+
+$('form').onsubmit = async (e) => {
+  e.preventDefault(); $('send').disabled = true; Nori.say($('msg'), '');
+  try {
+    V = await Nori.api('v.ask', { name: Nori.boss() ? $('fName').value : '', kind: kind(), from: $('fFrom').value, to: $('fTo').value, sub: $('fSub').value, memo: $('fMemo').value });
+    $('fFrom').value = $('fTo').value = $('fMemo').value = ''; draw();
+    Nori.say($('msg'), '신청했어요. 원장님이 승인하면 아래에 「승인」으로 바뀌어요.', 'ok');
+  } catch (err) { Nori.say($('msg'), err.message, 'err'); }
+  $('send').disabled = false;
+};
+$('wrap').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-del],[data-edit],[data-save]'); if (!b) return; const s = b.dataset;
+  if (s.edit) { edit = edit === s.edit ? '' : s.edit; return draw(); }
+  if (s.del && !confirm('이 휴가를 거둘까요? 바뀐 조출·하원도 원래대로 돌아가요.')) return;
+  b.disabled = true;
+  try { V = s.del ? await Nori.api('v.cancel', { id: s.del }) : await Nori.api('v.duty', { mon: s.save, a: $('eA').value, b: $('eB').value }); edit = ''; draw(); }
+  catch (err) { b.disabled = false; Nori.say(s.save ? $('eMsg') : $('msg'), err.message, 'err'); if (s.del) $('msg').scrollIntoView({ block: 'center' }); }
+});
+Nori.start({ app: 'all', name: '휴가 신청', onEnter: load });
+</script>
+</body>
+</html>

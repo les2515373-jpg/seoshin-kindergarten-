@@ -38,6 +38,14 @@
       "destination": "/check.html"
     },
     {
+      "source": "/today",
+      "destination": "/today.html"
+    },
+    {
+      "source": "/rest",
+      "destination": "/rest.html"
+    },
+    {
       "source": "/report",
       "destination": "/report.html"
     },
