@@ -1,7 +1,7 @@
 // 서신놀이 아카이브 데이터. 한 줄 = 날짜(YYMMDD)|게시물코드|종류(P놀이 L가정통신문 N소식)|제목|주제|재료
 // 7번째 칸 c = images/play/코드.jpg 표지(가로 160px)가 있음. 새 게시물은 맨 아래에 같은 형식으로 추가하고 updated 날짜를 바꾸면 됩니다.
 window.SEOSHIN_ARCHIVE = {
-updated: "2026-12-26",
+updated: "2027-01-01",
 posts: `
 211119|CWcWDEWBUhH|P|우리의 권리를 생각하는 놀이|me,friends||c
 211119|CWcX8H6Bpla|N|서신의 하루|||c
@@ -1236,5 +1236,9 @@ posts: `
 261224|DhUYVPyobVV|P|솜공 눈싸움과 구멍 난 눈밭 지나기|winter,body,friends|ball,thread|c
 261225|DhWvlZcCWOe|P|컵 트리와 달걀판 트리, 산타 썰매 놀이|winter,roles,events|paper,recycle,ball|c
 261226|DhZMeTooZjx|P|손전등 빛 그림과 크리스마스 놀이 축제|winter,science,events|light,paper,ball|c
+261227|Dhb6-ClIboD|P|크리스마스 쿠킹데이와 루돌프 머핀|winter,food,events|food|c
+261228|DheOtWXITRr|P|상자집 꾸미기와 꼬마 산타 선물 배달|winter,roles,events|paper,thread|c
+261231|Dhl3v5GRQ8S|N|비품·교구 대장 하나로 모으기|||c
+261231|DhmqydKJV5A|N|가을 나뭇잎 작품과 새해 인사|||c
 `
 };
