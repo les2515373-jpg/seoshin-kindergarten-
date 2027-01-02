@@ -82,7 +82,7 @@
   function chip(x, d) {
     shown.push([x, d]);
     const w = who(x);
-    return `<button type="button" class="ev ${x.src === 'off' ? 'k0' : KC[x.kind] || 'k2'}${x.done ? ' fin' : ''}" data-ev="${shown.length - 1}">${esc(x.title)}${w || x.time ? `<i>${esc([w, x.time].filter(Boolean).join(' '))}</i>` : ''}</button>`;
+    return `<button type="button" class="ev ${x.src === 'off' ? 'k0' : KC[x.kind] || 'k2'}${x.done ? ' fin' : x.src === 'due' && !x.quiet && x.due < today ? ' late' : ''}" data-ev="${shown.length - 1}">${esc(x.title)}${w || x.time ? `<i>${esc([w, x.time].filter(Boolean).join(' '))}</i>` : ''}</button>`;
   }
   function draw() {
     if (!data) return;
@@ -98,15 +98,15 @@
     let body;
     if (narrow.matches) {
       const rows = days.filter((x) => (at(x.d) < cols && (!month || x.d === today)) || (at(x.d) < cols && (x.list.length || x.hol)));
-      body = `<ul class="pl-list">${rows.map((x) => `<li class="${x.d === today ? 'now' : ''}${x.hol ? ' hol' : ''}"><button type="button" class="dn" data-day="${x.d}" aria-label="${mdw(x.d)} 일정 더하기"><b>${Number(x.d.slice(8))}</b>${DOW[dow(x.d)]}</button>
+      body = `<ul class="pl-list">${rows.map((x) => `<li class="${x.d === today ? 'now' : x.d < today ? 'past' : ''}${x.hol ? ' hol' : ''}"><button type="button" class="dn" data-day="${x.d}" aria-label="${mdw(x.d)} 일정 더하기"><b>${Number(x.d.slice(8))}</b>${DOW[dow(x.d)]}${x.d === today ? '<em>오늘</em>' : ''}</button>
         <div>${x.hol ? `<span class="hn">${x.hol}</span>` : ''}${x.list.map((e) => chip(e, x.d)).join('') || (x.hol ? '' : '<span class="none">일정 없음</span>')}</div></li>`).join('') || '<li><div class="none">이달에 넣은 일정이 없어요.</div></li>'}</ul>`;
     } else {
       const lead = Math.min(at(days.find((x) => at(x.d) < cols).d), cols);
       const cells = days.filter((x) => at(x.d) < cols);
       body = `<div class="pl-grid" style="--c:${cols}">${[...'월화수목금토일'].slice(0, cols).map((w) => `<span class="wd">${w}</span>`).join('')}${'<div class="off"></div>'.repeat(lead)}${cells.map((x) =>
-        `<div class="${x.d === today ? 'now' : ''}${x.hol ? ' hol' : ''}"><button type="button" class="dn" data-day="${x.d}" aria-label="${mdw(x.d)} 일정 더하기"><b>${Number(x.d.slice(8))}</b>${x.hol ? `<span class="hn">${x.hol}</span>` : '<span class="plus" aria-hidden="true">+</span>'}</button>${x.list.map((e) => chip(e, x.d)).join('')}</div>`).join('')}${'<div class="off"></div>'.repeat((cols - (lead + cells.length) % cols) % cols)}</div>`;
+        `<div class="${x.d === today ? 'now' : x.d < today ? 'past' : ''}${x.hol ? ' hol' : ''}"><button type="button" class="dn" data-day="${x.d}" aria-label="${mdw(x.d)} 일정 더하기"><b>${Number(x.d.slice(8))}</b>${x.d === today ? '<em>오늘</em>' : ''}${x.hol ? `<span class="hn">${x.hol}</span>` : '<span class="plus" aria-hidden="true">+</span>'}</button>${x.list.map((e) => chip(e, x.d)).join('')}</div>`).join('')}${'<div class="off"></div>'.repeat((cols - (lead + cells.length) % cols) % cols)}</div>`;
     }
-    box.innerHTML = `<div class="pl-top"><h2 id="plan-h">${name} 일정</h2>
+    box.innerHTML = `<div class="pl-top"><h2 id="plan-h">${name} 일정<small>오늘은 ${mdw(today)}</small></h2>
         <div class="pl-nav"><button type="button" data-go="-1" aria-label="${month ? '지난달' : '지난주'}">‹</button><button type="button" data-go="0">${month ? '이번 달' : '이번 주'}</button><button type="button" data-go="1" aria-label="${month ? '다음 달' : '다음 주'}">›</button></div>
         <button type="button" data-view>${month ? '한 주만 보기' : '한 달 보기'}</button><button type="button" class="main" data-new>일정 더하기</button></div>
       ${body}

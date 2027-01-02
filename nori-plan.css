@@ -18,6 +18,17 @@
 .plan .now .dn b { background: var(--ac); color: #fff; }
 .plan .hol .dn b, .hn { color: #B5493D; } .plan .hol.now .dn b { color: #fff; }
 .hn { font-size: 12.5px; }
+/* 지난 날은 흐리게, 오늘은 또렷하게 (2027-01-02 원장님). 지났는데 안 끝낸 업무(.late)는 흐려지지 않는다 */
+.pl-top h2 small { display: block; font: 14px/1.4 var(--fb); color: var(--ac); }
+.pl-grid > .past { background: var(--bg); }
+.plan .past .dn, .plan .past .dn b { color: var(--ink-soft); } .plan .past .dn b { font-weight: 400; }
+.plan .past .ev:not(.late), .past .hn { opacity: .62; }
+.plan .late { color: #B5493D; --k: #B5493D; }
+.pl-grid > .now { background: var(--tile); box-shadow: inset 0 0 0 2.5px var(--ac); }
+.plan .now .dn b { font-size: 17px; line-height: 28px; min-width: 28px; border-radius: 14px; }
+.plan .dn em { font: 700 13px var(--fb); color: var(--ac); }
+.pl-list .now { background: var(--tile); border-radius: 10px; box-shadow: inset 0 0 0 2px var(--ac); }
+.plan .pl-list .now .dn { width: 58px; flex-wrap: wrap; gap: 0 4px; padding-left: 8px; } .pl-list .now em { flex-basis: 100%; }
 .plus { margin-left: auto; opacity: 0; font-size: 17px; }
 .dn:hover .plus, .dn:focus-visible .plus { opacity: 1; }
 .plan .ev { display: block; position: relative; width: 100%; min-height: 0; margin-top: 5px; padding: 1px 2px 1px 10px; border: 0; border-radius: 4px; background: none; color: var(--k); text-align: left; font: 700 13.5px/1.35 var(--fb); word-break: keep-all; overflow-wrap: anywhere; }
