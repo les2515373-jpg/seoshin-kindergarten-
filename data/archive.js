@@ -1,7 +1,7 @@
 // 서신놀이 아카이브 데이터. 한 줄 = 날짜(YYMMDD)|게시물코드|종류(P놀이 L가정통신문 N소식)|제목|주제|재료
 // 7번째 칸 c = images/play/코드.jpg 표지(가로 160px)가 있음. 새 게시물은 맨 아래에 같은 형식으로 추가하고 updated 날짜를 바꾸면 됩니다.
 window.SEOSHIN_ARCHIVE = {
-updated: "2027-01-01",
+updated: "2027-01-02",
 posts: `
 211119|CWcWDEWBUhH|P|우리의 권리를 생각하는 놀이|me,friends||c
 211119|CWcX8H6Bpla|N|서신의 하루|||c
@@ -1240,5 +1240,7 @@ posts: `
 261228|DheOtWXITRr|P|상자집 꾸미기와 꼬마 산타 선물 배달|winter,roles,events|paper,thread|c
 261231|Dhl3v5GRQ8S|N|비품·교구 대장 하나로 모으기|||c
 261231|DhmqydKJV5A|N|가을 나뭇잎 작품과 새해 인사|||c
+270102|DhrB173uwlZ|N|처음 온 선생님을 위한 서신 사용설명서|||c
+270102|DhrgmqDJCbT|N|새 보육사업안내에 맞춘 업무 달력과 점검표|||c
 `
 };
