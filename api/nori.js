@@ -40,28 +40,56 @@ const CAL_SEED = [
   { id: 'fire', title: '소방대피훈련일지', every: '월', day: 31, before: 7, where: '놀이터 활동보고 › 소방훈련', who: '모두' },
   { id: 'safety', title: '안전교육일지', every: '월', day: 31, before: 7, where: '놀이터 활동보고 › 안전교육', who: '모두' },
 ];
+const CAL_MAX = 150;
 const pad2 = (n) => String(n).padStart(2, '0');
 const lastDay = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+// 몇 달에 한 번인가. 「늘」은 날마다·주마다·그때그때 하는 일이라 마감이 없다 (2027-01-02 업무분장을 달력에)
+const STEP = { '월': 1, '두달': 2, '분기': 3, '반기': 6, '년': 12 };
+const monthsOf = (it) => (STEP[it.every] ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter((m) => (m - (it.month || 1) + 12) % STEP[it.every] === 0) : []);
+// 맡은 사람이 적힌 일은 그 사람에게만 알린다. 담당 자리만 있고 이름이 없거나 마감이 지난 일은 원장님·관리자에게도
+const forMe = (it, me, boss, left) => ((it.to || []).length ? it.to.includes(me.name) || (boss && left < 0) : !it.duty || boss);
 // 다음에 챙길 날: 끝내지 않은 가장 이른 마감(지난 것은 40일까지 계속 보인다)
 function calNext(it, today) {
   const y0 = Number(today.slice(0, 4));
-  const months = it.every === '월' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-    : it.every === '반기' ? [it.month, ((it.month + 5) % 12) + 1].sort((a, b) => a - b) : [it.month];
+  const months = monthsOf(it);
   const done = new Set(it.done || []);
   const t0 = new Date(today + 'T00:00:00Z');
   for (const y of [y0 - 1, y0, y0 + 1]) for (const m of months) {
     const due = `${y}-${pad2(m)}-${pad2(Math.min(it.day, lastDay(y, m)))}`;
     const left = Math.round((new Date(due + 'T00:00:00Z') - t0) / 864e5);
-    if (left < -40 || done.has(due) || (it.since && due < it.since)) continue;   // 더하기 전 마감은 안 셈
+    if (left < (it.quiet ? 0 : -40) || done.has(due) || (it.since && due < it.since)) continue;   // 더하기 전 마감은 안 셈
     return { due, left };
   }
   return null;
 }
 function cleanCal(d) {
-  const every = ['월', '반기', '년'].includes(d.every) ? d.every : '월';
+  const every = STEP[d.every] || d.every === '늘' ? d.every : '월';
   const n = (v, lo, hi, dv) => { const x = Math.round(Number(v)); return x >= lo && x <= hi ? x : dv; };
   return { title: str(d.title, 40), every, month: n(d.month, 1, 12, 1), day: n(d.day, 1, 31, 31), before: n(d.before, 0, 60, 7),
-           where: str(d.where, 60), who: d.who === '원장' ? '원장' : '모두' };
+           where: str(d.where, 120), who: d.who === '원장' ? '원장' : '모두', duty: str(d.duty, 30),
+           to: [...new Set((Array.isArray(d.to) ? d.to : String(d.to || '').split(/[,·]/)).map((x) => str(x, 10)).filter(Boolean))].slice(0, 8), quiet: !!d.quiet };
+}
+// 원 컴퓨터(관리자 열쇠): 업무분장표와 지침의 업무를 한 번에 넣기 (놀이터\duty_add.py). 이름이 같은 일은 새로 넣지 않고 빈 담당만 채운다
+async function calAddMany(list, dry) {
+  const u = await users(), names = new Set(u.list.map((x) => x.name)), head = u.list.find((x) => x.role === '원장'), none = new Set();
+  const got = (Array.isArray(list) ? list.slice(0, CAL_MAX) : []).map((d) => {
+    const it = cleanCal(d); it.since = /^\d{4}-\d{2}-\d{2}$/.test(d.since || '') ? d.since : koToday();
+    it.to = it.to.map((n) => (n === '@원장' ? (head ? head.name : n) : n)).filter((n) => names.has(n) || (none.add(n), false));
+    return it;
+  });
+  if (!got.length || got.some((x) => x.title.length < 2)) return [400, { error: '넣을 업무가 없거나 이름이 빈 것이 있어요.' }];
+  await calendar();
+  return [200, await updateJson(CAL, (file) => {
+    const tag = (t) => t.replace(/\s/g, ''), have = new Map(file.items.map((x) => [tag(x.title), x])), added = [], filled = [];
+    for (const it of got) {
+      const old = have.get(tag(it.title));
+      if (!old) { const x = { id: newId().slice(-6), ...it, done: [] }; have.set(tag(it.title), x); file.items.push(x); added.push(it.title); }
+      else if (!old.duty && !(old.to || []).length && (it.duty || it.to.length)) { old.duty = it.duty; old.to = it.to; filled.push(it.title); }
+    }
+    const out = { ok: true, added, filled, same: got.length - added.length - filled.length, noAccount: [...none], dry: !!dry };
+    if (file.items.length > CAL_MAX) return { out: { error: '업무가 너무 많아요.' } };
+    return dry || !(added.length + filled.length) ? { out } : { data: file, out };
+  })];
 }
 async function calendar() {
   const c = await readJson(CAL);
@@ -154,7 +182,7 @@ async function fixedMails() {
   return mails.slice(0, 3).map((m) => ({ app: m.app, note: m.doneNote, at: m.doneAt }));
 }
 const koToday = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
-const calView = (c, boss) => ({ items: c.items.filter((it) => boss || it.who !== '원장').map((it) => ({ ...it, next: calNext(it, koToday()) })), boss });
+const calView = (c, boss, me) => ({ me: me && me.name, items: c.items.filter((it) => boss || it.who !== '원장').map((it) => ({ ...it, next: calNext(it, koToday()) })), boss });
 const canSee = (me, g) => me.role === '원장' || g.writer === me.name || (g.helpers || []).includes(me.name);
 
 module.exports = async (req, res) => {
@@ -296,16 +324,16 @@ module.exports = async (req, res) => {
       let cal = null, fixed = [];
       jobs.push(fixedMails().then((f) => { fixed = f; }).catch(() => {}));
       jobs.push(calP.then((c) => {
-        cal = calView(c, boss);
+        cal = calView(c, boss, me);
         check.todo(me, add, c.check);   // 안전 점검표
         rest.todo(me, add, c.rest);     // 휴가와 조출·하원
         const today2 = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
         for (const it of c.items) {
           if (it.who === '원장' && !boss) continue;
           const nx = calNext(it, today2);
-          if (!nx || nx.left > it.before) continue;
+          if (!nx || it.quiet || nx.left > it.before || !forMe(it, me, boss, nx.left)) continue;
           add('달력', nx.left < 0 ? `${it.title} (마감 ${-nx.left}일 지남)` : nx.left === 0 ? `${it.title} 오늘 마감` : `${it.title} 마감 ${nx.left}일 남음`,
-              `${Number(nx.due.slice(5, 7))}월 ${Number(nx.due.slice(8))}일까지${it.where ? ', ' + it.where : ''}`, '/nori#cal', 1);
+              `${Number(nx.due.slice(5, 7))}월 ${Number(nx.due.slice(8))}일까지${it.duty ? ', ' + it.duty : ''}${it.where ? ', ' + it.where : ''}`, '/nori#cal', 1);
         }
       }));
       await Promise.all(jobs);
@@ -330,13 +358,13 @@ module.exports = async (req, res) => {
     if (a.startsWith('cal.')) {
       const boss = me.role === '원장' || !!me.mgr;
       const c = await calendar();
-      const view = () => ok(calView(c, boss));
+      const view = () => ok(calView(c, boss, me));
       if (a === 'cal.list') return view();
       if (a === 'cal.done') {                 // 이번 마감은 끝냈어요 (보는 사람 누구나)
         const it = c.items.find((x) => x.id === str(b.id, 20)); const due = str(b.due, 10);
         if (!it || !/^\d{4}-\d{2}-\d{2}$/.test(due)) return no(400, '항목을 찾지 못했어요.');
         if (it.who === '원장' && !boss) return no(403, '원장님 항목이에요.');
-        it.done = [...new Set([...(it.done || []), due])].slice(-24);
+        it.done = b.off ? (it.done || []).filter((x) => x !== due) : [...new Set([...(it.done || []), due])].slice(-24);
         await putCal(c); return view();
       }
       if (!boss) return no(403, '원장님과 관리자만 고칠 수 있어요.');
@@ -344,8 +372,9 @@ module.exports = async (req, res) => {
         const d = cleanCal(b.item || {}); if (d.title.length < 2) return no(400, '서류 이름을 적어 주세요.');
         const id = str(b.id, 20);
         const it = id && c.items.find((x) => x.id === id);
-        if (it) Object.assign(it, d);
-        else { if (c.items.length >= 40) return no(400, '항목이 너무 많아요.'); c.items.push({ id: newId().slice(-6), ...d, since: new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), done: [] }); }
+        if (d.to.length) { const u = await users(), x = d.to.find((n) => !findUser(u, n)); if (x) return no(400, `놀이터 계정에 「${x}」라는 이름이 없어요.`); }
+        if (it) { if (!(b.item && 'quiet' in b.item)) d.quiet = !!it.quiet; Object.assign(it, d); }
+        else { if (c.items.length >= CAL_MAX) return no(400, '항목이 너무 많아요.'); c.items.push({ id: newId().slice(-6), ...d, since: new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), done: [] }); }
         await putCal(c); return view();
       }
       if (a === 'cal.del') { c.items = c.items.filter((x) => x.id !== str(b.id, 20)); await putCal(c); return view(); }
@@ -766,6 +795,11 @@ module.exports = async (req, res) => {
     res.setHeader('cache-control', 'no-store');
     if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
     try { if (b.action === 'v.import') await calendar(); const [code, out] = b.action === 'v.import' ? await rest.importDuty(b) : await rest.approved(b); return res.status(code).json(out); } catch (e) { return res.status(500).json({ error: 'server' }); }
+  }
+  if (req.method === 'POST' && b && b.action === 'cal.add') {
+    res.setHeader('cache-control', 'no-store');
+    if (!isAdmin(b.key)) return res.status(403).json({ error: 'forbidden' });
+    try { const [code, out] = await calAddMany(b.list, b.dry); return res.status(code).json(out); } catch (e) { return res.status(500).json({ error: 'server' }); }
   }
   if (req.method === 'POST' && b && b.action === 'p.add') {   // 원 컴퓨터(관리자 열쇠): 한 달 일정 한 번에 넣기
     res.setHeader('cache-control', 'no-store');

@@ -1,10 +1,10 @@
 /* 월별 일정표 (첫 화면, 2026-12-26). 자료는 api/_plan.js 가 주고, 되풀이 일정의 날짜는 여기서 편다.
    넓은 화면은 달력 칸, 휴대폰은 날짜별 목록. 토·일은 일정이 있을 때만 칸이 생긴다. */
 (function () {
-  const TK = 'nori.token', VIEW = 'nori.plan.view';
+  const TK = 'nori.token', VIEW = 'nori.plan.view', WORK = 'nori.plan.work';
   const CLS = ['전체', '시냇물반', '샘물반', '강물반', '바다반', '하늘반'];
   const KINDS = ['행사', '반 활동', '훈련·점검', '회의·교육'];
-  const KC = { '행사': 'k1', '반 활동': 'k2', '훈련·점검': 'k3', '회의·교육': 'k4' };
+  const KC = { '업무': 'k5', '행사': 'k1', '반 활동': 'k2', '훈련·점검': 'k3', '회의·교육': 'k4' };
   const DOW = '일월화수목금토';
   // 쉬는 날: 해마다 한 번 더한다. 2027 음력 명절은 음력 달력으로 맞춰 봄
   const HOLIDAY = window.NORI_HOLIDAY || {};   // nori-holiday.js
@@ -40,23 +40,26 @@
   }
   const repsFor = (d) => ['', 'week', ...(nth(d) <= 4 ? ['two', 'nth', 'nth2'] : []), ...(isLast(d) ? ['last'] : [])];
 
-  let box, data = null, cal = null, ym = today.slice(0, 7), wk = monday(today), dlg, note = '';
+  let onCal = null, box, data = null, cal = null, ym = today.slice(0, 7), wk = monday(today), dlg, note = '';
   const narrow = matchMedia('(max-width: 619px)');
+  let work = localStorage.getItem(WORK) || 'all';   // 업무: all 모두 / my 내 것만 / no 숨기기
   let view = localStorage.getItem(VIEW) || (narrow.matches ? 'week' : 'month');
 
   const call = (action, body) => fetch('/api/nori', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, token: localStorage.getItem(TK), all: !!(data && data.all), ...body }) })
     .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || '저장하지 못했어요. 다시 해 주세요.'); return j; });
 
-  // 서류 마감: 정해진 서류 달력에서. 주말이면 앞 금요일 칸에 보인다
+  // 업무와 서류 마감: 정해진 업무 달력에서. 주말이나 쉬는 날이면 그 앞 평일 칸에 보인다. 다 한 일은 ✓ 로 남는다
+  const STEP = { '월': 1, '두달': 2, '분기': 3, '반기': 6, '년': 12 };
   function dues(months) {
     const out = [];
-    for (const it of (cal && cal.items) || []) for (const m of months) {
-      const mo = Number(m.slice(5)), hits = it.every === '월' || (it.every === '년' ? mo === it.month : mo === it.month || mo === ((it.month + 5) % 12) + 1);
-      if (!hits) continue;
+    if (work !== 'no') for (const it of (cal && cal.items) || []) for (const m of months) {
+      if (!STEP[it.every] || (Number(m.slice(5)) - (it.month || 1) + 12) % STEP[it.every]) continue;
+      if (work === 'my' && ((it.to || []).length ? !it.to.includes(cal.me) : it.duty)) continue;
       const due = `${m}-${p2(Math.min(it.day, last(m)))}`;
-      if ((it.since && due < it.since) || (it.done || []).includes(due)) continue;
-      const w = dow(due), day = w === 6 ? add(due, -1) : w === 0 ? add(due, -2) : due;
-      out.push({ src: 'due', kind: '훈련·점검', date: day, title: `${it.title} 마감${day === due ? '' : ` (${Number(due.slice(8))}일)`}`, cls: [], where: it.where });
+      if (it.since && due < it.since) continue;
+      const done = (it.done || []).includes(due);
+      let day = due; while ([0, 6].includes(dow(day)) || HOLIDAY[day]) day = add(day, -1);
+      out.push({ src: 'due', kind: '업무', id: it.id, due, done, date: day, title: `${done ? '✓ ' : ''}${it.title}${day === due ? '' : ` (${Number(due.slice(8))}일까지)`}`, name: it.title, cls: [], where: it.where, duty: it.duty, to: it.to || [], quiet: it.quiet });
     }
     return out;
   }
@@ -79,7 +82,7 @@
   function chip(x, d) {
     shown.push([x, d]);
     const w = who(x);
-    return `<button type="button" class="ev ${x.src === 'off' ? 'k0' : KC[x.kind] || 'k2'}" data-ev="${shown.length - 1}">${esc(x.title)}${w || x.time ? `<i>${esc([w, x.time].filter(Boolean).join(' '))}</i>` : ''}</button>`;
+    return `<button type="button" class="ev ${x.src === 'off' ? 'k0' : KC[x.kind] || 'k2'}${x.done ? ' fin' : ''}" data-ev="${shown.length - 1}">${esc(x.title)}${w || x.time ? `<i>${esc([w, x.time].filter(Boolean).join(' '))}</i>` : ''}</button>`;
   }
   function draw() {
     if (!data) return;
@@ -107,7 +110,7 @@
         <div class="pl-nav"><button type="button" data-go="-1" aria-label="${month ? '지난달' : '지난주'}">‹</button><button type="button" data-go="0">${month ? '이번 달' : '이번 주'}</button><button type="button" data-go="1" aria-label="${month ? '다음 달' : '다음 주'}">›</button></div>
         <button type="button" data-view>${month ? '한 주만 보기' : '한 달 보기'}</button><button type="button" class="main" data-new>일정 더하기</button></div>
       ${body}
-      <div class="pl-foot"><span class="lg">${KINDS.map((k) => `<span class="ev ${KC[k]}">${k}</span>`).join('')}<span class="ev k0">쉬는 선생님</span></span>${month ? '<button type="button" data-copy>이달 일정 복사</button>' : ''}<span class="pl-msg" role="status">${esc(note)}</span></div>`;
+      <div class="pl-foot"><span class="lg">${KINDS.map((k) => `<span class="ev ${KC[k]}">${k}</span>`).join('')}<span class="ev k5">업무</span><span class="ev k0">쉬는 선생님</span></span><label class="pl-work">업무 <select data-work>${[['all', '모두 보기'], ['my', '내 업무만'], ['no', '숨기기']].map(([k, t]) => `<option value="${k}" ${work === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${month ? '<button type="button" data-copy>이달 일정 복사</button>' : ''}<span class="pl-msg" role="status">${esc(note)}</span></div>`;
     note = '';
   }
 
@@ -144,8 +147,16 @@
   function detail(x, d) {
     if (x.src === 'off') return open(`<p class="kind">쉬는 선생님</p><h3>${mdw(d)}</h3><p class="what">${esc(x.title.slice(2))}</p>
       <div class="row"><button type="button" class="close" data-x>닫기</button><a class="go" href="/rest">휴가 신청 열기</a></div>`);
+    if (x.src === 'due') {
+      open(`<p class="kind">업무</p><h3>${esc(x.name)}</h3><p class="what">${mdw(x.due)}까지${x.done ? ', 다 했어요' : ''}${x.duty || x.to.length ? `<br>맡은 사람: ${esc([x.duty, x.to.join(', ')].filter(Boolean).join(', '))}` : ''}</p>
+        <p class="where">${esc(x.where)}</p><p class="err" role="alert"></p>
+        <div class="row"><button type="button" class="close" data-x>닫기</button>${x.quiet ? '' : `<button type="button" class="go" data-fin>${x.done ? '다시 할 일로' : '다 했어요'}</button>`}</div>`);
+      const f = dlg.querySelector('[data-fin]');
+      if (f) f.onclick = () => { f.disabled = true; call('cal.done', { id: x.id, due: x.due, off: x.done }).then((j) => { dlg.close(); (onCal || ((c) => { cal = c; draw(); }))(j); }).catch((e) => { f.disabled = false; fail(e); }); };
+      return;
+    }
     const when = !x.rep && x.end ? `${mdw(x.date)} ~ ${mdw(x.end)}` : mdw(d);
-    const from = x.src === 'due' ? '정해진 서류 달력에서 왔어요.' : x.src === 'event' ? '결재된 행사 기안이나 행사 기록에서 왔어요. 날짜는 활동보고에서 고쳐요.' : `${x.by} 선생님이 넣었어요.`;
+    const from = x.src === 'event' ? '결재된 행사 기안이나 행사 기록에서 왔어요. 날짜는 활동보고에서 고쳐요.' : `${x.by} 선생님이 넣었어요.`;
     open(`<p class="kind">${esc(x.kind)}</p><h3>${esc(x.title)}</h3>
       <p class="what">${esc([when, x.time, x.place, x.src ? x.where : who(x) || '전체'].filter(Boolean).join(', '))}${x.rep ? `<br>${esc(repText(x.rep, x.date))} (${mdw(x.until)}까지)` : ''}</p>
       <p class="where">${esc(from)}</p>
@@ -223,10 +234,11 @@
       else if (s.day) form(null, s.day);
       else if (s.ev) detail(...shown[Number(s.ev)]);
     });
+    box.addEventListener('change', (e) => { if (!e.target.matches('[data-work]')) return; work = e.target.value; localStorage.setItem(WORK, work); draw(); box.querySelector('[data-work]').focus(); });
     narrow.addEventListener('change', draw);
     draw();
   }
   // 다른 화면(오늘 한 장)에서 하루 일정만 받아 갈 때
   const on = (d, p) => { const keep = data; data = p; const r = onDay(d, []); data = keep; return r.map((x) => ({ ...x, who: who(x) })); };
-  window.NoriPlan = { on, start, setCal(c) { cal = c; if (data) draw(); } };
+  window.NoriPlan = { on, start, setCal(c, redraw) { cal = c; onCal = redraw || onCal; if (data) draw(); } };
 })();

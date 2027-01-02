@@ -62,7 +62,7 @@
       { t: '내부결재', i: 'flag', to: '/gyeol', badge: '/gyeol' },
       { t: '서명 확인서', i: 'sign', to: '/sign', badge: '/sign' },
       { t: '월별 일정표', i: 'cal', jump: 'plan' },
-      { t: '서류 달력', i: 'folder', jump: 'cal' },
+      { t: '업무 달력', i: 'folder', jump: 'cal' },
     ] },
     { name: '안전·행사·식단', items: [
       { t: '안전 점검', i: 'check', to: '/check', badge: '/check' },

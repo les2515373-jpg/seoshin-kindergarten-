@@ -155,6 +155,12 @@
   .cal > p { margin: 0 0 10px; color: var(--ink-soft); font-size: 14px; }
   .cal ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   .cal li { background: var(--tile); border-radius: 14px; padding: 10px 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .cal li .t { flex: 1 1 220px; min-width: 0; word-break: keep-all; }
+  .cal h3 { font: 18px var(--fh); margin: 20px 0 8px; }
+  .cal details { border-top: 1px solid var(--line2); } .cal details ul { padding-bottom: 12px; }
+  .cal summary { padding: 12px 4px; cursor: pointer; font-size: 16px; } .cal summary i { font-style: normal; font-size: 14px; color: var(--ink-soft); }
+  .cal .only { display: inline-flex; gap: 6px; align-items: center; margin: 0 0 10px; font-size: 14.5px; min-height: 32px; }
+  .cal [hidden] { display: none !important; }
   .cal li b { font-weight: 700; }
   .cal li .when { margin-left: auto; font-size: 13.5px; color: var(--ink-soft); white-space: nowrap; }
   .cal li .when.soon { color: #B23B2A; font-weight: 700; }
@@ -292,7 +298,7 @@
         <li><b>선생님 계정 더하기</b>: <a href="/gyeol">내부결재</a> 화면 아래 「놀이터 계정」에서 이름을 넣으면 처음 코드가 나와요. 그 선생님께만 전해 주세요. 관리자(3명까지)와 주임도 여기서 정해요.</li>
         <li><b>결재하기</b>: 알림판에 「결재 기다리는 기안」이 뜨면 눌러서 결재하거나 반려해요.</li>
         <li><b>서명 받기</b>: <a href="/sign">서명 확인서</a>에서 문서를 올려요. 운영문서 사이트 회의록에서 「놀이터 서명 확인서로 보내기」를 눌러도 돼요.</li>
-        <li><b>정기 서류 넣기</b>: 알림판 아래 「정해진 서류 달력」에서 중대재해 계획 제출처럼 정해진 날짜가 있는 서류를 더해요.</li>
+        <li><b>업무 넣기</b>: 「어린이집 업무 달력」에서 해마다·달마다 하는 일을 더하고 맡은 선생님을 적어요. 적힌 선생님께만 알림이 가요.</li>
       </ol>
     </div>
   </details>
@@ -543,9 +549,12 @@
   </section>
 
   <section class="cal" id="cal" aria-labelledby="cal-h" hidden>
-    <h2 id="cal-h">정해진 서류 달력</h2>
-    <p>매달·반기·해마다 정해진 날까지 할 서류예요. 마감이 다가오면 알림판에도 떠요.</p>
+    <h2 id="cal-h">어린이집 업무 달력</h2>
+    <p>두 주 안에 마감인 업무예요. 마감이 다가오면 맡은 선생님의 「내 할 일」에도 떠요.</p>
+    <label class="only"><input type="checkbox" id="calOnly"> 내 업무만 보기</label>
     <ul id="calList"></ul>
+    <h3>한 해 업무 모두 보기</h3>
+    <div id="calAll"></div>
     <div id="calAdmin"></div>
   </section>
 
@@ -717,43 +726,65 @@ watchDoodles();
   const tk = localStorage.getItem('nori.token'); if (!tk) return;
   const call = (action, extra) => fetch('/api/nori', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, token: tk, ...extra }) })
     .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || '다시 해 주세요.'); return j; });
-  const EVERY = { '월': '매달', '반기': '반기마다', '년': '해마다' };
+  const EVERY = { '월': '매달', '두달': '두 달마다', '분기': '석 달마다', '반기': '반기마다', '년': '해마다', '늘': '늘 하는 일' };
+  const STEP = { '월': 1, '두달': 2, '분기': 3, '반기': 6, '년': 12 };
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  let editing = null;
+  const dd = (it) => (it.day >= 31 ? '말일' : it.day + '일');
+  const rule = (it) => {
+    if (it.every === '늘') return '';
+    if (it.every === '월') return `매달 ${dd(it)}까지`;
+    const ms = []; for (let m = 1; m <= 12; m++) if ((m - it.month + 12) % STEP[it.every] === 0) ms.push(m);
+    return `${it.every === '년' ? '해마다 ' : ''}${ms.join('·')}월 ${dd(it)}까지`;
+  };
+  const person = (it) => [it.duty, (it.to || []).join(', ')].filter(Boolean).join(', ');
+  const isMine = (it, me) => ((it.to || []).length ? it.to.includes(me) : !it.duty);
+  let editing = null, only = localStorage.getItem('nori.cal.only') === '1', last = null;
+  const opened = new Set();
+  function row(it, j, soonOnly) {
+    const nx = it.next, near = nx && !it.quiet && nx.left <= Math.max(it.before, 7);
+    const when = !nx || (!soonOnly && nx.left > 31) ? '' : nx.left < 0 ? `${-nx.left}일 지남` : nx.left === 0 ? '오늘까지' : `${Number(nx.due.slice(5, 7))}/${Number(nx.due.slice(8))}까지 (D-${nx.left})`;
+    return `<li><span class="t"><b>${esc(it.title)}</b><small>${esc([soonOnly ? '' : rule(it), person(it), it.who === '원장' ? '원장님만 보여요' : ''].filter(Boolean).join(' / '))}</small>${it.where ? `<small>${esc(it.where)}</small>` : ''}</span>
+      <span class="when ${near ? 'soon' : ''}">${when}</span>
+      ${soonOnly && near ? `<button type="button" data-done="${esc(it.id)}" data-due="${nx.due}">다 했어요</button>` : ''}
+      ${j.boss ? `<button type="button" data-edit="${esc(it.id)}">고치기</button>` : ''}</li>`;
+  }
   function draw(j) {
-    $('cal').hidden = false; NoriPlan.setCal(j);
-    const ul = $('calList');
-    ul.innerHTML = j.items.map((it) => {
-      const nx = it.next;
-      const when = !nx ? '' : nx.left < 0 ? `${-nx.left}일 지남` : nx.left === 0 ? '오늘 마감' : `${Number(nx.due.slice(5, 7))}/${Number(nx.due.slice(8))}까지 (D-${nx.left})`;
-      const dd = it.day >= 31 ? '말일' : it.day + '일';
-      const rule = it.every === '월' ? `매달 ${dd}까지` : it.every === '반기' ? `${Math.min(it.month, (it.month + 5) % 12 + 1)}월·${Math.max(it.month, (it.month + 5) % 12 + 1)}월 ${dd}까지` : `해마다 ${it.month}월 ${dd}까지`;
-      return `<li><span><b>${esc(it.title)}</b><small>${esc(rule)}${it.where ? ' · ' + esc(it.where) : ''}${it.who === '원장' ? ' · 원장님만' : ''}</small></span>
-        <span class="when ${nx && nx.left <= it.before ? 'soon' : ''}">${when}</span>
-        ${nx && nx.left <= it.before ? `<button type="button" data-done="${esc(it.id)}" data-due="${nx.due}">다 했어요</button>` : ''}
-        ${j.boss ? `<button type="button" data-edit="${esc(it.id)}">고치기</button>` : ''}</li>`;
-    }).join('') || '<li>아직 넣은 서류가 없어요.</li>';
-    ul.querySelectorAll('[data-done]').forEach((b) => b.onclick = () => call('cal.done', { id: b.dataset.done, due: b.dataset.due }).then(draw).catch((e) => alert(e.message)));
-    ul.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => { editing = j.items.find((x) => x.id === b.dataset.edit); form(j); });
+    last = j; $('cal').hidden = false; NoriPlan.setCal(j, draw);
+    const list = j.items.filter((it) => !only || isMine(it, j.me));
+    const soon = list.filter((it) => it.next && it.next.left <= 14).sort((a, b) => a.next.left - b.next.left);
+    const from3 = (it) => (it.month + 9) % 12 * 40 + it.day;   // 3월부터 2월까지
+    $('calList').innerHTML = soon.map((it) => row(it, j, true)).join('') || '<li>두 주 안에 마감인 업무가 없어요.</li>';
+    $('calAll').innerHTML = Object.keys(EVERY).map((k) => {
+      const g = list.filter((it) => it.every === k).sort((a, b) => (k === '년' ? from3(a) - from3(b) : a.day - b.day));
+      return g.length ? `<details data-g="${k}" ${opened.has(k) ? 'open' : ''}><summary>${EVERY[k]} <i>${g.length}가지</i></summary><ul>${g.map((it) => row(it, j)).join('')}</ul></details>` : '';
+    }).join('');
+    $('calAll').querySelectorAll('details').forEach((d) => d.ontoggle = () => (d.open ? opened.add(d.dataset.g) : opened.delete(d.dataset.g)));
+    $('calOnly').checked = only;
+    $('cal').querySelectorAll('[data-done]').forEach((b) => b.onclick = () => call('cal.done', { id: b.dataset.done, due: b.dataset.due }).then(draw).catch((e) => alert(e.message)));
+    $('cal').querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => { editing = j.items.find((x) => x.id === b.dataset.edit); form(j); $('calAdmin').scrollIntoView({ block: 'center' }); $('calForm').title.focus(); });
     form(j);
   }
+  $('calOnly').onchange = (e) => { only = e.target.checked; localStorage.setItem('nori.cal.only', only ? '1' : ''); if (last) draw(last); };
   function form(j) {
     const box = $('calAdmin'); if (!j.boss) { box.innerHTML = ''; return; }
     const it = editing || { title: '', every: '월', month: 1, day: 31, before: 7, where: '', who: '모두' };
-    box.innerHTML = `<form id="calForm"><b>${editing ? '서류 고치기' : '서류 더하기'}</b>
-      <div class="r"><input name="title" placeholder="서류 이름 (예: 중대재해 안전계획 제출)" value="${esc(it.title)}" style="flex:1;min-width:200px" required></div>
-      <div class="r"><select name="every">${['월', '반기', '년'].map((k) => `<option value="${k}" ${it.every === k ? 'selected' : ''}>${EVERY[k]}</option>`).join('')}</select>
-        <label>첫 달 <select name="month">${Array.from({ length: 12 }, (_, i) => `<option ${it.month === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>월</label>
+    box.innerHTML = `<form id="calForm"><b>${editing ? '업무 고치기' : '업무 더하기'}</b>
+      <div class="r"><input name="title" aria-label="업무 이름" placeholder="업무 이름 (예: 중대재해 안전계획 제출)" value="${esc(it.title)}" style="flex:1;min-width:200px" required></div>
+      <div class="r"><select name="every" aria-label="얼마나 자주">${Object.keys(EVERY).map((k) => `<option value="${k}" ${it.every === k ? 'selected' : ''}>${EVERY[k]}</option>`).join('')}</select>
+        <span class="r" data-when><label data-month>첫 달 <select name="month">${Array.from({ length: 12 }, (_, i) => `<option ${it.month === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>월</label>
         <label><input name="day" type="number" min="1" max="31" value="${it.day}" style="width:64px">일까지</label>
-        <label><input name="before" type="number" min="0" max="60" value="${it.before}" style="width:64px">일 전부터 알림</label></div>
-      <div class="r"><input name="where" placeholder="어디서 (예: 운영문서 사이트 › 소방훈련)" value="${esc(it.where)}" style="flex:1;min-width:200px">
-        <select name="who"><option value="모두">모두에게 보이기</option><option value="원장" ${it.who === '원장' ? 'selected' : ''}>원장님만</option></select></div>
-      <p style="margin:0;font-size:13.5px;color:#5A6B7B">매달은 '첫 달'을 안 써요. 반기는 첫 달과 여섯 달 뒤, 해마다는 그 달에 한 번이에요. 31일로 두면 그달 말일이에요.</p>
-      <div class="r"><button type="submit">${editing ? '고친 것 저장' : '더하기'}</button>${editing ? '<button type="button" id="calDel">지우기</button><button type="button" id="calCancel">그만</button>' : ''}<span id="calMsg"></span></div></form>`;
-    const f = $('calForm');
+        <label><input name="before" type="number" min="0" max="60" value="${it.before}" style="width:64px">일 전부터 알림</label></span></div>
+      <div class="r"><input name="duty" aria-label="담당 자리" placeholder="담당 자리 (예: 안전교육 담당)" value="${esc(it.duty)}" style="flex:1;min-width:160px">
+        <input name="to" aria-label="맡은 선생님 이름" placeholder="맡은 선생님 이름 (여럿이면 쉼표)" value="${esc((it.to || []).join(', '))}" style="flex:1;min-width:160px"></div>
+      <div class="r"><input name="where" aria-label="설명" placeholder="설명이나 하는 곳" value="${esc(it.where)}" style="flex:1;min-width:200px">
+        <select name="who" aria-label="보이는 사람"><option value="모두">모두에게 보이기</option><option value="원장" ${it.who === '원장' ? 'selected' : ''}>원장님만</option></select></div>
+      <p style="margin:0;font-size:13.5px;color:var(--ink-soft)">선생님 이름을 적으면 그 선생님께만 알려요. 31일로 두면 그달 말일이에요.</p>
+      <div class="r"><button type="submit">${editing ? '고친 것 저장' : '더하기'}</button>${editing ? '<button type="button" id="calDel">지우기</button><button type="button" id="calCancel">그만</button>' : ''}<span id="calMsg" role="status"></span></div></form>`;
+    const f = $('calForm'), when = f.querySelector('[data-when]'), mon = f.querySelector('[data-month]');
+    (f.every.onchange = () => { when.hidden = f.every.value === '늘'; mon.hidden = f.every.value === '월'; })();
     f.onsubmit = (e) => { e.preventDefault(); const d = Object.fromEntries(new FormData(f)); call('cal.save', { id: editing && editing.id, item: d }).then((r) => { editing = null; draw(r); }).catch((err) => { $('calMsg').textContent = err.message; }); };
     if (editing) {
-      $('calDel').onclick = () => { if (confirm('이 서류를 달력에서 지울까요?')) call('cal.del', { id: editing.id }).then((r) => { editing = null; draw(r); }); };
+      $('calDel').onclick = () => { if (confirm('이 업무를 달력에서 지울까요?')) call('cal.del', { id: editing.id }).then((r) => { editing = null; draw(r); }); };
       $('calCancel').onclick = () => { editing = null; form(j); };
     }
   }

@@ -40,6 +40,7 @@
   .nd thead th { vertical-align: bottom; font-weight: 400; min-width: 84px; padding-bottom: 8px; }
   .nd thead button { border: 0; background: none; font: 18px var(--fh); color: var(--ink); cursor: pointer; padding: 4px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line2); }
   .nd small { display: block; white-space: nowrap; color: var(--soft); font-size: 13px; }
+  .nd tbody th small { white-space: normal; word-break: keep-all; }
   .nd td button { width: 100%; min-height: 42px; border: 1.5px dashed #B9BDB8; background: #fff; color: var(--soft); border-radius: 10px; font: 14px var(--fb); cursor: pointer; }
   .nd td button.got { border: 0; background: var(--i1); color: var(--ink); }
   .nd td button:disabled { opacity: .5; }
@@ -227,6 +228,7 @@ function renderPeople() {
 // ── 신입 서류 모으기 ──
 const HERE = (d) => d.endsWith('*');   // 원에서 작성하는 서류
 const dn = (d) => d.replace('*', '');
+const TIP = { '채용신체검사서': '마약류 검사 항목 포함, 1년 안에 받은 것' };   // 2027 보육사업안내 177쪽
 const missing = (p) => DOCS.filter((d) => !((p && p.docs) || {})[d]);
 function newbies() {
   const since = addYears(Nori.today(), -1);
@@ -236,7 +238,7 @@ function newbies() {
 function renderNewdocs() {
   const names = newbies();
   if (!names.length) { $('ndT').innerHTML = '<p class="empty">1년 안에 입사한 선생님이 아직 없어요. 「신입 선생님 더하기」에서 이름과 입사일을 넣어 주세요.</p>'; return; }
-  const row = (d) => `<tr><th scope="row">${esc(dn(d))}</th>` + names.map((n) => { const v = (book.people[n].docs || {})[d];
+  const row = (d) => `<tr><th scope="row">${esc(dn(d))}${TIP[d] ? `<small>${TIP[d]}</small>` : ''}</th>` + names.map((n) => { const v = (book.people[n].docs || {})[d];
     return `<td><button type="button" data-n="${esc(n)}" data-d="${DOCS.indexOf(d)}" class="${v ? 'got' : ''}" aria-pressed="${!!v}" aria-label="${esc(n)} ${esc(dn(d))} ${v ? '받음' : '아직'}">${v ? '✓ ' + (/^\d{4}-/.test(v) ? Number(v.slice(5, 7)) + '.' + Number(v.slice(8)) : '받음') : '아직'}</button></td>`; }).join('') + '</tr>';
   const sec = (t) => `<tr class="sec"><th>${t}</th><th colspan="${names.length}"></th></tr>`;
   $('ndT').innerHTML = `<table class="nd"><thead><tr><th>서류 ${DOCS.length}가지</th>` + names.map((n) => { const p = book.people[n], left = missing(p).length;
@@ -253,7 +255,7 @@ $('ndT').onclick = async (e) => {
   if (b.dataset.copy) {
     const n = b.dataset.copy, need = missing(book.people[n]).filter((d) => !HERE(d));
     if (!need.length) return say($('ndMsg'), n + ' 선생님은 낼 서류를 다 냈어요.', 'ok');
-    try { await navigator.clipboard.writeText(`${n} 선생님, 안녕하세요. 서신어린이집입니다.\n입사 서류 가운데 아직 받지 못한 것을 알려 드려요.\n\n${need.map((d, i) => (i + 1) + '. ' + d).join('\n')}\n\n준비되는 대로 원으로 가져와 주세요. 개인정보가 있는 서류라 카톡 사진 말고 종이로 부탁드려요.`);
+    try { await navigator.clipboard.writeText(`${n} 선생님, 안녕하세요. 서신어린이집입니다.\n입사 서류 가운데 아직 받지 못한 것을 알려 드려요.\n\n${need.map((d, i) => (i + 1) + '. ' + d + (TIP[d] ? ` (${TIP[d]})` : '')).join('\n')}\n\n준비되는 대로 원으로 가져와 주세요. 개인정보가 있는 서류라 카톡 사진 말고 종이로 부탁드려요.`);
       say($('ndMsg'), n + ' 선생님께 보낼 글을 복사했어요. 카톡이나 문자에 붙여 넣으세요.', 'ok'); }
     catch (x) { say($('ndMsg'), '복사하지 못했어요. 다시 눌러 주세요.', 'err'); }
     return;
