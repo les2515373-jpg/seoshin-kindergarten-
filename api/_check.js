@@ -1,10 +1,10 @@
-// 안전 점검표 (/check, 2026-12-31). 원에서 매일 적던 종이 네 장(놀이터, 공동 공간·실외, 실내 1층, 실내 2층)
+// 안전 점검표 (/check, 2026-12-31). 날마다 적는 아홉 장(함께 쓰는 곳 넷, 보육실 다섯)과 한 달에 한 장(month)
 // 기록은 한 해에 한 파일 nori/check/2027.json. 양호(○)는 적지 않고 아닌 것만 bad 에 남긴다.
 // 담당, 쉰 날, 최근 적은 날은 첫 화면이 이미 읽는 nori/calendar.json 의 check 칸에 둔다(읽기 횟수를 안 늘리려고).
 // 지난날을 나중에 적으면 적은 때(at)가 그대로 남고, 화면과 종이에 「나중에 적음」으로 보인다.
 const { readJson, updateJson } = require('./_store.js');
 const SHEETS = require('../check-items.js'), HOLIDAY = require('../nori-holiday.js');
-const CAL = 'nori/calendar.json', KEYS = Object.keys(SHEETS), BACK = 14;
+const CAL = 'nori/calendar.json', KEYS = Object.keys(SHEETS), DAILY = KEYS.filter((k) => !SHEETS[k].every), MONTHLY = KEYS.filter((k) => SHEETS[k].every), BACK = 14;
 const file = (y) => `nori/check/${y}.json`;
 
 const s = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
@@ -19,11 +19,15 @@ const openOf = (f) => Object.values(f.d).reduce((n, day) => n + Object.values(da
 function todo(me, add, c) {
   if (!c) return;
   const now = today(), done = c.done || {}, who = c.who || {}, has = (k, d) => (done[k] || []).includes(d);
-  const mine = KEYS.filter((k) => who[k] === me.name && !has(k, now));
+  const mine = DAILY.filter((k) => who[k] === me.name && !has(k, now));
   if (workday(now, c.off)) add('점검', '오늘 안전 점검을 적어 주세요', mine.map((k) => SHEETS[k].name).join(', '), '/check', mine.length);
   let miss = 0;
-  for (let d = now.slice(0, 8) + '01'; d < now; d = move(d, 1)) if (workday(d, c.off)) miss += KEYS.filter((k) => (c.start || {})[k] <= d && !has(k, d) && (isBoss(me) || who[k] === me.name)).length;
+  for (let d = now.slice(0, 8) + '01'; d < now; d = move(d, 1)) if (workday(d, c.off)) miss += DAILY.filter((k) => (c.start || {})[k] <= d && !has(k, d) && (isBoss(me) || who[k] === me.name)).length;
   add('점검', `이달에 빠진 안전 점검 ${miss}번`, '안전 점검표에서 어느 날인지 보기', '/check', miss);
+  // 한 달에 한 번: 담당에게는 1일부터, 원장님·관리자에게는 적기 시작한 뒤 정한 날이 지나도 없을 때
+  const late = (k) => Number(now.slice(8)) > SHEETS[k].due;
+  const left = MONTHLY.filter((k) => !(done[k] || []).some((d) => d.startsWith(now.slice(0, 7))) && (who[k] === me.name || (isBoss(me) && (c.start || {})[k] && late(k))));
+  for (const k of left) add('점검', `${Number(now.slice(5, 7))}월 월별 안전 점검을 적어 주세요`, late(k) ? `매월 ${SHEETS[k].due}일까지인데 아직 없어요` : `매월 ${SHEETS[k].due}일까지`, '/check', 1);
   if (isBoss(me)) { const n = Object.values(c.open || {}).reduce((a, b) => a + b, 0); add('점검', `점검에서 나온 조치할 곳 ${n}곳`, '고쳤으면 「조치했어요」를 눌러 주세요', '/check', n); }
 }
 
@@ -68,7 +72,7 @@ async function run(me, b, users) {
     if (marks.length !== S.items.length || marks.some((m) => !m || !ok.includes(m.m))) return bad(400, '아직 고르지 않은 항목이 있어요.');
     const list = marks.map((m, i) => ({ i, m: m.m, memo: s(m.memo, 100) })).filter((m) => m.m !== '○');
     if (list.some((m) => m.memo.length < 2)) return bad(400, '○가 아닌 항목은 무엇이 그런지 한 줄 적어 주세요.');
-    rec = { by: me.name, at, bad: list };
+    rec = { by: me.name, at, n: S.items.length, bad: list };
   } else if (!['c.del', 'c.fix'].includes(b.action)) return bad(400, 'unknown');
   const how = s(b.how, 100), idx = Number(b.i);
   if (b.action === 'c.fix' && how.length < 2) return bad(400, '어떻게 조치했는지 한 줄 적어 주세요.');
@@ -81,6 +85,8 @@ async function run(me, b, users) {
       if (!x) return { out: { code: 404, error: '그 사이 바뀐 기록이에요. 화면을 다시 열어 주세요.' } };
       Object.assign(x, { fix: how, fixBy: me.name, fixAt: at });
     } else {
+      const twin = S.every && b.action === 'c.save' && Object.keys(f.d).find((d) => d !== day && d.startsWith(day.slice(0, 7)) && f.d[d][sheet]);
+      if (twin) return { out: { code: 409, error: `이달 점검은 ${Number(twin.slice(8))}일에 이미 적었어요. 그 기록을 열어 고쳐 주세요.` } };
       if (old && old.by !== me.name && !boss) return { out: { code: 403, error: `${old.by} 선생님이 이미 적었어요. 적은 선생님과 원장님만 고칠 수 있어요.` } };
       if (b.action === 'c.del') { if (old) { delete f.d[day][sheet]; if (!Object.keys(f.d[day]).length) delete f.d[day]; } }
       else {
@@ -105,11 +111,15 @@ async function run(me, b, users) {
 const day = () => readJson(file(today().slice(0, 4)));
 function dayView(c, f) {
   const now = today(), k = c || {}, open = Object.values(k.open || {}).reduce((a, b) => a + b, 0);
-  const rows = KEYS.map((key) => {
+  const rows = DAILY.map((key) => {
     const r = (((f && f.d) || {})[now] || {})[key], miss = [];
     for (let d = move(now, -7); d < now; d = move(d, 1)) if (workday(d, k.off) && (k.start || {})[key] <= d && !((k.done || {})[key] || []).includes(d)) miss.push(d);
     return { name: SHEETS[key].name, who: (k.who || {})[key] || '', at: r ? r.at : '', bad: r ? r.bad.filter((x) => !x.fix).length : 0, miss };
   });
+  for (const k of MONTHLY) {
+    const d = Object.keys((f && f.d) || {}).find((x) => x.startsWith(now.slice(0, 7)) && f.d[x][k]), r = d && f.d[d][k];
+    rows.push({ name: SHEETS[k].name, who: (c && c.who || {})[k] || '', month: true, due: SHEETS[k].due, at: r ? r.at : '', on: d || '', bad: r ? r.bad.filter((x) => !x.fix).length : 0, miss: [] });
+  }
   return { rows, open, rest: !workday(now, k.off) };
 }
 // 백업할 파일: 올해와 지난해

@@ -142,6 +142,7 @@ function draw() {
   $('sum').textContent = s.length ? `${s.join(', ')}이 있어요.`.replace('가지이', '가지가') : '챙기실 일이 없어요.';
   $('check').innerHTML = rows(V.check.rows.map((c) => {
     const who = c.who ? ` (${c.who})` : '', late = c.miss.length ? `${c.miss.map(Nori.md).join(', ')} 빠졌어요${who}` : '';
+    if (c.month) return [c.name, c.at ? `${Nori.md(c.on)} 적음${c.bad ? `, 조치할 곳 ${c.bad}곳` : ''}` : `매월 ${c.due}일까지, 아직 안 적음${who}`, c.bad || (!c.at && +now.slice(8) > c.due)];
     const t = c.at ? `${time(c.at)} 적음${c.bad ? `, 조치할 곳 ${c.bad}곳` : ''}` : V.check.rest ? '오늘은 쉬는 날' : `아직 안 적음${late ? '' : who}`;
     return [c.name, [t, late].filter(Boolean).join('. '), !!late || c.bad];
   }));

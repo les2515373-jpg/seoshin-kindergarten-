@@ -29,6 +29,7 @@
   .cal button.rest { background: none; border-style: dashed; }
   .cal button[aria-pressed="true"] { border: 2.5px solid var(--ac); }
   .cal button[disabled] { opacity: .45; cursor: default; }
+  .list .grp { font: 16px var(--fh); color: var(--soft); padding: 14px 2px 4px; border: 0; list-style: none; }
   .item { border: 0; border-top: 1px solid var(--line2); margin: 0; padding: 12px 0; min-width: 0; }
   .item legend { float: left; width: 100%; padding: 0 0 8px; line-height: 1.5; }
   .marks { clear: both; display: flex; gap: 6px; }
@@ -56,8 +57,10 @@
   .paper .hd p { margin: 0; }
   .paper .hd .kb { margin: 0; }
   .paper .ft { margin: 8px 0 0; font-size: 12.5px; min-width: 900px; }
+  .paper .pg + .pg { margin-top: 28px; }
+  .paper .one td.q { width: 46em; } .paper .one .res { width: 6em; } .paper .one .act { text-align: left; padding: 2px 6px; }
   @page { size: A4 landscape; margin: 9mm; }
-  @media print { .paper { overflow: visible; } .paper table.m, .paper .hd, .paper .ft { min-width: 0; } .paper .ttl { font-size: 18px; margin: 0 0 2px; } .paper table.m { font-size: 10.5px; line-height: 1.25; } .paper .m th, .paper .m td { padding: 1px; } .paper .m .q { padding: 1px 4px; width: 36em; } .paper .kb td { height: 2em; } .paper .kb th, .paper .kb td { padding: 1px 6px; } .paper .ft { margin: 4px 0 0; font-size: 11px; } .kit body { background: #fff !important; } }
+  @media print { .paper { overflow: visible; } .paper .pg + .pg { margin-top: 0; break-before: page; } .paper table.m, .paper .hd, .paper .ft { min-width: 0; } .paper .ttl { font-size: 18px; margin: 0 0 2px; } .paper table.m { font-size: 10.5px; line-height: 1.25; } .paper .m th, .paper .m td { padding: 1px; } .paper .m .q { padding: 1px 4px; width: 36em; } .paper .kb td { height: 2em; } .paper .kb th, .paper .kb td { padding: 1px 6px; } .paper .ft { margin: 4px 0 0; font-size: 11px; } .kit body { background: #fff !important; } }
 </style>
 <link rel="stylesheet" href="nori-skin.css">
 <script src="nori-skin.js"></script>
@@ -73,7 +76,7 @@
     <ul class="list" id="sheets"></ul>
     <p class="msg" id="msg" role="status"></p>
     <section class="card" id="openBox" hidden><h2>조치할 곳</h2><div id="open"></div></section>
-    <section class="card"><h2>한 달 점검표 뽑기</h2><p class="hint" style="margin-bottom:10px">원에서 쓰던 종이와 같은 모양이에요. 결재 칸은 비워 두었으니 뽑아서 서명해 주세요.</p><div class="row" id="prints"></div></section>
+    <section class="card"><h2>한 달 점검표 뽑기</h2><p class="hint" style="margin-bottom:10px">원에서 쓰던 종이와 같은 모양이에요. 결재 칸은 비워 두었으니 뽑아서 서명해 주세요. 반별 점검표는 뽑아서 보육실에 붙여 두시면 돼요.</p><div class="row" id="prints"></div></section>
     <section class="card" id="bossBox" hidden><h2>담당 선생님과 쉬는 날</h2>
       <p class="hint">담당 선생님의 첫 화면에 「오늘 안전 점검」이 떠요. 담당이 아니어도 적을 수 있어요.</p>
       <div class="grid2" id="who"></div>
@@ -110,14 +113,17 @@
 <script src="check-items.js"></script>
 <script>
 const { $, esc } = Nori;
-const SHEETS = CHECK_SHEETS, KEYS = Object.keys(SHEETS), HOLIDAY = NORI_HOLIDAY, DOW = '일월화수목금토';
+const SHEETS = CHECK_SHEETS, KEYS = Object.keys(SHEETS), DAILY = KEYS.filter((k) => !SHEETS[k].every), MONTHLY = KEYS.filter((k) => SHEETS[k].every), HOLIDAY = NORI_HOLIDAY, DOW = '일월화수목금토';
 const S = { v: null, ym: '', day: '', sheet: '' };
 const dow = (d) => new Date(d + 'T00:00:00Z').getUTCDay();
 const move = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const daysOf = (ym) => { const n = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5), 0)).getUTCDate(); return Array.from({ length: n }, (_, i) => `${ym}-${String(i + 1).padStart(2, '0')}`); };
 const restOf = (d) => HOLIDAY[d] || S.v.off[d] || '';
 const rec = (d, k) => (S.v.days[d] || {})[k];
-const missing = (d) => d < S.v.today && ![0, 6].includes(dow(d)) && !restOf(d) ? KEYS.filter((k) => S.v.start[k] && S.v.start[k] <= d && !rec(d, k)) : [];
+// 더하기 전에 적은 기록에는 없던 항목인지 (그때는 빈칸으로 보인다)
+const known = (r, k, i) => i < (r.n || SHEETS[k].base || SHEETS[k].items.length);
+const monthRec = (k) => { const d = daysOf(S.ym).find((x) => rec(x, k)); return d ? { d, r: rec(d, k) } : null; };
+const missing = (d) => d < S.v.today && ![0, 6].includes(dow(d)) && !restOf(d) ? DAILY.filter((k) => S.v.start[k] && S.v.start[k] <= d && !rec(d, k)) : [];
 const krDay = (at) => new Date(Date.parse(at) + 9 * 36e5).toISOString().slice(0, 10);
 const late = (d, r) => krDay(r.at) > d ? `${Nori.md(krDay(r.at))}에 나중에 적음` : '';
 
@@ -134,9 +140,9 @@ function main() {
   if (!show.includes(S.day)) S.day = show.find((d) => d > S.day) || show[show.length - 1];
   $('cal').style.setProperty('--c', cols);
   $('cal').innerHTML = [...'월화수목금토일'].slice(0, cols).map((w) => `<span class="wd">${w}</span>`).join('') + '<i></i>'.repeat(at(show[0])) + show.map((d) => {
-    const n = KEYS.filter((k) => rec(d, k)).length, rest = restOf(d), miss = missing(d).length;
-    const t = n === KEYS.length ? '다 했어요' : miss ? `${miss}장 빠짐` : n ? `${n}장` : rest || (d === v.today ? '오늘' : '');
-    return `<button type="button" data-d="${d}" class="${n === KEYS.length ? 'full' : miss ? 'miss' : rest && !n ? 'rest' : ''}" aria-pressed="${d === S.day}"${d > v.today && !Nori.boss() ? ' disabled' : ''}><b>${+d.slice(8)}</b><span>${esc(t)}</span></button>`;
+    const n = DAILY.filter((k) => rec(d, k)).length, all = n === DAILY.length, rest = restOf(d), miss = missing(d).length;
+    const t = all ? '다 했어요' : miss ? `${miss}장 빠짐` : n ? `${n}장` : rest || (d === v.today ? '오늘' : '');
+    return `<button type="button" data-d="${d}" class="${all ? 'full' : miss ? 'miss' : rest && !n ? 'rest' : ''}" aria-pressed="${d === S.day}"${d > v.today && !Nori.boss() ? ' disabled' : ''}><b>${+d.slice(8)}</b><span>${esc(t)}</span></button>`;
   }).join('');
   $('cal').querySelectorAll('button').forEach((b) => b.onclick = () => { S.day = b.dataset.d; main(); $('cal').querySelector('[aria-pressed="true"]').focus({ preventScroll: true }); });
   day(); open(); boss();
@@ -147,13 +153,14 @@ function day() {
   const v = S.v, d = S.day, rest = restOf(d);
   $('dayH').textContent = `${Nori.md(d)} ${DOW[dow(d)]}요일${d === v.today ? ', 오늘' : ''}`;
   $('dayHint').textContent = d > v.today ? '아직 오지 않은 날이에요.' : rest ? `쉬는 날이에요 (${rest}).` : '적을 점검표를 눌러 주세요.';
-  $('sheets').innerHTML = d > v.today ? '' : KEYS.map((k) => {
-    const r = rec(d, k), n = r ? r.bad.length : 0;
+  $('sheets').innerHTML = d > v.today ? '' : [['보육실', DAILY.filter((k) => SHEETS[k].room)], ['함께 쓰는 곳', DAILY.filter((k) => !SHEETS[k].room)], ['한 달에 한 번', MONTHLY]].map(([g, list]) => `<li class="grp">${g}</li>` + list.map((k) => {
+    const mon = SHEETS[k].every, one = mon && monthRec(k), r = mon ? one && one.r : rec(d, k), n = r ? r.bad.length : 0;
+    const gone = mon ? !r && v.start[k] && v.start[k].slice(0, 7) <= S.ym && v.today > `${S.ym}-${String(SHEETS[k].due).padStart(2, '0')}` : missing(d).includes(k);
     return `<li><button type="button" data-k="${k}"><span class="t">${SHEETS[k].name}</span>
-      <span class="m">${r ? [esc(r.by), late(d, r)].filter(Boolean).join(', ') : v.who[k] ? '담당 ' + esc(v.who[k]) : SHEETS[k].items.length + '가지'}</span>
-      <span class="chip ${r ? (n ? 'wait' : 'done') : missing(d).includes(k) ? 'back' : 'wait'}">${r ? (n ? `살필 곳 ${n}` : '모두 양호') : missing(d).includes(k) ? '빠짐' : '적기'}</span></button></li>`;
-  }).join('');
-  $('sheets').querySelectorAll('button').forEach((b) => b.onclick = () => edit(b.dataset.k));
+      <span class="m">${r ? [mon ? Nori.md(one.d) : '', esc(r.by), mon ? late(one.d, r) : late(d, r)].filter(Boolean).join(', ') : mon ? `매월 ${SHEETS[k].due}일까지${v.who[k] ? ', 담당 ' + esc(v.who[k]) : ''}` : v.who[k] ? '담당 ' + esc(v.who[k]) : SHEETS[k].items.length + '가지'}</span>
+      <span class="chip ${r ? (n ? 'wait' : 'done') : gone ? 'back' : 'wait'}">${r ? (n ? `살필 곳 ${n}` : '모두 양호') : gone ? '빠짐' : '적기'}</span></button></li>`;
+  }).join('')).join('');
+  $('sheets').querySelectorAll('button').forEach((b) => b.onclick = () => { const one = SHEETS[b.dataset.k].every && monthRec(b.dataset.k); if (one) S.day = one.d; edit(b.dataset.k); });
 }
 function open() {
   const list = S.v.open; $('openBox').hidden = !list.length;
@@ -184,7 +191,7 @@ function edit(k) {
   $('editH').textContent = `${sh.name}, ${Nori.md(S.day)}`;
   $('editHint').textContent = r ? `${r.by} 선생님이 적었어요.${late(S.day, r) ? ' ' + late(S.day, r) + '.' : ''}${can ? '' : ' 적은 선생님과 원장님만 고칠 수 있어요.'}` : S.day < S.v.today ? '지난날이라 「나중에 적음」으로 남아요.' : '둘러보며 하나씩 눌러 주세요. 아이 이름은 적지 말아 주세요.';
   $('items').innerHTML = sh.items.map((it, i) => {
-    const b = r && r.bad.find((x) => x.i === i), m = r ? (b ? b.m : '○') : '';
+    const b = r && r.bad.find((x) => x.i === i), m = r && known(r, k, i) ? (b ? b.m : '○') : '';
     return `${!i || sh.items[i - 1].g !== it.g ? `<h3>${it.g}</h3>` : ''}<fieldset class="item" data-i="${i}"${can ? '' : ' disabled'}><legend>${esc(it.t)}</legend><div class="marks">${sh.marks.map(([c, n]) => `<label><input type="radio" name="m${i}" value="${c}"${c === m ? ' checked' : ''}><span><b>${c}</b>${n}</span></label>`).join('')}</div>
       <div class="memo"${b ? '' : ' hidden'}><input maxlength="100" aria-label="무엇이 그런지" placeholder="무엇이 그런지 적어 주세요" value="${b ? esc(b.memo) : ''}">${b && b.fix ? `<p class="fixed">조치: ${esc(b.fix)} (${Nori.md(krDay(b.fixAt))}, ${esc(b.fixBy)})</p>` : ''}</div></fieldset>`;
   }).join('');
@@ -210,14 +217,21 @@ addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
 function paper(k) {
   S.sheet = k; Nori.view('paper');
   const sh = SHEETS[k], days = daysOf(S.ym), recs = days.map((d) => rec(d, k)), by = [...new Set(recs.filter(Boolean).map((r) => r.by))];
-  const notes = [], after = {}, N = sh.items.length;
+  const notes = [], after = {}, N = sh.items.length; let from = 0, to = N;
   days.forEach((d, n) => { const r = recs[n]; if (!r) return; for (const x of r.bad) notes.push(`${Nori.md(d)} ${sh.items[x.i].g} ${x.m} ${x.memo}${x.fix ? ` → ${Nori.md(krDay(x.fixAt))} 조치: ${x.fix}` : ' (조치 전)'}`); if (late(d, r)) (after[krDay(r.at)] = after[krDay(r.at)] || []).push(+d.slice(8) + '일'); });
   const lateText = Object.entries(after).map(([a, l]) => `${l.join(', ')} (${Nori.md(a)}에 적음)`).join(' / ');
   const red = (d) => !dow(d) || HOLIDAY[d] ? ' class="r"' : '';
-  const cell = (d, r, i) => { if (r) { const b = r.bad.find((x) => x.i === i); return `<td>${b ? b.m : '○'}</td>`; } if (restOf(d)) return i ? '' : `<td class="hol" rowspan="${N}">${esc(restOf(d))}</td>`; return `<td>${[0, 6].includes(dow(d)) ? '·' : ''}</td>`; };
-  $('paper').innerHTML = `<p class="ttl">${sh.title}</p><div class="hd"><p>${+S.ym.slice(0, 4)}년 ${+S.ym.slice(5)}월 &nbsp; 점검자: ${esc(by.join(', '))}</p><div class="kb"><table><tr><th rowspan="2">결재</th><th>담당</th><th>주임</th><th>원장</th></tr><tr><td></td><td></td><td></td></tr></table></div></div>
-    <table class="m"><thead><tr><th class="g" rowspan="2">구분</th><th class="q" rowspan="2" style="text-align:center">점검 항목</th>${days.map((d) => `<th${red(d)}>${+d.slice(8)}</th>`).join('')}</tr><tr>${days.map((d) => `<th${red(d)}>${DOW[dow(d)]}</th>`).join('')}</tr></thead><tbody>${sh.items.map((it, i) => `<tr>${!i || sh.items[i - 1].g !== it.g ? `<th class="g" rowspan="${sh.items.filter((x) => x.g === it.g).length}">${it.g}</th>` : ''}<td class="q">${esc(it.t)}</td>${days.map((d, n) => cell(d, recs[n], i)).join('')}</tr>`).join('')}</tbody></table>
-    <p class="ft">※ 점검상태: ${sh.marks.map(([c, n]) => n + ' ' + c).join(', ')}</p><p class="ft">조치사항: ${notes.length ? notes.map(esc).join('<br>') : '없음'}</p>${lateText ? `<p class="ft">나중에 적은 날: ${lateText}</p>` : ''}<p class="ft" style="text-align:right">서신어린이집</p>`;
+  const cell = (d, r, i) => { if (r) { const b = r.bad.find((x) => x.i === i); return `<td>${b ? b.m : known(r, k, i) ? '○' : ''}</td>`; } if (restOf(d)) return i !== from ? '' : `<td class="hol" rowspan="${to - from}">${esc(restOf(d))}</td>`; return `<td>${[0, 6].includes(dow(d)) ? '·' : ''}</td>`; };
+  const one = sh.every && monthRec(k), sign = '<div class="kb"><table><tr><th rowspan="2">결재</th><th>담당</th><th>주임</th><th>원장</th></tr><tr><td></td><td></td><td></td></tr></table></div>';
+  const head = (part) => `<p class="ttl">${esc(sh.title)}</p><div class="hd"><p>${+S.ym.slice(0, 4)}년 ${+S.ym.slice(5)}월${part} &nbsp; ${one ? `점검일: ${Nori.md(one.d)} &nbsp; ` : ''}점검자: ${esc(by.join(', '))}</p>${sign}</div>`;
+  const group = (it, i) => i === from || sh.items[i - 1].g !== it.g ? `<th class="g" rowspan="${sh.items.slice(from, to).filter((x) => x.g === it.g).length}">${it.g}</th>` : '';
+  const act = (x) => x ? esc(x.memo) + (x.fix ? ` → ${Nori.md(krDay(x.fixAt))} 조치: ${esc(x.fix)}` : ' (조치 전)') : '';
+  const table = (a, z) => { from = a; to = z; const list = sh.items.map((it, i) => [it, i]).slice(a, z);
+    if (sh.every) return `<table class="m one"><thead><tr><th class="g">구분</th><th class="q" style="text-align:center">점검 항목</th><th class="res">점검결과</th><th>조치사항</th></tr></thead><tbody>${list.map(([it, i]) => { const x = one && one.r.bad.find((y) => y.i === i); return `<tr>${group(it, i)}<td class="q">${esc(it.t)}</td><td class="res">${x ? x.m : one && known(one.r, k, i) ? '○' : ''}</td><td class="act">${act(x)}</td></tr>`; }).join('')}</tbody></table>`;
+    return `<table class="m"><thead><tr><th class="g" rowspan="2">구분</th><th class="q" rowspan="2" style="text-align:center">점검 항목</th>${days.map((d) => `<th${red(d)}>${+d.slice(8)}</th>`).join('')}</tr><tr>${days.map((d) => `<th${red(d)}>${DOW[dow(d)]}</th>`).join('')}</tr></thead><tbody>${list.map(([it, i]) => `<tr>${group(it, i)}<td class="q">${esc(it.t)}</td>${days.map((d, n) => cell(d, recs[n], i)).join('')}</tr>`).join('')}</tbody></table>`; };
+  const foot = `<p class="ft">※ 점검상태: ${sh.marks.map(([c, n]) => n + ' ' + c).join(', ')}</p>${sh.every ? '' : `<p class="ft">조치사항: ${notes.length ? notes.map(esc).join('<br>') : '없음'}</p>`}${lateText ? `<p class="ft">나중에 적은 날: ${lateText}</p>` : ''}<p class="ft" style="text-align:right">서신어린이집</p>`;
+  const cuts = sh.cut ? [[0, sh.cut], [sh.cut, N]] : [[0, N]];
+  $('paper').innerHTML = cuts.map(([a, z], n) => `<div class="pg">${head(cuts.length > 1 ? ` (${n + 1}/${cuts.length}쪽)` : '')}${table(a, z)}${n === cuts.length - 1 ? foot : ''}</div>`).join('');
 }
 $('pdfBtn').onclick = () => Nori.pdf(`${S.ym} 안전점검표 ${SHEETS[S.sheet].name}`);
 
