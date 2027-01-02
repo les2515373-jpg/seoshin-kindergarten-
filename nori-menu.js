@@ -43,6 +43,7 @@
     pdf: `<path d="M5 6h15l6 6v18H5z" fill="#fff"/><rect x="22" y="20" width="21" height="22" rx="2" fill="${S}"/><path d="M25 38l6-8 4 5 2-2 3 5z" fill="${G}"/><path d="M10 14h8M10 20h10" fill="none" stroke="${T}" stroke-width="3"/>`,
     qr: `<rect x="6" y="6" width="36" height="36" rx="4" fill="#fff"/><rect x="11" y="11" width="10" height="10" fill="${B}"/><rect x="27" y="11" width="10" height="10" fill="${B}"/><rect x="11" y="27" width="10" height="10" fill="${B}"/><path d="M28 28h3M36 28v4M28 36h4M36 37h1" fill="none" stroke-width="3.4"/>`,
     phone: `<path d="M14 6l6 10-4 5c2 5 6 9 11 11l5-4 10 6c0 5-4 9-9 8C18 39 9 30 6 15c-1-5 3-9 8-9z" fill="${Y}"/><path d="M29 7h13v13H29z" fill="#fff"/><path d="M32.5 10.5l6 6M38.5 10.5l-6 6" fill="none" stroke="${T}" stroke-width="3"/>`,
+    gov: `${paper}${line('M16 15h9M16 21h15M16 27h9')}<rect x="25" y="28" width="15" height="15" rx="2" fill="#fff" stroke="${T}" stroke-width="3"/><path d="M29.5 33h6M29.5 38h6" fill="none" stroke="${T}"/>`,
     mail: `<path d="M7 20a9 9 0 0 1 9-9h16a9 9 0 0 1 9 9v13H7z" fill="${T}"/><path d="M7 33V20a9 9 0 0 1 18 0v13z" fill="${Y}"/><path d="M12 22h8M24 33v10M33 11V4h7v4h-7" fill="none"/>`,
     home: `<path d="M5 23L24 7l19 16v19H5z" fill="${Y}"/><path d="M3 25L24 7l21 18" fill="none" stroke="${T}" stroke-width="4"/><rect x="19" y="28" width="10" height="14" fill="#fff"/>`,
   };
@@ -60,6 +61,7 @@
       { t: '오늘 한 장', i: 'chart', to: '/today', who: '관리', badge: '/today' },
       { t: '기안 쓰기', i: 'write', to: '/gyeol#new' },
       { t: '내부결재', i: 'flag', to: '/gyeol', badge: '/gyeol' },
+      { t: '공문 쓰기', i: 'gov', to: DOCS + '공문', who: '원장' },
       { t: '서명 확인서', i: 'sign', to: '/sign', badge: '/sign' },
       { t: '월별 일정표', i: 'cal', jump: 'plan' },
       { t: '업무 달력', i: 'folder', jump: 'cal' },
